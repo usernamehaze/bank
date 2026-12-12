@@ -1,0 +1,96 @@
+import { useMemo } from 'react';
+import { useStore } from '../lib/store';
+import { monthlySummaries } from '../lib/finance';
+import { scoreBusiness } from '../lib/creditScore';
+import { monthLabel, php, timeAgo } from '../lib/format';
+import { go } from '../lib/nav';
+import { Badge, BarChart, Card, Empty, Progress, Stat } from '../components/ui';
+
+export default function Dashboard() {
+  const { state } = useStore();
+  const months = useMemo(() => monthlySummaries(state.entries), [state.entries]);
+  const credit = useMemo(() => scoreBusiness(state.profile, state.entries), [state.profile, state.entries]);
+  const cur = months[months.length - 1];
+  const prev = months[months.length - 2];
+  // Compare month-to-date against the same days of last month, so a half-finished month isn't shown as a drop.
+  const dayOfMonth = new Date().getDate();
+  const prevSameDays = prev
+    ? state.entries.filter((e) => e.type === 'sale' && e.date.startsWith(prev.month) && Number(e.date.slice(8, 10)) <= dayOfMonth).reduce((a, e) => a + e.amount, 0)
+    : 0;
+  const change = cur && prevSameDays > 0 ? (cur.sales - prevSameDays) / prevSameDays : 0;
+
+  const unread = state.alerts.filter((a) => !a.read);
+  const criticals = unread.filter((a) => a.severity === 'critical').length;
+  const fundTotal = state.fund.contributions.reduce((a, c) => a + c.amount, 0);
+  const avgExpenses = months.length ? months.reduce((a, m) => a + m.expenses, 0) / months.length : 0;
+  const fundTarget = avgExpenses * state.fund.monthsTarget;
+  const activeLoans = state.loans.filter((l) => l.status === 'disbursed');
+
+  return (
+    <div className="grid">
+      <div className={`banner ${criticals ? 'banner-bad' : unread.length ? 'banner-warn' : 'banner-good'}`}>
+        <span className="banner-icon">{criticals ? '🚨' : unread.length ? '⚠️' : '🛡️'}</span>
+        <div>
+          <b>{criticals ? `${criticals} critical security alert${criticals > 1 ? 's' : ''} need your attention` : unread.length ? `${unread.length} security alert${unread.length > 1 ? 's' : ''} to review` : 'Your account looks safe'}</b>
+          <p>Banks and e-wallets will never ask for your OTP, PIN or password through text, call or chat.</p>
+        </div>
+        <button className="btn" onClick={() => go('security')}>Open Security Center</button>
+      </div>
+
+      <div className="stats span-2">
+        <Stat label="Sales this month" value={php(cur?.sales ?? 0)} sub={prevSameDays ? `${change >= 0 ? '▲' : '▼'} ${Math.abs(change * 100).toFixed(0)}% vs same days last month` : '—'} tone={change >= 0 ? 'good' : 'bad'} />
+        <Stat label="Expenses this month" value={php(cur?.expenses ?? 0)} />
+        <Stat label="Net profit this month" value={php(cur?.net ?? 0)} tone={(cur?.net ?? 0) >= 0 ? 'good' : 'bad'} />
+        <Stat label="Credit score" value={credit.score} sub={credit.grade} tone={credit.score >= 670 ? 'good' : credit.score >= 580 ? 'warn' : 'bad'} />
+      </div>
+
+      <Card title="Sales vs expenses" className="span-2" action={<button className="link" onClick={() => go('books')}>Open books →</button>}>
+        <BarChart
+          format={php}
+          data={months.map((m) => ({
+            label: monthLabel(m.month),
+            values: [
+              { name: 'Sales', value: m.sales, color: 'var(--brand)' },
+              { name: 'Expenses', value: m.expenses, color: 'var(--accent)' },
+            ],
+          }))}
+        />
+      </Card>
+
+      <Card title="Loan readiness" action={<button className="link" onClick={() => go('credit')}>Details →</button>}>
+        <p className="big">{php(credit.recommendedLoan)}</p>
+        <p className="muted">Estimated amount you could borrow and repay comfortably over 12 months.</p>
+        <p className="muted">Active loans: {activeLoans.length}</p>
+        <button className="btn" onClick={() => go('loans')}>Apply for a loan</button>
+      </Card>
+
+      <Card title="Disaster fund" action={<button className="link" onClick={() => go('fund')}>Details →</button>}>
+        <p className="big">{php(fundTotal)}</p>
+        <Progress value={fundTarget ? fundTotal / fundTarget : 0} tone={fundTotal >= fundTarget ? 'good' : 'warn'} />
+        <p className="muted">Target: {php(fundTarget)} ({state.fund.monthsTarget} months of expenses)</p>
+      </Card>
+
+      <Card title="Savings goals" action={<button className="link" onClick={() => go('remit')}>Details →</button>}>
+        {state.goals.length === 0 && <Empty>No goals yet.</Empty>}
+        {state.goals.slice(0, 3).map((g) => (
+          <div key={g.id} className="goal-row">
+            <div className="row-between"><span>{g.name}</span><small>{php(g.saved)} / {php(g.target)}</small></div>
+            <Progress value={g.saved / g.target} />
+          </div>
+        ))}
+      </Card>
+
+      <Card title="Recent security activity" action={<button className="link" onClick={() => go('security')}>All →</button>}>
+        {state.alerts.length === 0 && <Empty>No alerts.</Empty>}
+        <ul className="list">
+          {state.alerts.slice(0, 4).map((a) => (
+            <li key={a.id}>
+              <Badge kind={a.severity} /> <b>{a.title}</b>
+              <small className="muted"> · {timeAgo(a.time)}</small>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </div>
+  );
+}

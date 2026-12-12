@@ -1,1 +1,61 @@
-# bank
+# Puhunan — Negosyo + Bantay
+
+**Business finance and fraud protection for Filipino MSMEs, cooperatives and rural banks.**
+Built in Iloilo 🇵🇭
+
+Many sari-sari stores, carinderias and small shops can't get a bank loan because they have no formal credit history. Many of the same owners also get hit by GCash/bank phishing, fake raffles and "Ma, bago kong number" scams. Puhunan tackles both problems in one app.
+
+## Modules
+
+| Module | What it does |
+|---|---|
+| 🏠 **Dashboard** | Sales, expenses, profit, credit score, loans, savings and security status at a glance |
+| 📒 **Bookkeeping** | Log sales and expenses in seconds, including a quick-add that understands *"gastos 800 transport"* or *"sale 1500 gcash"*. Monthly summary, expense breakdown, estimated percentage tax, CSV export |
+| 📈 **Credit Score** | Alternative-data credit score (300–850) built from bookkeeping, digital payments, bills and debt. Every point is explained, with tips to improve it, a suggested loan amount and a printable lender report |
+| 🏦 **Loans** | Borrower side: application, document checklist, payment preview with an affordability check. Loan officer side: review pipeline (submitted → review → approved → disbursed), risk badge, amortization schedule, repayment tracking and overdue flags |
+| ✈️ **OFW Remittance** | Track padala received, plan how each remittance is split (needs / savings / emergency / business), set savings goals with an estimated time to finish |
+| 🌀 **Disaster Fund** | Typhoon emergency fund sized from your actual expenses, readiness checklist, microinsurance claim filing and tracking, emergency hotlines |
+| 🛡️ **Security Center** | See below |
+
+## 🛡️ Security Center: scam, phishing and cyber-attack detection
+
+- **Scam message scanner.** Paste any SMS, chat or email. It detects OTP/PIN phishing, account-suspension threats, fake raffles, task/job scams, investment scams, family-emergency scams, parcel/customs fees, upfront-fee loan scams and "wrong send" scams, in **English, Tagalog and Hiligaynon**. It also flags company messages sent from personal 09xx numbers. You get a risk score, the red flags it found, and what to do next.
+- **Phishing link checker.** Catches look-alike bank and e-wallet domains (`bd0-online.xyz`, `landbnk.com`), typosquats, number-for-letter swaps, punycode, raw IP addresses, link shorteners, risky TLDs, `@` tricks and bait words. It knows the official domains of major PH banks, e-wallets and agencies. Links are checked offline and never opened.
+- **Transfer guard.** Holds risky transfers before they go out: amount spikes, large sends to new recipients, account draining (≥80% of balance), rapid-fire transfers, late-night transfers, and transfers right after a password change.
+- **Login and attack monitor.** Detects brute-force attacks (5 fails in 15 min, then a temporary lock), a password guessed after repeated failures, new-device sign-ins and **impossible travel** (logins too far apart for the time between them). It includes one-click attack simulations for demos.
+- **Notifications.** Pop-up warnings, a notification bell with unread count, an alert log, and optional device notifications for critical alerts.
+
+All detection is rule-based and explainable: every warning says *why*. That matters to banks and regulators, and it works offline on cheap phones.
+
+## Run it
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm test           # 24 unit tests for scoring + detection engines
+npm run build      # static site in dist/ (deploy to Vercel, Netlify, GitHub Pages)
+```
+
+The app ships with a demo store ("Inday Rosa's Sari-Sari & Kakanin", Jaro, Iloilo City) so every screen has data. Use **Reset demo data** in the sidebar to start a presentation fresh. Data is stored only in the browser (localStorage).
+
+## Project layout
+
+```
+src/lib/creditScore.ts   alternative-data credit scoring
+src/lib/scamDetector.ts  SMS/chat scam detection (EN/TL/HIL)
+src/lib/urlChecker.ts    phishing link analysis
+src/lib/monitors.ts      transfer + login anomaly detection
+src/lib/finance.ts       monthly summaries, amortization
+src/pages/*              one file per module
+```
+
+## Roadmap ideas
+
+- Backend (Supabase/Firebase) with real accounts, and a lender portal for cooperatives and rural banks
+- SMS reminders and alerts through an SMS gateway
+- OCR for receipts and IDs; voice entry in Hiligaynon
+- Optional AI (LLM) second opinion on messages the rules mark "suspicious"
+- Shared scam-report database so one report protects everyone
+- Compliance work: Data Privacy Act (RA 10173), BSP rules on consumer protection and IT risk
+
+> Estimates (tax, credit score, loan amount) are for guidance only and are not financial, tax or legal advice.

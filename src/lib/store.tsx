@@ -1,0 +1,84 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { AlertSource, AppState, SecurityAlert, Severity } from './types';
+import { seedState } from './seed';
+import { uid } from './format';
+
+const KEY = 'puhunan.state.v1';
+
+function load(): AppState {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return JSON.parse(raw) as AppState;
+  } catch {
+    /* corrupted storage → fall back to demo data */
+  }
+  return seedState();
+}
+
+export interface Toast {
+  id: string;
+  severity: Severity;
+  title: string;
+  detail: string;
+}
+
+export interface NewAlert {
+  severity: Severity;
+  title: string;
+  detail: string;
+}
+
+interface Store {
+  state: AppState;
+  update: (fn: (s: AppState) => AppState) => void;
+  notify: (source: AlertSource, alerts: NewAlert[]) => void;
+  toasts: Toast[];
+  dismissToast: (id: string) => void;
+  reset: () => void;
+}
+
+const Ctx = createContext<Store | null>(null);
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<AppState>(load);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const timers = useRef<number[]>([]);
+
+  useEffect(() => {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  }, [state]);
+
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  const update = useCallback((fn: (s: AppState) => AppState) => setState(fn), []);
+
+  const dismissToast = useCallback((id: string) => setToasts((t) => t.filter((x) => x.id !== id)), []);
+
+  const notify = useCallback(
+    (source: AlertSource, alerts: NewAlert[]) => {
+      if (!alerts.length) return;
+      const now = new Date().toISOString();
+      const created: SecurityAlert[] = alerts.map((a) => ({ ...a, id: uid(), time: now, source, read: false }));
+      setState((s) => ({ ...s, alerts: [...created, ...s.alerts].slice(0, 200) }));
+      setToasts((t) => [...created.map(({ id, severity, title, detail }) => ({ id, severity, title, detail })), ...t].slice(0, 4));
+      created.forEach((a) => {
+        timers.current.push(window.setTimeout(() => dismissToast(a.id), a.severity === 'critical' ? 9000 : 6000));
+      });
+      // Browser/OS notification for critical alerts, if the user allowed it.
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        created.filter((a) => a.severity === 'critical').forEach((a) => new Notification(`⚠️ ${a.title}`, { body: a.detail }));
+      }
+    },
+    [dismissToast],
+  );
+
+  const reset = useCallback(() => setState(seedState()), []);
+
+  return <Ctx.Provider value={{ state, update, notify, toasts, dismissToast, reset }}>{children}</Ctx.Provider>;
+}
+
+export function useStore() {
+  const s = useContext(Ctx);
+  if (!s) throw new Error('useStore must be used inside StoreProvider');
+  return s;
+}
