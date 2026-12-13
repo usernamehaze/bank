@@ -40,6 +40,23 @@ Many sari-sari stores, carinderias and small shops can't get a bank loan because
 | 🌀 **Disaster Fund** | Typhoon emergency fund sized from your actual expenses, readiness checklist, microinsurance claim filing and tracking, emergency hotlines |
 | 🛡️ **Security Center** | See below |
 
+## 🏦 Bank workspace (`#/bank`)
+
+A separate workspace for loan officers at rural banks, cooperatives and microfinance lenders. It has its own sign-in with a staff PIN, stored as a salted hash. You can also try it with a fictional demo portfolio: 22 Iloilo businesses, all marked "(demo)".
+
+| Page | What it does |
+|---|---|
+| **Portfolio** | Loans outstanding, collections vs the same day last month, payments due in 7 days, PAR 30, lent vs collected chart, risk mix, aging, application pipeline, early warnings, review queue, loan book CSV export |
+| **Applications** | Queue ranked by score, share of profit taken by the installment, document checklist and days waiting. A suggested decision comes with reasons; the officer approves, requests documents, declines with a reason, or slides to disburse |
+| **Borrowers** | Search and risk-band filter; borrower profile with records-based metrics, signals, loans and reminders |
+| **Collections** | Aging buckets, past due / due in 7 days / paid this month, record a payment, payment reminders in Hiligaynon, Tagalog or English (never with links) |
+| **Early warnings** | Missed payments, sales drops, stale bookkeeping, late tax filing, scam attempts and missing documents, with a "reviewed" status |
+| **Member protection** | Scam attempts blocked on members' phones (opt-in), members to check on, advisory composer in three languages |
+| **Shared reports** | Open a report a business shared from Centimo; it becomes an application in the queue |
+| **Settings** | Institution, officer, role, staff PIN, lock, reset demo |
+
+Loan applications made in the business app on the same device appear in the bank queue, and decisions flow back to the business app.
+
 ## 🛡️ Security Center: scam, phishing and cyber-attack detection
 
 - **Scam message scanner.** Paste any SMS, chat or email. It detects OTP/PIN phishing, account-suspension threats, fake raffles, task/job scams, investment scams, family-emergency scams, parcel/customs fees, upfront-fee loan scams and "wrong send" scams, in **English, Tagalog and Hiligaynon**. It also flags company messages sent from personal 09xx numbers. You get a risk score, the red flags it found, and what to do next.
@@ -100,6 +117,9 @@ src/lib/budgets.ts       budget status, spending insights
 src/lib/activity.ts      recent-activity feed, weekly / monthly cash-flow buckets
 src/Onboarding.tsx       sign-up / log in, business, identity, funding (#/setup)
 src/LockScreen.tsx       PIN lock screen
+src/lib/bank.ts          loan positions, portfolio, PAR, aging, early warnings, assessments, demo portfolio
+src/lib/bankStore.tsx    bank workspace state (centimo.bank.v1) + business-app applications
+src/bank/*               bank workspace: shell, sign-in, portfolio, applications, borrowers, collections, warnings, protection
 src/pages/*              one file per module
 src/Site.tsx             public website / landing page
 src/lib/device.ts        dark mode, PWA install, offline detection
@@ -116,7 +136,7 @@ The app icon still uses the split-coin mark (concept 1) until a final logo is ch
 
 **App shell motion.** The sidebar's active item is a **sliding pill**: the edge in the direction of travel moves first and the other edge catches up, so it stretches toward the new page and settles. Pages fade and rise in, and every page has breadcrumbs (Centimo › group › page) with back and forward buttons.
 
-**Screenshots.** `docs/screens/centimo/` has every screen at 2× (desktop and iPhone): `00-overview.png` puts them all on one sheet; `01–09` the website; `10–12` sign up; `13–19` onboarding; `20–30` dashboards (Home, cash flow, activity, budgets, profile, reports, security, slide-to-pay); `31–35` lock screen and sign in (dark and light); `40–47` mobile; `50–52` animation frame strips (logo intro, sliding pill, count-up).
+**Screenshots.** `docs/screens/centimo/` has every screen at 2× (desktop and iPhone): `00-overview.png` puts them all on one sheet; `01–09` the website; `10–12` sign up; `13–19` onboarding; `20–30` dashboards (Home, cash flow, activity, budgets, profile, reports, security, slide-to-pay); `31–35` lock screen and sign in (dark and light); `40–47` mobile; `50–52` animation frame strips (logo intro, sliding pill, count-up); `60–77` the bank workspace (setup, portfolio, applications, borrower, collections, payment, reminder, warnings, member protection, shared reports, settings, light mode, sign in, mobile).
 
 **Sign in / sign up.** `#/login` and `#/signup` are a split page: the brand side (animated logo, a floating balance card with growing bars, a blocked-scam card) and a form with **Sign in** (PIN, show/hide, forgot PIN) and **Sign up** (name, mobile or email, PIN with a strength meter, a no-OTP promise), which continues into onboarding at the business step.
 

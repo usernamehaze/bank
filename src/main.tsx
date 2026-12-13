@@ -7,6 +7,7 @@ import LenderPage from './LenderPage';
 import Onboarding from './Onboarding';
 import LockScreen from './LockScreen';
 import Auth from './Auth';
+import BankRoot from './bank/BankApp';
 import { StoreProvider, useStore } from './lib/store';
 import { isStandalone } from './lib/device';
 import './styles.css';
@@ -20,6 +21,7 @@ const isSiteRoute = () => {
 const isPayRoute = () => window.location.hash.startsWith('#/pay');
 const isLenderRoute = () => window.location.hash.startsWith('#/lender?');
 const isAuthRoute = () => /^#\/(login|signup)/.test(window.location.hash);
+const isBankRoute = () => /^#\/bank(\/|$|\?)/.test(window.location.hash);
 const isSetupRoute = () => window.location.hash.startsWith('#/setup');
 
 function Root() {
@@ -29,6 +31,7 @@ function Root() {
   const [lender, setLender] = useState(isLenderRoute);
   const [setup, setSetup] = useState(isSetupRoute);
   const [auth, setAuth] = useState(isAuthRoute);
+  const [bank, setBank] = useState(isBankRoute);
   useEffect(() => {
     const on = () => {
       setSite(isSiteRoute());
@@ -36,6 +39,7 @@ function Root() {
       setLender(isLenderRoute());
       setSetup(isSetupRoute());
       setAuth(isAuthRoute());
+      setBank(isBankRoute());
       if (!window.location.hash.startsWith('#/') || window.location.hash === '#/') window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', on);
@@ -45,6 +49,7 @@ function Root() {
   if (lender) return <LenderPage />;
   if (site) return <Site />;
   if (auth) return <Auth />;
+  if (bank) return <BankRoot />;
   if (state.account.pinHash && state.ui.locked) return <LockScreen />;
   if (setup) return <Onboarding />;
   return <App />;

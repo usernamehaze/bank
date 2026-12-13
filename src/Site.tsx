@@ -64,7 +64,7 @@ const INTEGRATIONS = [
 const PLANS = [
   { name: 'Free', price: '₱0', per: 'during the pilot', tag: 'Available now', points: ['Sell, stock, invoices & utang', 'Bookkeeping & receipt scanning', 'Tax helper & Filing Center', 'Scam & attack protection', 'Budgets & spending insights'], cta: 'Start free', href: '#/signup', featured: true },
   { name: 'Negosyo Plus', price: 'Planned', per: 'for growing businesses', tag: 'Coming later', points: ['Everything in Free', 'Several users and roles', 'Cloud backup across devices', 'Payroll helper', 'Priority help'], cta: 'Try the demo', href: '#/dashboard' },
-  { name: 'For lenders', price: 'Planned', per: 'cooperatives & rural banks', tag: 'Pilot partners', points: ['Lender portal & shared reports', 'Explainable risk scores', 'Loan pipeline & repayments', 'Member scam protection'], cta: 'See the lender view', href: '#/loans' },
+  { name: 'For lenders', price: 'Planned', per: 'cooperatives & rural banks', tag: 'Pilot partners', points: ['Lender portal & shared reports', 'Explainable risk scores', 'Loan pipeline & repayments', 'Member scam protection'], cta: 'Open the bank workspace', href: '#/bank' },
 ];
 
 const SAMPLES = [
@@ -102,7 +102,7 @@ export default function Site() {
         <nav className={menu ? 'open' : ''} onClick={() => setMenu(false)}>
           <a href="#features" onClick={(e) => { e.preventDefault(); document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' }); }}>Features</a>
           <a href="#security" onClick={(e) => { e.preventDefault(); document.getElementById('security')?.scrollIntoView({ behavior: 'smooth' }); }}>Security</a>
-          <a href="#lenders" onClick={(e) => { e.preventDefault(); document.getElementById('lenders')?.scrollIntoView({ behavior: 'smooth' }); }}>For lenders</a>
+          <a href="#lenders" onClick={(e) => { e.preventDefault(); document.getElementById('lenders')?.scrollIntoView({ behavior: 'smooth' }); }}>For banks</a>
           <a href="#how" onClick={(e) => { e.preventDefault(); document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' }); }}>How it works</a>
           <a href="#pricing" onClick={(e) => { e.preventDefault(); document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' }); }}>Pricing</a>
           <a href="#faq" onClick={(e) => { e.preventDefault(); document.getElementById('faq')?.scrollIntoView({ behavior: 'smooth' }); }}>FAQ</a>
@@ -249,7 +249,7 @@ export default function Site() {
               <li><Check size={18} /> Approval pipeline, amortization and repayment tracking</li>
               <li><Check size={18} /> Members protected from scams that cause defaults</li>
             </ul>
-            <a href="#/loans" className="btn lg">See the loan officer view <ArrowRight size={18} /></a>
+            <div className="hero-cta"><a href="#/bank" className="btn lg">Open the bank workspace <ArrowRight size={18} /></a><a href="#/bank/reports" className="btn lg ghost">Open a shared report</a></div>
           </div>
           <div className="lender-card">
             <div className="row-between"><b>L-1003 · Gonzaga Bakeshop</b><Badge kind="warning">Medium risk</Badge></div>

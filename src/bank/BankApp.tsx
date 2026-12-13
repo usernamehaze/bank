@@ -1,0 +1,168 @@
+import { useEffect, useRef, useState, type ComponentType } from 'react';
+import {
+  AlertTriangle, Building2, ChevronRight, ClipboardList, FileSearch, Globe, HandCoins, Info, LayoutDashboard, LayoutGrid, Lock, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Sun, Users, X, type LucideIcon,
+} from 'lucide-react';
+import { BankProvider, useBank } from '../lib/bankStore';
+import { useStore } from '../lib/store';
+import { useTheme } from '../lib/device';
+import { earlyWarnings } from '../lib/bank';
+import { initials } from '../lib/account';
+import { php, today } from '../lib/format';
+import { usePill } from '../components/usePill';
+import BankAuth from './BankAuth';
+import Portfolio from './Portfolio';
+import Applications from './Applications';
+import Borrowers from './Borrowers';
+import Collections from './Collections';
+import Warnings from './Warnings';
+import Protection from './Protection';
+import SharedReports from './SharedReports';
+import BankSettings from './BankSettings';
+
+export type BankRoute = 'portfolio' | 'applications' | 'borrowers' | 'collections' | 'warnings' | 'protection' | 'reports' | 'settings';
+interface R { id: BankRoute; label: string; short: string; icon: LucideIcon; Page: ComponentType; blurb: string; group: string }
+export const BANK_ROUTES: R[] = [
+  { id: 'portfolio', label: 'Portfolio', short: 'Portfolio', icon: LayoutDashboard, Page: Portfolio, blurb: 'Your loan book at a glance', group: 'Overview' },
+  { id: 'applications', label: 'Applications', short: 'Apply', icon: ClipboardList, Page: Applications, blurb: 'Review, decide and disburse', group: 'Lending' },
+  { id: 'borrowers', label: 'Borrowers', short: 'Borrowers', icon: Users, Page: Borrowers, blurb: 'Every member with a loan or application', group: 'Lending' },
+  { id: 'collections', label: 'Collections', short: 'Collect', icon: HandCoins, Page: Collections, blurb: 'Due this week, overdue and paid', group: 'Lending' },
+  { id: 'warnings', label: 'Early warnings', short: 'Warnings', icon: AlertTriangle, Page: Warnings, blurb: 'Signals before a loan goes bad', group: 'Risk' },
+  { id: 'protection', label: 'Member protection', short: 'Protect', icon: ShieldCheck, Page: Protection, blurb: 'Scams aimed at your members', group: 'Risk' },
+  { id: 'reports', label: 'Shared reports', short: 'Reports', icon: FileSearch, Page: SharedReports, blurb: 'Open a report a business shared with you', group: 'Risk' },
+  { id: 'settings', label: 'Settings', short: 'Settings', icon: Settings, Page: BankSettings, blurb: 'Institution, staff PIN and demo data', group: 'Workspace' },
+];
+const TABS: BankRoute[] = ['portfolio', 'applications', 'collections', 'warnings'];
+
+const routeOf = (): BankRoute | 'login' => {
+  const h = window.location.hash.replace(/^#\/bank\/?/, '').split(/[/?]/)[0];
+  if (h === 'login') return 'login';
+  return (BANK_ROUTES.some((r) => r.id === h) ? h : 'portfolio') as BankRoute;
+};
+export const bankGo = (id: BankRoute, query = '') => { window.location.hash = `#/bank/${id}${query}`; };
+
+export default function BankRoot() {
+  return <BankProvider><BankGate /></BankProvider>;
+}
+
+function BankGate() {
+  const { bank } = useBank();
+  const [route, setRoute] = useState(routeOf);
+  useEffect(() => {
+    const on = () => { setRoute(routeOf()); window.scrollTo(0, 0); };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  if (!bank.setup || (bank.pinHash && bank.locked) || route === 'login') return <BankAuth />;
+  return <BankShell route={route as BankRoute} />;
+}
+
+function BankShell({ route }: { route: BankRoute }) {
+  const { bank, setBank, loans, borrowers } = useBank();
+  const { toasts, dismissToast } = useStore();
+  const [theme, toggleTheme] = useTheme();
+  const [more, setMore] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
+  usePill(navRef, pillRef, [route]);
+  const cur = BANK_ROUTES.find((r) => r.id === route)!;
+  const Page = cur.Page;
+  const pending = loans.filter((l) => l.status === 'submitted' || l.status === 'review').length;
+  const warnings = earlyWarnings({ loans, borrowers }, today(), php).filter((w) => w.severity === 'critical' && !bank.reviewedSignals.includes(w.id)).length;
+  const lock = () => setBank((s) => ({ ...s, locked: true }));
+  const count = (id: BankRoute) => (id === 'applications' ? pending : id === 'warnings' ? warnings : 0);
+  useEffect(() => { setMore(false); }, [route]);
+
+  const groups = [...new Set(BANK_ROUTES.map((r) => r.group))];
+  return (
+    <div className="shell bank-shell">
+      <aside className="sidebar">
+        <a href="#/" className="brand" title="Back to website">
+          <img src="brand/centimo/split-coin-intro-mark.svg" alt="" width={36} height={36} />
+          <div className="nav-label"><strong>Centimo</strong><small>for Lenders</small></div>
+        </a>
+        <div className="bank-inst"><Building2 size={16} /><span><b>{bank.institution}</b><small>{bank.officer} · {bank.role}</small></span></div>
+        <nav aria-label="Bank workspace" ref={navRef}>
+          <span className="nav-pill" ref={pillRef} aria-hidden="true" />
+          {groups.map((g) => (
+            <div key={g} className="nav-group">
+              <span className="nav-heading">{g}</span>
+              {BANK_ROUTES.filter((r) => r.group === g).map((r) => (
+                <a key={r.id} href={`#/bank/${r.id}`} className={r.id === route ? 'active' : ''} aria-current={r.id === route ? 'page' : undefined}>
+                  <r.icon size={18} /> <span className="nav-label">{r.label}</span>
+                  {count(r.id) > 0 && <em className={`nav-count ${r.id === 'warnings' ? 'crit' : ''}`}>{count(r.id)}</em>}
+                </a>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <div className="sidebar-foot">
+          <a href="#/dashboard" className="bank-switch"><LayoutGrid size={16} /> <span className="nav-label">Business app</span></a>
+          <button onClick={lock}><LogOut size={16} /> <span className="nav-label">Sign out</span></button>
+        </div>
+      </aside>
+
+      <div className="main">
+        <header className="topbar">
+          <div className="topbar-title">
+            <span className="mobile-logo"><img src="brand/centimo/split-coin-intro-mark.svg" alt="" width={32} height={32} /></span>
+            <div className="biz"><b>{bank.institution}</b><small>{cur.label}</small></div>
+          </div>
+          <div className="topbar-actions">
+            <span className="bank-badge desktop-only"><ShieldCheck size={15} /> Lender workspace</span>
+            <button className="icon-btn" onClick={toggleTheme} aria-label="Toggle dark mode">{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
+            {bank.pinHash && <button className="icon-btn desktop-only" onClick={lock} aria-label="Lock" title="Lock"><Lock size={18} /></button>}
+            <a href="#/bank/settings" className={`avatar ${route === 'settings' ? 'on' : ''}`} aria-label="Settings" title={bank.officer}>{initials(bank.officer)}</a>
+          </div>
+        </header>
+        <main className="content" key={route}>
+          {route !== 'portfolio' && (
+            <div className="page-head">
+              <div className="crumbs"><ol aria-label="Breadcrumb"><li><a href="#/bank/portfolio">{bank.institution}</a></li><li>{cur.group}</li><li aria-current="page">{cur.label}</li></ol></div>
+              <h1>{cur.label}</h1><small className="muted">{cur.blurb}</small>
+            </div>
+          )}
+          <Page />
+        </main>
+      </div>
+
+      <nav className="tabbar" aria-label="Bank workspace">
+        {TABS.map((id) => {
+          const r = BANK_ROUTES.find((x) => x.id === id)!;
+          return (
+            <a key={id} href={`#/bank/${id}`} className={route === id ? 'on' : ''} aria-current={route === id ? 'page' : undefined}>
+              <span className="tab-icon"><r.icon size={22} />{count(id) > 0 && <i className={id === 'warnings' ? 'crit' : ''}>{count(id)}</i>}</span>{r.short}
+            </a>
+          );
+        })}
+        <button className={more || !TABS.includes(route) ? 'on' : ''} onClick={() => setMore(true)}><span className="tab-icon"><LayoutGrid size={22} /></span>More</button>
+      </nav>
+      {more && (
+        <div className="sheet-backdrop" onClick={() => setMore(false)}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="More" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-grip" />
+            <div className="row-between"><h3>{bank.institution}</h3><button className="icon-btn" onClick={() => setMore(false)} aria-label="Close"><X size={18} /></button></div>
+            <div className="sheet-grid">
+              {BANK_ROUTES.filter((r) => !TABS.includes(r.id)).map((r) => (
+                <a key={r.id} href={`#/bank/${r.id}`}><span className="sheet-icon"><r.icon size={22} /></span><b>{r.label}</b><small>{r.blurb}</small></a>
+              ))}
+            </div>
+            <div className="sheet-list">
+              <a href="#/dashboard"><LayoutGrid size={18} /> Switch to the business app <ChevronRight size={16} /></a>
+              <a href="#/"><Globe size={18} /> Website <ChevronRight size={16} /></a>
+              <button onClick={lock}><LogOut size={18} /> Sign out <ChevronRight size={16} /></button>
+            </div>
+          </div>
+        </div>
+      )}
+      <div className="toasts" aria-live="assertive">
+        {toasts.map((t) => (
+          <div key={t.id} className={`toast toast-${t.severity}`} role="alert">
+            <div className="toast-icon">{t.severity === 'critical' ? <ShieldAlert size={22} /> : t.severity === 'warning' ? <AlertTriangle size={22} /> : <Info size={22} />}</div>
+            <div><b>{t.title}</b><p>{t.detail}</p></div>
+            <button onClick={() => dismissToast(t.id)} aria-label="Dismiss">×</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

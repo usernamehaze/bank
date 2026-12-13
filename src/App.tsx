@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentType, type RefObject } from 'react';
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Bell, BookOpen, Bookmark, BookmarkPlus, Building2, ChevronDown, ChevronRight, ClipboardCheck, CloudLightning, Download, FileBarChart, FileCheck2,
   FilePlus2, Globe, HandCoins, Home, Info, Landmark, LayoutGrid, Library, ListChecks, Lock, LogOut, Moon, Package, PanelLeftClose, PiggyBank, Plane, Plus, Receipt, Repeat, RotateCcw,
@@ -32,6 +32,7 @@ import Recurring from './pages/Recurring';
 import Profile from './pages/Profile';
 import Budgets from './pages/Budgets';
 import { initials } from './lib/account';
+import { usePill } from './components/usePill';
 import { go, type RouteId } from './lib/nav';
 
 interface Route { id: RouteId; label: string; short: string; icon: LucideIcon; Page: ComponentType; blurb: string }
@@ -251,6 +252,7 @@ export default function App() {
           {navLink('profile')}
         </nav>
         <div className="sidebar-foot">
+          <a href="#/bank" className="to-bank" title="Bank workspace"><Building2 size={16} /> <span className="nav-label">Bank workspace</span></a>
           <button onClick={() => update((s) => ({ ...s, ui: { ...s.ui, sidebarCollapsed: !s.ui.sidebarCollapsed } }))} title={collapsed ? 'Expand menu' : 'Collapse menu'} aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}>
             <PanelLeftClose size={16} className={collapsed ? 'flip' : ''} /> <span className="nav-label">Collapse menu</span>
           </button>
@@ -411,47 +413,6 @@ export default function App() {
       </div>
     </div>
   );
-}
-
-/**
- * The sidebar's sliding highlight. The edge in the direction of travel moves first and the other edge
- * catches up, so the pill stretches toward the new page and then settles (like a clip-path slide).
- */
-function usePill(navRef: RefObject<HTMLElement>, pillRef: RefObject<HTMLSpanElement>, deps: unknown[]) {
-  const last = useRef<{ top: number; height: number } | null>(null);
-  useLayoutEffect(() => {
-    const nav = navRef.current, pill = pillRef.current;
-    if (!nav || !pill) return;
-    const place = (animate: boolean) => {
-      const target = nav.querySelector<HTMLElement>('a.active:not([data-bm])') ?? nav.querySelector<HTMLElement>('.nav-toggle.here');
-      if (!target) { pill.style.opacity = '0'; last.current = null; return; }
-      const n = nav.getBoundingClientRect(), r = target.getBoundingClientRect();
-      const top = r.top - n.top + nav.scrollTop, height = r.height;
-      pill.style.opacity = '1';
-      pill.style.left = `${r.left - n.left}px`;
-      pill.style.width = `${r.width}px`;
-      pill.style.top = `${top}px`;
-      pill.style.height = `${height}px`;
-      const from = last.current;
-      last.current = { top, height };
-      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      if (!animate || !from || reduce || !pill.animate || (from.top === top && from.height === height)) return;
-      const down = top > from.top;
-      const mid = down ? { top: from.top, height: top + height - from.top } : { top, height: from.top + from.height - top };
-      pill.animate([
-        { top: `${from.top}px`, height: `${from.height}px` },
-        { top: `${mid.top}px`, height: `${mid.height}px`, offset: 0.45 },
-        { top: `${top}px`, height: `${height}px` },
-      ], { duration: Math.min(520, 260 + Math.abs(top - from.top) * 0.6), easing: 'cubic-bezier(.65,0,.35,1)' });
-    };
-    place(true);
-    // Groups open with a short animation; measure again once they settle.
-    const t = window.setTimeout(() => place(false), 260);
-    const onResize = () => place(false);
-    window.addEventListener('resize', onResize);
-    return () => { clearTimeout(t); window.removeEventListener('resize', onResize); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
 }
 
 function TabLink({ id, route, badge = 0, crit = false }: { id: RouteId; route: RouteId; badge?: number; crit?: boolean }) {

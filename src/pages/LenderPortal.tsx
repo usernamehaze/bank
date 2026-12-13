@@ -9,7 +9,7 @@ import { LenderReport } from '../components/LenderReport';
 import { go } from '../lib/nav';
 
 /** Bank / co-op side: open a report a business owner shared, then attach it to a loan application. */
-export default function LenderPortal() {
+export default function LenderPortal({ onAttach }: { onAttach?: (snap: Snapshot, fingerprint: string, amount: number, term: number) => void } = {}) {
   const { state, update, flash } = useStore();
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
@@ -37,6 +37,7 @@ export default function LenderPortal() {
   const attach = () => {
     if (!report) return;
     const { snap, fingerprint } = report;
+    if (onAttach) { onAttach(snap, fingerprint, Number(amount) || 0, Number(term) || 12); return; }
     const loan: LoanApp = {
       id: `L-${1000 + state.loans.length + 1}`,
       createdAt: today(),
