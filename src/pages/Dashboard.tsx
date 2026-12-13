@@ -8,7 +8,7 @@ import { monthlySummaries } from '../lib/finance';
 import { scoreBusiness } from '../lib/creditScore';
 import { monthLabel, php, today } from '../lib/format';
 import { go } from '../lib/nav';
-import { Badge, BarChart, Card, Donut, Empty, Progress } from '../components/ui';
+import { AllCaughtUp, Badge, BarChart, Card, CountUp, Donut, Empty, Progress } from '../components/ui';
 import { aging, daysBetween, invoiceBalance, invoiceStatus } from '../lib/invoices';
 import { lowStock } from '../lib/inventory';
 import { ongoingTasks, payablesSummary } from '../lib/accounting';
@@ -46,7 +46,7 @@ export default function Dashboard() {
   const [showAll, setShowAll] = useState(false);
   const t = today();
   const privacy = state.ui.privacy;
-  const A = (n: number) => (privacy ? <span className="masked" aria-label="Hidden">••••</span> : php(n));
+  const A = (n: number) => (privacy ? <span className="masked" aria-label="Hidden">••••</span> : <CountUp value={n} format={php} />);
   const fmt = (n: number) => (privacy ? '••••' : php(n));
   const hidden = new Set(state.ui.hiddenWidgets);
   const show = (id: WidgetId) => !hidden.has(id);
@@ -93,7 +93,7 @@ export default function Dashboard() {
   const widgets: Record<WidgetId, ReactNode> = {
     attention: (
       <Card title="Needs attention" key="attention">
-        {ongoing.length === 0 ? <Empty>All caught up. Nothing needs you right now.</Empty> : (
+        {ongoing.length === 0 ? <AllCaughtUp /> : (
           <ul className="attn">
             {ongoing.slice(0, 5).map((o) => (
               <li key={o.id}><a href={o.href}><Badge kind={o.severity} /><span><b>{o.label}</b><small className="muted">{o.detail}</small></span><ChevronRight size={15} /></a></li>
@@ -179,7 +179,7 @@ export default function Dashboard() {
     ),
     credit: (
       <Card title="Loan readiness" key="credit" action={<button className="link" onClick={() => go('credit')}>Details →</button>}>
-        <div className="row-between"><span><small className="muted">Credit score</small><p className="big">{credit.score}</p></span><Badge kind={credit.score >= 670 ? 'good' : 'warning'}>{credit.grade}</Badge></div>
+        <div className="row-between"><span><small className="muted">Credit score</small><p className="big"><CountUp value={credit.score} format={(n) => String(Math.round(n))} /></p></span><Badge kind={credit.score >= 670 ? 'good' : 'warning'}>{credit.grade}</Badge></div>
         <small className="muted">You could borrow about <b>{fmt(credit.recommendedLoan)}</b> and repay it comfortably over 12 months.</small>
         <button className="btn ghost sm" onClick={() => go('loans')}>Apply for a loan</button>
       </Card>

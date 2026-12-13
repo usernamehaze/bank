@@ -283,7 +283,7 @@ function TransferGuard() {
       <Card title="Guard decision">
         {held ? (
           <div className="risk-panel risk-dangerous">
-            <h3>⏸️ Transfer on hold</h3>
+            <h3><Lock size={20} className="ico" aria-hidden /> Transfer on hold</h3>
             <p><b>{php(held.tx.amount)}</b> to <b>{held.tx.recipient}</b> via {held.tx.channel}</p>
             <ul className="flags">{held.detections.map((d) => <li key={d.rule}><Badge kind={d.severity} /> <b>{d.title}.</b> {d.detail}</li>)}</ul>
             <p className="note warn">Is someone on the phone telling you to do this? Hang up. Scammers pressure you to act fast.</p>

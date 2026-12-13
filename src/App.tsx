@@ -8,7 +8,7 @@ import { useStore } from './lib/store';
 import { timeAgo, today } from './lib/format';
 import { useInstall, useOnline, useTheme } from './lib/device';
 import { ongoingTasks, postDueRecurring, searchAll, setupTasks, type SearchResult } from './lib/accounting';
-import { Badge, Progress } from './components/ui';
+import { AllCaughtUp, Badge, Progress } from './components/ui';
 import { InstallHelp } from './components/InstallHelp';
 import Dashboard from './pages/Dashboard';
 import Bookkeeping from './pages/Bookkeeping';
@@ -504,7 +504,7 @@ function TasksPanel({ groups, pct, ongoing, onClose }: { groups: ReturnType<type
         </>
       ) : (
         <ul className="ongoing">
-          {ongoing.length === 0 && <li className="empty">Nothing needs your attention. Nice work!</li>}
+          {ongoing.length === 0 && <li><AllCaughtUp /></li>}
           {ongoing.map((t) => (
             <li key={t.id}>
               <a href={t.href}>

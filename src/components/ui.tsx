@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { BellOff, Check, ChevronsRight } from 'lucide-react';
 import type { RiskLevel } from '../lib/urlChecker';
 import type { Severity } from '../lib/types';
 
@@ -61,7 +62,7 @@ export function BarChart({ data, height = 180, format }: { data: BarDatum[]; hei
           d.values.map((v, j) => {
             const h = (v.value / max) * (height / 3 - 2);
             return (
-              <rect key={`${i}-${j}`} x={i * groupW + groupW * 0.15 + j * barW} y={height / 3 - h} width={barW * 0.92} height={h} fill={v.color} rx={0.6}>
+              <rect key={`${i}-${j}`} x={i * groupW + groupW * 0.15 + j * barW} y={height / 3 - h} width={barW * 0.92} height={h} fill={v.color} rx={0.6} style={{ animationDelay: `${i * 70 + j * 35}ms` }}>
                 <title>{`${d.label} · ${v.name}: ${format(v.value)}`}</title>
               </rect>
             );
@@ -126,7 +127,7 @@ export function Donut({ data, format, size = 150 }: { data: { label: string; val
         <circle cx="21" cy="21" r={r} fill="none" stroke="var(--line)" strokeWidth="6" />
         {total > 0 && data.map((d, i) => {
           const pct = (d.value / total) * 100;
-          const el = <circle key={d.label} cx="21" cy="21" r={r} fill="none" stroke={tones[i % tones.length]} strokeWidth="6" strokeDasharray={`${pct} ${100 - pct}`} strokeDashoffset={offset}><title>{`${d.label}: ${format(d.value)}`}</title></circle>;
+          const el = <circle key={d.label} style={{ animationDelay: `${150 + i * 90}ms` }} cx="21" cy="21" r={r} fill="none" stroke={tones[i % tones.length]} strokeWidth="6" strokeDasharray={`${pct} ${100 - pct}`} strokeDashoffset={offset}><title>{`${d.label}: ${format(d.value)}`}</title></circle>;
           offset -= pct;
           return el;
         })}
@@ -136,6 +137,86 @@ export function Donut({ data, format, size = 150 }: { data: { label: string; val
           <li key={d.label}><i style={{ background: tones[i % tones.length] }} /><span>{d.label}</span><b>{format(d.value)}</b></li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** A number that counts up to its value (and eases between values when it changes). */
+export function CountUp({ value, format, duration = 900 }: { value: number; format: (n: number) => string; duration?: number }) {
+  const from = useRef(prefersReducedMotion() ? value : 0);
+  const [shown, setShown] = useState(from.current);
+  useEffect(() => {
+    if (prefersReducedMotion()) { setShown(value); from.current = value; return; }
+    const start = performance.now();
+    const a = from.current;
+    let raf = 0;
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - start) / duration);
+      const v = a + (value - a) * (1 - Math.pow(1 - k, 3));
+      setShown(v);
+      from.current = v;
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, duration]);
+  return <span className="count">{format(shown)}</span>;
+}
+
+/** Drag the knob to the end to confirm. Keyboard: focus the knob and press Enter or Space. */
+export function SlideToConfirm({ label, doneLabel = 'Done', onConfirm, disabled = false }: { label: string; doneLabel?: string; onConfirm: () => void; disabled?: boolean }) {
+  const track = useRef<HTMLDivElement>(null);
+  const [x, setX] = useState(0);
+  const [drag, setDrag] = useState<null | { start: number; max: number }>(null);
+  const [done, setDone] = useState(false);
+  const finish = () => {
+    const max = (track.current?.clientWidth ?? 0) - 56;
+    setX(max);
+    setDone(true);
+    window.setTimeout(onConfirm, 380);
+  };
+  const down = (e: PointerEvent<HTMLButtonElement>) => {
+    if (disabled || done) return;
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* synthetic events have no capturable pointer */ }
+    setDrag({ start: e.clientX - x, max: (track.current?.clientWidth ?? 0) - 56 });
+  };
+  const move = (e: PointerEvent<HTMLButtonElement>) => {
+    if (!drag) return;
+    setX(Math.max(0, Math.min(drag.max, e.clientX - drag.start)));
+  };
+  const up = () => {
+    if (!drag) return;
+    if (x >= drag.max * 0.85) finish();
+    else setX(0);
+    setDrag(null);
+  };
+  const key = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if ((e.key === 'Enter' || e.key === ' ') && !disabled && !done) { e.preventDefault(); finish(); }
+  };
+  const max = Math.max(1, (track.current?.clientWidth ?? 1) - 56);
+  return (
+    <div ref={track} className={`slide ${done ? 'done' : ''} ${drag ? 'dragging' : ''} ${disabled ? 'disabled' : ''}`}>
+      <span className="slide-fill" style={{ width: x + 52 }} />
+      <span className="slide-label" style={{ opacity: done ? 1 : 1 - (x / max) * 1.2 }}>{done ? doneLabel : label}</span>
+      <button
+        type="button" className={`slide-knob ${drag ? 'dragging' : ''}`} style={{ transform: `translateX(${x}px)` }} aria-label={label} disabled={disabled}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}
+      >
+        {done ? <Check size={22} /> : <ChevronsRight size={22} />}
+      </button>
+    </div>
+  );
+}
+
+/** Friendly empty state with a little animated bell. */
+export function AllCaughtUp({ title = 'All caught up.', children }: { title?: string; children?: ReactNode }) {
+  return (
+    <div className="caught">
+      <span className="caught-icon"><BellOff size={30} /></span>
+      <b>{title}</b>
+      <small className="muted">{children ?? "Nothing new here. We'll let you know the moment something needs your attention."}</small>
     </div>
   );
 }

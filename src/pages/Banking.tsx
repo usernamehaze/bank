@@ -5,7 +5,7 @@ import { parseStatementCsv, suggestCategory } from '../lib/accounting';
 import { EXPENSE_CATS, SALE_CATS } from '../lib/categories';
 import { php2, uid } from '../lib/format';
 import type { AppState, BankTxn, Entry } from '../lib/types';
-import { Card, Empty, Field, Stat } from '../components/ui';
+import { AllCaughtUp, Card, Empty, Field, Stat } from '../components/ui';
 
 /** Turn reviewed bank lines into book entries. */
 function addToBooks(s: AppState, ids: string[], cats: Record<string, string>): AppState {
@@ -83,7 +83,7 @@ export default function Banking() {
       {tab !== 'rules' && (
         <Card title={tab === 'review' ? 'Transactions to review' : tab === 'added' ? 'Added to your books' : 'Excluded (personal or duplicates)'} className="span-2"
           action={tab === 'review' && review.length > 0 ? <button className="btn sm" onClick={() => add(review.map((t) => t.id))}><Check size={14} /> Add all with a category</button> : undefined}>
-          {list.length === 0 ? <Empty>{tab === 'review' ? 'All caught up. Import a statement to add more.' : 'Nothing here yet.'}</Empty> : (
+          {list.length === 0 ? (tab === 'review' ? <AllCaughtUp>Every bank and e-wallet transaction is in your books. Import a statement to add more.</AllCaughtUp> : <Empty>Nothing here yet.</Empty>) : (
             <div className="table-wrap">
               <table>
                 <thead><tr><th>Date</th><th>Description</th><th>Category</th><th className="num">Amount</th><th /></tr></thead>

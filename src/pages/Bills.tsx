@@ -5,7 +5,7 @@ import { billBalance, billPaid, billStatus, billTotal, payablesSummary, type Bil
 import { EXPENSE_CATS } from '../lib/categories';
 import { php, php2, today, uid } from '../lib/format';
 import type { Bill, LineItem, PayMethod } from '../lib/types';
-import { Badge, Card, Empty, Field, Stat } from '../components/ui';
+import { Badge, Card, Empty, Field, SlideToConfirm, Stat } from '../components/ui';
 
 const STATUS: Record<BillStatus, ['good' | 'warning' | 'critical' | 'neutral', string]> = {
   paid: ['good', 'Paid'], partial: ['neutral', 'Partly paid'], overdue: ['critical', 'Overdue'], due: ['warning', 'Unpaid'],
@@ -45,20 +45,20 @@ export default function Bills() {
         <Card title={tab === 'unpaid' ? 'Bills to pay' : 'All bills'} className="span-2">
           {list.length === 0 ? <Empty>No bills to pay. Nice!</Empty> : (
             <div className="table-wrap">
-              <table className="table">
+              <table className="bills-table">
                 <thead><tr><th>Supplier</th><th>Bill no.</th><th>Due</th><th>Status</th><th className="num">Total</th><th className="num">Balance</th><th /></tr></thead>
                 <tbody>
                   {list.map((b) => {
                     const [kind, label] = STATUS[billStatus(b, t)];
                     return (
                       <tr key={b.id}>
-                        <td><b>{supplier(b.supplierId)?.name ?? 'Unknown'}</b><br /><small className="muted">{b.category}</small></td>
-                        <td>{b.number}</td>
-                        <td className="nowrap">{b.dueDate}</td>
-                        <td><Badge kind={kind}>{label}</Badge></td>
-                        <td className="num">{php2(billTotal(b))}</td>
-                        <td className="num"><b>{php2(billBalance(b))}</b></td>
-                        <td className="num">
+                        <td className="c-sup"><b>{supplier(b.supplierId)?.name ?? 'Unknown'}</b><br /><small className="muted">{b.category}</small></td>
+                        <td className="hide-sm">{b.number}</td>
+                        <td className="nowrap c-due"><span className="mobile-only-inline muted">Due </span>{b.dueDate}</td>
+                        <td className="c-status"><Badge kind={kind}>{label}</Badge></td>
+                        <td className="num hide-sm">{php2(billTotal(b))}</td>
+                        <td className="num c-bal"><b>{php2(billBalance(b))}</b></td>
+                        <td className="num c-act">
                           {billBalance(b) > 0 && <button className="btn sm" onClick={() => setPayFor(b.id)}><Wallet size={14} /> Pay</button>}
                           {billBalance(b) <= 0 && <small className="muted">Paid {b.payments.at(-1)?.date}</small>}
                         </td>
@@ -111,7 +111,7 @@ function PaySheet({ bill, supplierName, onClose, onPay }: { bill: Bill; supplier
             <div className="seg">{(['cash', 'ewallet', 'bank'] as const).map((m) => <button type="button" key={m} className={method === m ? 'on' : ''} onClick={() => setMethod(m)}>{m === 'ewallet' ? 'E-wallet' : m === 'bank' ? 'Bank' : 'Cash'}</button>)}</div>
           </Field>
           <Field label="Payment date"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
-          <button className="btn lg" disabled={!(n > 0)}>Record payment</button>
+          <SlideToConfirm label={`Slide to pay ${php2(Math.min(n || 0, billBalance(bill)))}`} doneLabel="Paid" disabled={!(n > 0)} onConfirm={() => onPay(Math.min(n, billBalance(bill)), method, date)} />
         </div>
       </form>
     </div>
