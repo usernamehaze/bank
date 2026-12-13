@@ -61,7 +61,7 @@ export default function Site() {
   return (
     <div className="site">
       <header className="site-nav">
-        <a href="#/" className="site-brand"><img src="icons/icon.svg" alt="" width={36} height={36} /> Centimo</a>
+        <a href="#/" className="site-brand"><img src="brand/centimo/split-coin-intro-mark.svg" alt="" width={36} height={36} /> Centimo</a>
         <nav className={menu ? 'open' : ''} onClick={() => setMenu(false)}>
           <a href="#features" onClick={(e) => { e.preventDefault(); document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' }); }}>Features</a>
           <a href="#security" onClick={(e) => { e.preventDefault(); document.getElementById('security')?.scrollIntoView({ behavior: 'smooth' }); }}>Security</a>

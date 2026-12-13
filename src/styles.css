@@ -934,3 +934,4 @@ ol.howto { padding-left: 1.2rem; margin: 0.4rem 0 1rem; display: grid; gap: 0.45
   .onboard-grid, .onboard-data { grid-template-columns: 1fr; }
   .drawer { width: 100%; }
 }
+.onboard-card .ready-logo { width: 220px; height: auto; border-radius: 0; }

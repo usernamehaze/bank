@@ -57,7 +57,7 @@ export default function Onboarding() {
     return (
       <div className="onboard">
         <div className="onboard-card ready">
-          <img src="icons/icon.svg" alt="" width={56} height={56} />
+          <img className="ready-logo" src={`brand/centimo/split-coin-intro-${document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'}.svg`} alt="Centimo" />
           <h1>{finished ? `You're all set, ${form.owner.split(' ')[0]}!` : 'Getting everything ready'}</h1>
           <p className="muted">{finished ? `${form.businessName} is ready to go.` : 'This only takes a moment.'}</p>
           <ul className="ready-list">

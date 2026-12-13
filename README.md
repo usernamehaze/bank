@@ -106,6 +106,8 @@ The app is called **Centimo** (*céntimo*: a cent, 1/100 of a peso or euro), tag
 Logo concepts are in `public/brand/centimo/` (each in gold, black and white, plus a 512px app-icon version) and on the boards at `docs/brand/centimo-logos.png` (1–9) and `docs/brand/centimo-logos-2.png` (10–18).
 The app icon still uses the split-coin mark (concept 1) until a final logo is chosen.
 
+**Animated logo** (split coin): `public/brand/centimo/split-coin-intro-{dark,light,mark}.svg` play once (the halves slide together, a shine sweeps across, then the name appears) and `split-coin-loader.svg` loops. They are plain animated SVGs (no JavaScript, and they respect reduced-motion settings). The app uses them for the loading splash, the sidebar and website logos, and the onboarding "ready" screen. For sharing: `docs/brand/centimo-intro.mp4`, `centimo-intro.gif` and `centimo-loader.gif`.
+
 Three colours only: black `#0A0A0A`, gold `#D4AF37` and white `#FFFFFF`. All other tones are mixes of these.
 The mark is a **split coin**: a coin cut on a slant with the right half lifted, meaning value that rises. It doesn't depend on the product name. A stepped **P** monogram is the alternate. The files are in `public/brand/` (gold, black and white SVGs), and the brand board is `docs/brand/brand-board.png`.
 

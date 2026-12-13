@@ -193,7 +193,7 @@ export default function App() {
     <div className={`shell ${collapsed ? 'collapsed' : ''}`}>
       <aside className="sidebar">
         <a href="#/" className="brand" title="Back to website">
-          <img src="icons/icon.svg" alt="" width={36} height={36} />
+          <img src="brand/centimo/split-coin-intro-mark.svg" alt="" width={36} height={36} />
           <div className="nav-label"><strong>Centimo</strong><small>Every centimo counts</small></div>
         </a>
         <div className="new-wrap" ref={newRef}>
