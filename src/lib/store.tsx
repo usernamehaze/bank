@@ -14,7 +14,7 @@ function load(): AppState {
       // Fill in anything added in newer versions (e.g. invoices, products) with demo defaults.
       const saved = JSON.parse(raw) as Partial<AppState>;
       const seed = seedState();
-      return { ...seed, ...saved, profile: { ...seed.profile, ...saved.profile }, ui: { ...seed.ui, ...saved.ui } } as AppState;
+      return { ...seed, ...saved, profile: { ...seed.profile, ...saved.profile }, ui: { ...seed.ui, ...saved.ui, locked: saved.ui?.locked || !!saved.account?.pinHash }, account: { ...seed.account, ...saved.account } } as AppState;
     }
   } catch {
     /* corrupted storage → fall back to demo data */

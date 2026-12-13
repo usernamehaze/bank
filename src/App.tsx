@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type ComponentType, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type RefObject } from 'react';
 import {
-  AlertTriangle, Bell, BookOpen, Bookmark, BookmarkPlus, Building2, ChevronDown, ChevronRight, ClipboardCheck, CloudLightning, Download, FileBarChart, FileCheck2,
-  FilePlus2, Globe, HandCoins, Home, Info, Landmark, LayoutGrid, Library, ListChecks, Moon, Package, PanelLeftClose, Plane, Plus, Receipt, Repeat, RotateCcw,
-  ScanLine, Search, Settings, Share2, ShieldAlert, ShieldCheck, ShoppingCart, Star, Sun, TrendingUp, Truck, Upload, Users, Wallet, WifiOff, X, type LucideIcon,
+  AlertTriangle, ArrowLeft, ArrowRight, Bell, BookOpen, Bookmark, BookmarkPlus, Building2, ChevronDown, ChevronRight, ClipboardCheck, CloudLightning, Download, FileBarChart, FileCheck2,
+  FilePlus2, Globe, HandCoins, Home, Info, Landmark, LayoutGrid, Library, ListChecks, Lock, LogOut, Moon, Package, PanelLeftClose, PiggyBank, Plane, Plus, Receipt, Repeat, RotateCcw,
+  ScanLine, Search, Settings, Share2, ShieldAlert, ShieldCheck, ShoppingCart, Star, Sun, TrendingUp, Truck, Upload, UserRound, Users, Wallet, WifiOff, X, type LucideIcon,
 } from 'lucide-react';
 import { useStore } from './lib/store';
 import { timeAgo, today } from './lib/format';
@@ -29,6 +29,9 @@ import Bills from './pages/Bills';
 import Banking from './pages/Banking';
 import Accounts from './pages/Accounts';
 import Recurring from './pages/Recurring';
+import Profile from './pages/Profile';
+import Budgets from './pages/Budgets';
+import { initials } from './lib/account';
 import { go, type RouteId } from './lib/nav';
 
 interface Route { id: RouteId; label: string; short: string; icon: LucideIcon; Page: ComponentType; blurb: string }
@@ -51,6 +54,8 @@ const ROUTES: Route[] = [
   { id: 'share', label: 'Share with Lender', short: 'Share', icon: Share2, Page: Share, blurb: 'You choose what a bank sees' },
   { id: 'lender', label: 'Lender Portal', short: 'Lender', icon: Building2, Page: LenderPortal, blurb: 'For banks: open shared reports' },
   { id: 'security', label: 'Security Center', short: 'Bantay', icon: ShieldCheck, Page: Security, blurb: 'Scam & attack protection' },
+  { id: 'budgets', label: 'Budgets & Insights', short: 'Budgets', icon: PiggyBank, Page: Budgets, blurb: 'Monthly limits, spending insights and alerts' },
+  { id: 'profile', label: 'Profile', short: 'Profile', icon: UserRound, Page: Profile, blurb: 'Your account, linked accounts, PIN and alerts' },
   { id: 'remit', label: 'OFW Remittance', short: 'Padala', icon: Plane, Page: Remittance, blurb: 'Budget and savings goals' },
   { id: 'fund', label: 'Disaster Fund', short: 'Fund', icon: CloudLightning, Page: DisasterFund, blurb: 'Typhoon fund & claims' },
 ];
@@ -62,7 +67,7 @@ const APPS: { id: string; label: string; icon: LucideIcon; items: RouteId[] }[] 
   { id: 'sales', label: 'Sales & Get Paid', icon: ShoppingCart, items: ['invoices', 'pos', 'inventory'] },
   { id: 'tax', label: 'Tax', icon: Receipt, items: ['tax', 'filing'] },
   { id: 'lending', label: 'Lending', icon: Landmark, items: ['credit', 'loans', 'share', 'lender'] },
-  { id: 'family', label: 'Family & Resilience', icon: Plane, items: ['remit', 'fund'] },
+  { id: 'goals', label: 'Savings & Goals', icon: PiggyBank, items: ['budgets', 'remit', 'fund'] },
 ];
 
 const NEW_MENU: { title: string; items: { label: string; icon: LucideIcon; href: string }[] }[] = [
@@ -120,11 +125,16 @@ export default function App() {
   const settingsRef = useClickAway(menu === 'settings', close);
   const searchRef = useClickAway(menu === 'search', close);
   const collapsed = state.ui.sidebarCollapsed;
+  const navRef = useRef<HTMLElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
+  usePill(navRef, pillRef, [route, openApps, bookmarksOpen, state.ui.bookmarks, collapsed]);
+  const [hist, setHist] = useState<{ stack: RouteId[]; i: number }>(() => ({ stack: [routeFromHash()], i: 0 }));
 
   useEffect(() => {
     const on = () => {
       const r = routeFromHash();
       setRoute(r);
+      setHist((h) => (h.stack[h.i] === r ? h : h.stack[h.i - 1] === r ? { ...h, i: h.i - 1 } : h.stack[h.i + 1] === r ? { ...h, i: h.i + 1 } : { stack: [...h.stack.slice(0, h.i + 1), r].slice(-30), i: Math.min(h.i + 1, 29) }));
       setMenu(null);
       setMoreOpen(false);
       setTasksOpen(false);
@@ -178,10 +188,16 @@ export default function App() {
   const onInstall = async () => { if (mode === 'prompt') await install(); else setInstallHelp(true); };
   const onReset = () => { if (confirm('Reset all data back to the demo store?')) reset(); };
   const reviewCount = state.bankFeed.filter((t) => t.status === 'review').length;
-  const navLink = (id: RouteId, sub = false) => {
+  const logOut = () => {
+    close();
+    if (!state.account.pinHash) { go('profile'); flash('Set a PIN first', 'Logging out locks Centimo with your PIN. Set one under Security & PIN.', 'warning'); return; }
+    update((s) => ({ ...s, ui: { ...s.ui, locked: true } }));
+  };
+  const app = APPS.find((a) => a.items.includes(route));
+  const navLink = (id: RouteId, sub = false, mark = false) => {
     const r = R(id);
     return (
-      <a key={id} href={`#/${id}`} className={`${id === route ? 'active' : ''} ${sub ? 'sub' : ''}`} aria-current={id === route ? 'page' : undefined} title={collapsed ? r.label : undefined}>
+      <a key={id} href={`#/${id}`} className={`${id === route ? 'active' : ''} ${sub ? 'sub' : ''}`} data-bm={mark || undefined} aria-current={id === route && !mark ? 'page' : undefined} title={collapsed ? r.label : undefined}>
         <r.icon size={sub ? 16 : 18} strokeWidth={2} /> <span className="nav-label">{r.label}</span>
         {id === 'security' && unread.length > 0 && <em className={`nav-count ${critical ? 'crit' : ''}`}>{unread.length}</em>}
         {id === 'banking' && reviewCount > 0 && <em className="nav-count">{reviewCount}</em>}
@@ -202,7 +218,8 @@ export default function App() {
           </button>
           {menu === 'new' && <div className="desktop-only"><NewMenu onClose={close} /></div>}
         </div>
-        <nav aria-label="Main">
+        <nav aria-label="Main" ref={navRef}>
+          <span className="nav-pill" ref={pillRef} aria-hidden="true" />
           {navLink('dashboard')}
           <div className="nav-group">
             <button className="nav-toggle" onClick={() => setBookmarksOpen((o) => !o)} aria-expanded={bookmarksOpen} title={collapsed ? 'Bookmarks' : undefined}>
@@ -210,7 +227,7 @@ export default function App() {
             </button>
             {bookmarksOpen && !collapsed && (
               <div className="nav-sub">
-                {state.ui.bookmarks.filter((b) => ROUTES.some((r) => r.id === b)).map((b) => navLink(b as RouteId, true))}
+                {state.ui.bookmarks.filter((b) => ROUTES.some((r) => r.id === b)).map((b) => navLink(b as RouteId, true, true))}
                 {!bookmarked && <button className="nav-add" onClick={() => toggleBookmark()}><BookmarkPlus size={15} /> Add this page</button>}
               </div>
             )}
@@ -231,6 +248,7 @@ export default function App() {
           })}
           <span className="nav-heading">Protection</span>
           {navLink('security')}
+          {navLink('profile')}
         </nav>
         <div className="sidebar-foot">
           <button onClick={() => update((s) => ({ ...s, ui: { ...s.ui, sidebarCollapsed: !s.ui.sidebarCollapsed } }))} title={collapsed ? 'Expand menu' : 'Collapse menu'} aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}>
@@ -279,17 +297,20 @@ export default function App() {
                 </div>
               )}
             </div>
+            <a href="#/profile" className={`avatar ${route === 'profile' ? 'on' : ''}`} aria-label="Profile" title="Profile">{initials(state.account.name || state.profile.owner)}</a>
             <div className="bell-wrap desktop-only" ref={settingsRef}>
               <button className="icon-btn" onClick={() => setMenu(menu === 'settings' ? null : 'settings')} aria-label="Settings" aria-expanded={menu === 'settings'}><Settings size={19} /></button>
               {menu === 'settings' && (
                 <div className="bell-menu settings-menu" role="menu">
                   <strong>{state.profile.businessName}</strong>
                   <small className="muted">{state.profile.owner} · {state.profile.role ?? 'Owner'}</small>
+                  <a href="#/profile" onClick={close}><UserRound size={16} /> Profile & linked accounts</a>
                   <a href="#/setup"><ClipboardCheck size={16} /> Business setup</a>
                   <button onClick={toggleTheme}>{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
                   {mode !== 'installed' && <button onClick={onInstall}><Download size={16} /> Install app</button>}
                   <button onClick={onReset}><RotateCcw size={16} /> Reset demo data</button>
                   <a href="#/"><Globe size={16} /> Website</a>
+                  <button onClick={logOut}><LogOut size={16} /> Log out</button>
                 </div>
               )}
             </div>
@@ -300,7 +321,18 @@ export default function App() {
 
         <main className="content" key={route}>
           {route !== 'dashboard' && (
-            <div className="page-head"><h1>{current.label}</h1><small className="muted">{current.blurb}</small></div>
+            <div className="page-head">
+              <div className="crumbs">
+                <button className="icon-btn sm" onClick={() => history.back()} disabled={hist.i === 0} aria-label="Back"><ArrowLeft size={15} /></button>
+                <button className="icon-btn sm" onClick={() => history.forward()} disabled={hist.i >= hist.stack.length - 1} aria-label="Forward"><ArrowRight size={15} /></button>
+                <ol aria-label="Breadcrumb">
+                  <li><a href="#/dashboard">Centimo</a></li>
+                  {app && <li><a href={`#/${app.items[0]}`}>{app.label}</a></li>}
+                  <li aria-current="page">{current.label}</li>
+                </ol>
+              </div>
+              <h1>{current.label}</h1><small className="muted">{current.blurb}</small>
+            </div>
           )}
           <Page />
         </main>
@@ -345,12 +377,14 @@ export default function App() {
               </div>
             ))}
             <div className="sheet-list">
+              <a href="#/profile"><UserRound size={18} /> Profile & linked accounts <ChevronRight size={16} /></a>
               <button onClick={() => { setMoreOpen(false); setTasksOpen(true); }}><ListChecks size={18} /> Tasks & setup <ChevronRight size={16} /></button>
               <a href="#/setup"><ClipboardCheck size={18} /> Business setup <ChevronRight size={16} /></a>
               {mode !== 'installed' && <button onClick={onInstall}><Download size={18} /> Install app on this phone <ChevronRight size={16} /></button>}
               <button onClick={toggleTheme}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />} {theme === 'dark' ? 'Light mode' : 'Dark mode'} <ChevronRight size={16} /></button>
               <button onClick={onReset}><RotateCcw size={18} /> Reset demo data <ChevronRight size={16} /></button>
               <a href="#/"><Globe size={18} /> Visit website <ChevronRight size={16} /></a>
+              <button onClick={() => { setMoreOpen(false); logOut(); }}>{state.account.pinHash ? <LogOut size={18} /> : <Lock size={18} />} Log out <ChevronRight size={16} /></button>
             </div>
           </div>
         </div>
@@ -377,6 +411,47 @@ export default function App() {
       </div>
     </div>
   );
+}
+
+/**
+ * The sidebar's sliding highlight. The edge in the direction of travel moves first and the other edge
+ * catches up, so the pill stretches toward the new page and then settles (like a clip-path slide).
+ */
+function usePill(navRef: RefObject<HTMLElement>, pillRef: RefObject<HTMLSpanElement>, deps: unknown[]) {
+  const last = useRef<{ top: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    const nav = navRef.current, pill = pillRef.current;
+    if (!nav || !pill) return;
+    const place = (animate: boolean) => {
+      const target = nav.querySelector<HTMLElement>('a.active:not([data-bm])') ?? nav.querySelector<HTMLElement>('.nav-toggle.here');
+      if (!target) { pill.style.opacity = '0'; last.current = null; return; }
+      const n = nav.getBoundingClientRect(), r = target.getBoundingClientRect();
+      const top = r.top - n.top + nav.scrollTop, height = r.height;
+      pill.style.opacity = '1';
+      pill.style.left = `${r.left - n.left}px`;
+      pill.style.width = `${r.width}px`;
+      pill.style.top = `${top}px`;
+      pill.style.height = `${height}px`;
+      const from = last.current;
+      last.current = { top, height };
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (!animate || !from || reduce || !pill.animate || (from.top === top && from.height === height)) return;
+      const down = top > from.top;
+      const mid = down ? { top: from.top, height: top + height - from.top } : { top, height: from.top + from.height - top };
+      pill.animate([
+        { top: `${from.top}px`, height: `${from.height}px` },
+        { top: `${mid.top}px`, height: `${mid.height}px`, offset: 0.45 },
+        { top: `${top}px`, height: `${height}px` },
+      ], { duration: Math.min(520, 260 + Math.abs(top - from.top) * 0.6), easing: 'cubic-bezier(.65,0,.35,1)' });
+    };
+    place(true);
+    // Groups open with a short animation; measure again once they settle.
+    const t = window.setTimeout(() => place(false), 260);
+    const onResize = () => place(false);
+    window.addEventListener('resize', onResize);
+    return () => { clearTimeout(t); window.removeEventListener('resize', onResize); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
 }
 
 function TabLink({ id, route, badge = 0, crit = false }: { id: RouteId; route: RouteId; badge?: number; crit?: boolean }) {

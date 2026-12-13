@@ -1,3 +1,4 @@
+import { budgetStatus } from './budgets';
 /**
  * Accounting features: bills (accounts payable), recurring transactions, bank feed + rules,
  * chart of accounts, global search and the setup checklist.
@@ -220,6 +221,11 @@ export function ongoingTasks(state: AppState, today: string, returnsToFile: numb
   const alerts = state.alerts.filter((a) => !a.read);
   if (alerts.length) out.push({ id: 'sec', label: `${alerts.length} security alert(s)`, detail: 'Review in Security Center', href: '#/security', severity: alerts.some((a) => a.severity === 'critical') ? 'critical' : 'warning' });
   const a = aging(state.invoices, today);
+  const budgets = budgetStatus(state.budgets ?? [], state.entries, today).filter((b) => b.state !== 'ok');
+  if (budgets.length) {
+    const over = budgets.filter((b) => b.state === 'over');
+    out.push({ id: 'budget', label: over.length ? `${over.length} budget(s) over the limit` : `${budgets.length} budget(s) almost used up`, detail: budgets.map((b) => b.budget.category).slice(0, 3).join(', '), href: '#/budgets', severity: over.length ? 'warning' : 'info' });
+  }
   if (a.d60plus > 0) out.push({ id: 'aging', label: 'Utang over 60 days late', detail: 'Consider a payment plan', href: '#/invoices', severity: 'info' });
   return out;
 }

@@ -5,7 +5,8 @@ import Site from './Site';
 import PayPage from './PayPage';
 import LenderPage from './LenderPage';
 import Onboarding from './Onboarding';
-import { StoreProvider } from './lib/store';
+import LockScreen from './LockScreen';
+import { StoreProvider, useStore } from './lib/store';
 import { isStandalone } from './lib/device';
 import './styles.css';
 
@@ -20,6 +21,7 @@ const isLenderRoute = () => window.location.hash.startsWith('#/lender?');
 const isSetupRoute = () => window.location.hash.startsWith('#/setup');
 
 function Root() {
+  const { state } = useStore();
   const [site, setSite] = useState(isSiteRoute);
   const [pay, setPay] = useState(isPayRoute);
   const [lender, setLender] = useState(isLenderRoute);
@@ -37,8 +39,10 @@ function Root() {
   }, []);
   if (pay) return <PayPage />;
   if (lender) return <LenderPage />;
+  if (site) return <Site />;
+  if (state.account.pinHash && state.ui.locked) return <LockScreen />;
   if (setup) return <Onboarding />;
-  return site ? <Site /> : <App />;
+  return <App />;
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

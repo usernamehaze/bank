@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import {
-  AlertTriangle, ChevronRight, Eye, EyeOff, FilePlus2, HandCoins, Landmark, LayoutGrid, Receipt, ScanLine, ShieldAlert, ShieldCheck, ShoppingCart,
+  AlertTriangle, ArrowDownRight, ArrowUpRight, ChevronRight, Filter, Eye, EyeOff, FilePlus2, HandCoins, Landmark, LayoutGrid, Receipt, ScanLine, ShieldAlert, Search, ShieldCheck, ShoppingCart,
   SlidersHorizontal, Truck, Upload, Wallet, X,
 } from 'lucide-react';
 import { useStore } from '../lib/store';
@@ -13,10 +13,13 @@ import { aging, daysBetween, invoiceBalance, invoiceStatus } from '../lib/invoic
 import { lowStock } from '../lib/inventory';
 import { ongoingTasks, payablesSummary } from '../lib/accounting';
 import { useFilingSchedule } from './Filing';
+import { budgetStatus } from '../lib/budgets';
+import { recentActivity, type ActivityKind } from '../lib/activity';
+import { CashFlowChart } from '../components/CashFlowChart';
 
 const WIDGETS = [
   ['attention', 'Needs attention'], ['bank', 'Bank accounts'], ['pnl', 'Profit & loss'], ['expenses', 'Expenses'], ['cashflow', 'Cash flow'],
-  ['sales', 'Sales'], ['invoices', 'Invoices'], ['bills', 'Bills to pay'], ['tax', 'Tax filing'], ['credit', 'Loan readiness'], ['security', 'Security'], ['fund', 'Disaster fund'],
+  ['sales', 'Sales'], ['invoices', 'Invoices'], ['bills', 'Bills to pay'], ['tax', 'Tax filing'], ['credit', 'Loan readiness'], ['security', 'Security'], ['fund', 'Disaster fund'], ['activity', 'Recent activity'],
 ] as const;
 type WidgetId = (typeof WIDGETS)[number][0];
 
@@ -87,10 +90,20 @@ export default function Dashboard() {
     return rest ? [...top, { label: 'Everything else', value: rest }] : top;
   }, [state.entries, cur]);
   const cashNow = state.accountBalance + state.profile.cashOnHand;
+  const within = (d: string, from: number, to: number) => { const n = daysBetween(d, t); return n >= from && n < to; };
+  const netIn = (from: number, to: number) => state.entries.filter((e) => within(e.date, from, to)).reduce((a, e) => a + (e.type === 'sale' ? e.amount : -e.amount), 0);
+  const net30 = netIn(0, 30);
+  const cashChange = cashNow - net30 > 0 ? net30 / (cashNow - net30) : 0;
+  const prevNetSameDays = prev ? state.entries.filter((e) => e.date.startsWith(prev.month) && Number(e.date.slice(8, 10)) <= dayOfMonth).reduce((a, e) => a + (e.type === 'sale' ? e.amount : -e.amount), 0) : 0;
+  const profitChange = prevNetSameDays > 0 && cur ? (cur.net - prevNetSameDays) / prevNetSameDays : null;
+  const budgets = budgetStatus(state.budgets, state.entries, t);
+  const budgetLimit = budgets.reduce((a, b) => a + b.budget.limit, 0);
+  const budgetSpent = budgets.reduce((a, b) => a + b.spent, 0);
 
   const toggleWidget = (id: WidgetId) => update((s) => ({ ...s, ui: { ...s.ui, hiddenWidgets: s.ui.hiddenWidgets.includes(id) ? s.ui.hiddenWidgets.filter((x) => x !== id) : [...s.ui.hiddenWidgets, id] } }));
 
   const widgets: Record<WidgetId, ReactNode> = {
+    activity: <RecentActivity key="activity" fmt={fmt} />,
     attention: (
       <Card title="Needs attention" key="attention">
         {ongoing.length === 0 ? <AllCaughtUp /> : (
@@ -130,8 +143,7 @@ export default function Dashboard() {
     ),
     cashflow: (
       <Card title="Cash flow" key="cashflow" className="wide" action={<button className="link" onClick={() => go('reports')}>Report →</button>}>
-        <div className="row-between"><span><small className="muted">Cash right now</small><p className="big">{A(cashNow)}</p></span></div>
-        <BarChart height={150} format={fmt} data={months.map((m) => ({ label: monthLabel(m.month), values: [{ name: 'Money in', value: m.sales, color: 'var(--gold)' }, { name: 'Money out', value: m.expenses, color: 'var(--accent)' }] }))} />
+        <CashFlowChart entries={state.entries} today={t} format={fmt} />
       </Card>
     ),
     sales: (
@@ -234,6 +246,33 @@ export default function Dashboard() {
         </div>
       )}
 
+      <div className="kpis">
+        <div className="kpi kpi-hero">
+          <div className="kpi-top"><span>Total cash</span><Delta value={cashChange} /></div>
+          <p className="kpi-val">{A(cashNow)}</p>
+          <small>Bank, e-wallet and cash drawer · vs 30 days ago</small>
+          <a className="kpi-foot" href="#/banking">See details <ChevronRight size={15} /></a>
+        </div>
+        <div className="kpi">
+          <div className="kpi-top"><span>Profit this month</span>{profitChange != null && <Delta value={profitChange} />}</div>
+          <p className="kpi-val">{A(cur?.net ?? 0)}</p>
+          <small className="muted">vs the same days last month</small>
+          <a className="kpi-foot" href="#/reports">View report <ChevronRight size={15} /></a>
+        </div>
+        <div className="kpi">
+          <div className="kpi-top"><span>Owed to you</span>{overdueInv.length > 0 && <em className="kpi-badge warn">{overdueInv.length} overdue</em>}</div>
+          <p className="kpi-val">{A(ar.total)}</p>
+          <small className="muted">Unpaid invoices and utang</small>
+          <a className="kpi-foot" href="#/invoices">Collect payments <ChevronRight size={15} /></a>
+        </div>
+        <div className="kpi">
+          <div className="kpi-top"><span>Budget left</span>{budgetLimit > 0 && <em className={`kpi-badge ${budgetSpent > budgetLimit ? 'warn' : ''}`}>{Math.floor((budgetSpent / budgetLimit) * 100)}% used</em>}</div>
+          <p className="kpi-val">{A(Math.max(0, budgetLimit - budgetSpent))}</p>
+          <small className="muted">{budgetLimit ? `of ${fmt(budgetLimit)} this month` : 'No budgets set yet'}</small>
+          <a className="kpi-foot" href="#/budgets">{budgetLimit ? 'Analyse spending' : 'Set a budget'} <ChevronRight size={15} /></a>
+        </div>
+      </div>
+
       <h2 className="glance">Business at a glance</h2>
       <div className="widgets">
         {WIDGETS.filter(([id]) => show(id)).map(([id]) => widgets[id])}
@@ -255,5 +294,60 @@ export default function Dashboard() {
         </div>
       )}
     </div>
+  );
+}
+
+function Delta({ value }: { value: number }) {
+  if (!isFinite(value)) return null;
+  const up = value >= 0;
+  return <em className={`kpi-badge ${up ? 'up' : 'down'}`}>{up ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}{Math.abs(value * 100).toFixed(1)}%</em>;
+}
+
+const KINDS: { id: 'all' | ActivityKind; label: string }[] = [
+  { id: 'all', label: 'All' }, { id: 'sale', label: 'Sales' }, { id: 'expense', label: 'Expenses' }, { id: 'bill', label: 'Bills' }, { id: 'invoice', label: 'Invoices' },
+];
+const KIND_LABEL: Record<ActivityKind, string> = { sale: 'Sale', expense: 'Expense', bill: 'Bill', invoice: 'Invoice' };
+
+function RecentActivity({ fmt }: { fmt: (n: number) => string }) {
+  const { state } = useStore();
+  const t = today();
+  const all = useMemo(() => recentActivity(state, t), [state, t]);
+  const [q, setQ] = useState('');
+  const [kind, setKind] = useState<'all' | ActivityKind>('all');
+  const [status, setStatus] = useState<'all' | 'Completed' | 'Pending' | 'Overdue'>('all');
+  const [limit, setLimit] = useState(8);
+  const ql = q.trim().toLowerCase();
+  const rows = all.filter((a) => (kind === 'all' || a.kind === kind) && (status === 'all' || a.status === status) && (!ql || `${a.name} ${a.detail}`.toLowerCase().includes(ql)));
+  return (
+    <Card title="Recent activity" key="activity" className="full">
+      <div className="act-tools">
+        <label className="act-search"><Search size={15} /><input value={q} onChange={(e) => { setQ(e.target.value); setLimit(8); }} placeholder="Search activity" aria-label="Search activity" /></label>
+        <div className="chips scroll">{KINDS.map((k) => <button key={k.id} className={`chip ${kind === k.id ? 'on' : ''}`} onClick={() => { setKind(k.id); setLimit(8); }}>{k.label}</button>)}</div>
+        <label className="act-status"><Filter size={14} />
+          <select value={status} onChange={(e) => setStatus(e.target.value as typeof status)} aria-label="Status">
+            <option value="all">Any status</option><option>Completed</option><option>Pending</option><option>Overdue</option>
+          </select>
+        </label>
+      </div>
+      {rows.length === 0 ? <Empty>No activity matches.</Empty> : (
+        <div className="table-wrap">
+          <table className="act-table">
+            <thead><tr><th>Date</th><th>Activity</th><th className="hide-sm">Type</th><th className="num">Amount</th><th>Status</th></tr></thead>
+            <tbody>
+              {rows.slice(0, limit).map((a, i) => (
+                <tr key={a.kind + a.id} style={{ animationDelay: `${Math.min(i, 10) * 30}ms` }} onClick={() => { window.location.hash = a.href.slice(1); }}>
+                  <td className="nowrap muted">{a.date.slice(5)}</td>
+                  <td><b>{a.name}</b><small className="muted">{a.detail}</small></td>
+                  <td className="hide-sm">{KIND_LABEL[a.kind]}</td>
+                  <td className={`num nowrap ${a.amount >= 0 ? 'in' : ''}`}>{a.amount >= 0 ? '+' : '−'}{fmt(Math.abs(a.amount))}</td>
+                  <td><span className={`status ${a.status.toLowerCase()}`}>{a.status}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {rows.length > limit && <button className="btn ghost sm" onClick={() => setLimit((l) => l + 10)}>Show more ({rows.length - limit})</button>}
+    </Card>
   );
 }

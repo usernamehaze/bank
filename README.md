@@ -17,8 +17,10 @@ Many sari-sari stores, carinderias and small shops can't get a bank loan because
 
 | Module | What it does |
 |---|---|
-| 🏠 **Home** | "Good morning" header with **Create actions** (invoice, expense, bill, sale, and more under Show all), **Customise** (choose which widgets show) and **Privacy** (hide every amount and blur charts when someone's looking over your shoulder). **Business at a glance** widgets: Needs attention, Bank accounts, Profit & loss, Expenses donut, Cash flow, Sales, Invoices, Bills to pay, Tax filing, Loan readiness, Security and Disaster fund |
-| 🚀 **Onboarding** | "Here's what we have so far" form (business name, industry, business type, role, employees, country) with required-field checks, then a choice between keeping your data, exploring with sample data, or starting fresh, then a "Getting everything ready" checklist and **Let's go** |
+| 🏠 **Home** | "Good morning" header with **Create actions**, **Customise** and **Privacy** (hides every amount and blurs charts). A row of **KPI cards**: a gold **Total cash** hero card with its % change and "See details", Profit this month, Owed to you and Budget left, each with a link in its footer. **Business at a glance** widgets: Needs attention, Bank accounts, Profit & loss, Expenses donut, a **Cash flow chart** (Weekly / Monthly switch; hover or tap a period for money in, out and net, and the other bars dim), Sales, Invoices, Bills, Tax filing, Loan readiness, Security, Disaster fund, and a **Recent activity** table (search, filter by sales / expenses / bills / invoices, status Completed / Pending / Overdue) |
+| 🔐 **Sign-up, log in & lock** | A four-step setup with a progress bar: **Create account** (name, mobile or email, 4–6 digit PIN; weak PINs like 1234 or 1111 are refused) or **Log in**, **Business details**, **Verify identity** (ID type and number, date of birth, 18+; only the ID type and last 4 characters are kept; can be skipped), and **Link a funding source** (bank account, debit card or mobile wallet, saved by name and last 4 digits only; can be skipped). Then "Getting everything ready" and **Let's go**. The PIN is stored only as a salted SHA-256 hash. With a PIN set, the app opens on a **lock screen** (keypad or keyboard, shake on a wrong PIN, 30-second wait after 5 tries, "Forgot?" erases this device's data) |
+| 👤 **Profile** | Profile card with an ID-verified badge, **Edit profile**, **Linked accounts** (add, remove, make primary), **Security & PIN** (set or change PIN, lock now, verify identity), **Notifications** (scam, bills, tax, budget and stock alerts, plus phone alerts), **Invite friends** (referral code, copy or share) and **Settings** (business setup, theme, reset, **Log out**). Open it from the avatar, the sidebar or More |
+| 🐷 **Budgets & Insights** | Monthly budget per expense category with progress bars, alerts at 80% and 100% (also in Tasks), left-to-spend per day, projected month-end spending, **spending insights** in plain words (up or down vs the same days last month, categories that jumped, biggest cost, daily pace) and a this-month vs last-month comparison |
 | 🏦 **Bank transactions** | Bank and e-wallet lines **for review**, with a category picked by your **bank rules** ("description contains … → category", money in/out). Add one or add all, exclude personal or duplicate lines, undo, and **import a CSV statement** (amount or debit/credit columns, ISO or MM/DD/YYYY dates) |
 | 📚 **Chart of accounts** | Assets, liabilities, equity, income, cost of sales and expense accounts with codes and live balances, filled in from your sales, bills, invoices, stock and loans. Filter and export to CSV |
 | 🔁 **Recurring transactions** | Templates for rent, utilities, salaries or regular income (weekly, monthly, quarterly, yearly). They post to the books on their date, including any missed while the app was closed. Post now, pause or delete |
@@ -93,7 +95,11 @@ src/lib/filing.ts        return schedules (BIR + VAT/GST abroad), due dates, sta
 src/lib/jurisdictions.ts country presets (authority, portal, currency, VAT/GST rules)
 src/lib/share.ts         consent snapshots, link encoding, fingerprint, lender signals
 src/lib/accounting.ts    bills, recurring posting, bank rules + CSV import, chart of accounts, search, setup tasks
-src/Onboarding.tsx       first-time setup (#/setup)
+src/lib/account.ts       PIN hashing (salted SHA-256), PIN strength rules
+src/lib/budgets.ts       budget status, spending insights
+src/lib/activity.ts      recent-activity feed, weekly / monthly cash-flow buckets
+src/Onboarding.tsx       sign-up / log in, business, identity, funding (#/setup)
+src/LockScreen.tsx       PIN lock screen
 src/pages/*              one file per module
 src/Site.tsx             public website / landing page
 src/lib/device.ts        dark mode, PWA install, offline detection
@@ -107,6 +113,12 @@ Logo concepts are in `public/brand/centimo/` (each in gold, black and white, plu
 The app icon still uses the split-coin mark (concept 1) until a final logo is chosen.
 
 **Animated logo** (split coin): `public/brand/centimo/split-coin-intro-{dark,light,mark}.svg` play once (the halves slide together, a shine sweeps across, then the name appears) and `split-coin-loader.svg` loops. They are plain animated SVGs (no JavaScript, and they respect reduced-motion settings). The app uses them for the loading splash, the sidebar and website logos, and the onboarding "ready" screen. For sharing: `docs/brand/centimo-intro.mp4`, `centimo-intro.gif` and `centimo-loader.gif`.
+
+**App shell motion.** The sidebar's active item is a **sliding pill**: the edge in the direction of travel moves first and the other edge catches up, so it stretches toward the new page and settles. Pages fade and rise in, and every page has breadcrumbs (Centimo › group › page) with back and forward buttons.
+
+**User flow.** `docs/brand/centimo-user-flow.png` maps the whole journey: open → splash → landing → log in or register → business → identity → funding → Home and every branch, through to log out and the lock screen. Regenerate it with `node scripts/brand/render-flow.cjs` (source: `scripts/brand/user-flow.html`).
+
+**Landing page.** Navigation, hero, a recognition strip (3rd place at an inter-university hackathon in Iloilo City), features, security (with how accounts are protected), four-step how it works, "by the numbers" (product facts only, no made-up user statistics), lenders, platforms, integrations (bank/e-wallet CSV, PDF, SMS/chat reminders, tax forms; no implied partnerships), pricing (free during the pilot; paid plans marked as planned), FAQ and a final call to action.
 
 **Motion & reel.** Amounts on Home count up, charts grow in, menus pop open, cards cascade in, bills are paid with a **slide-to-pay** control (Enter or Space also works), and empty lists show an animated "All caught up" state. Everything respects the phone's reduce-motion setting. `docs/brand/centimo-reel.mp4` is a 12-second vertical (1080×1920) promo recorded from the real app; regenerate it with `node scripts/reel/record.cjs` while `npx vite preview --port 4173` is running.
 

@@ -1,0 +1,77 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  :root { --k:#0a0a0a; --g:#d4af37; --w:#ffffff; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--k); color: var(--w); font-family: Inter, system-ui, -apple-system, Segoe UI, sans-serif; width: 2400px; padding: 70px 80px; }
+  header { display: flex; align-items: center; gap: 22px; margin-bottom: 60px; }
+  header img { width: 64px; height: 64px; }
+  h1 { font-size: 44px; letter-spacing: -1px; }
+  h1 span { color: var(--g); }
+  header p { color: color-mix(in srgb, var(--w) 55%, var(--k)); font-size: 20px; margin-top: 4px; }
+  .board { position: relative; }
+  svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .row { display: flex; gap: 34px; align-items: center; margin-bottom: 70px; }
+  .row.center { justify-content: center; }
+  .n { position: relative; z-index: 1; padding: 16px 24px; border-radius: 16px; border: 2px solid color-mix(in srgb, var(--g) 55%, var(--k)); background: color-mix(in srgb, var(--w) 4%, var(--k)); font-size: 20px; font-weight: 650; white-space: nowrap; }
+  .n small { display: block; font-weight: 450; font-size: 14px; color: color-mix(in srgb, var(--w) 55%, var(--k)); margin-top: 3px; }
+  .n.start { background: var(--g); color: var(--k); border-color: var(--g); border-radius: 99px; }
+  .n.start small { color: color-mix(in srgb, var(--k) 70%, var(--g)); }
+  .n.key { background: var(--g); color: var(--k); border-color: var(--g); font-size: 26px; padding: 22px 46px; }
+  .n.dec { transform: rotate(0); border-style: dashed; border-color: var(--g); border-radius: 99px; }
+  .n.end { border-color: var(--w); }
+  .branches { display: grid; grid-template-columns: repeat(7, 1fr); gap: 22px; align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
+  .col .n { white-space: normal; font-size: 17px; padding: 12px 16px; }
+  .col .head { background: color-mix(in srgb, var(--g) 18%, var(--k)); border-color: var(--g); font-size: 19px; }
+  .col .sub { margin-left: 22px; border-color: color-mix(in srgb, var(--w) 18%, var(--k)); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--g); margin-bottom: 6px; }
+  .legend { display: flex; gap: 34px; margin-top: 60px; color: color-mix(in srgb, var(--w) 60%, var(--k)); font-size: 17px; }
+  .legend i { display: inline-block; width: 22px; height: 14px; border-radius: 4px; margin-right: 8px; vertical-align: -1px; border: 2px solid var(--g); }
+</style></head><body>
+<header>
+  <img src="../../public/brand/centimo/split-coin-intro-mark.svg" alt="">
+  <div><h1>Centimo <span>user flow</span></h1><p>From opening the app to running the business every day</p></div>
+</header>
+<div class="board" id="board">
+  <svg class="wires" id="wires"></svg>
+  <div class="row center">
+    <div class="n start" id="open">Open Centimo<small>website or installed app</small></div>
+    <div class="n" id="splash">Splash<small>split-coin animation</small></div>
+    <div class="n" id="site">Landing page<small>features, security, pricing</small></div>
+    <div class="n dec" id="exist">Account on this device?</div>
+  </div>
+  <div class="row center">
+    <div class="n" id="lock">Lock screen<small>PIN keypad · 5 tries then wait</small></div>
+    <div class="n" id="reg">Create account<small>name, mobile, 4–6 digit PIN</small></div>
+    <div class="n" id="biz">Business details<small>industry, type, country, data</small></div>
+    <div class="n" id="kyc">Verify identity<small>ID type + last 4 · can skip</small></div>
+    <div class="n" id="fund">Link funding source<small>bank · debit card · mobile wallet</small></div>
+  </div>
+  <div class="row center"><div class="n key" id="home">Home<small style="color:#0a0a0a99">cash hero card · cash flow · recent activity · tasks</small></div></div>
+  <div class="branches">
+    <div class="col"><div class="n head" id="b1"><span class="tag">Sell</span><br>Sales &amp; Get paid</div><div class="n sub">Point of sale</div><div class="n sub">Invoices &amp; utang</div><div class="n sub">Pay link &amp; reminders</div><div class="n sub">Products &amp; stock</div></div>
+    <div class="col"><div class="n head" id="b2"><span class="tag">Money</span><br>Accounting</div><div class="n sub">Bank transactions</div><div class="n sub">Bills &amp; suppliers</div><div class="n sub">Recurring</div><div class="n sub">Reports &amp; statements</div></div>
+    <div class="col"><div class="n head" id="b3"><span class="tag">Tax</span><br>Tax &amp; filing</div><div class="n sub">Tax helper</div><div class="n sub">Filing Center</div><div class="n sub">Deadline alerts</div></div>
+    <div class="col"><div class="n head" id="b4"><span class="tag">Grow</span><br>Lending</div><div class="n sub">Credit score</div><div class="n sub">Loans</div><div class="n sub">Share with lender</div></div>
+    <div class="col"><div class="n head" id="b5"><span class="tag">Save</span><br>Savings &amp; Goals</div><div class="n sub">Budgets</div><div class="n sub">Spending insights</div><div class="n sub">Budget alerts</div><div class="n sub">OFW remittance</div><div class="n sub">Disaster fund</div></div>
+    <div class="col"><div class="n head" id="b6"><span class="tag">Protect</span><br>Security Center</div><div class="n sub">Scam text scanner</div><div class="n sub">Link checker</div><div class="n sub">Transfer guard</div><div class="n sub">Login monitor</div></div>
+    <div class="col"><div class="n head" id="b7"><span class="tag">You</span><br>Profile</div><div class="n sub">Edit profile</div><div class="n sub">Linked accounts</div><div class="n sub">Security &amp; PIN</div><div class="n sub">Invite friends</div><div class="n sub">Notifications</div><div class="n sub">Settings</div><div class="n end" id="logout">Log out → Lock screen</div></div>
+  </div>
+  <div class="legend"><span><i style="background:#d4af37"></i>Start / main screen</span><span><i style="border-style:dashed"></i>Decision</span><span><i></i>Screen</span><span>Gold lines: main path · White dashed: return path</span></div>
+</div>
+<script>
+  const B = document.getElementById('board'), W = document.getElementById('wires');
+  const box = (id) => { const r = document.getElementById(id).getBoundingClientRect(), b = B.getBoundingClientRect(); return { l: r.left - b.left, r: r.right - b.left, t: r.top - b.top, b: r.bottom - b.top, cx: (r.left + r.right) / 2 - b.left, cy: (r.top + r.bottom) / 2 - b.top }; };
+  const path = (d, opts = {}) => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', opts.c || '#d4af37'); p.setAttribute('stroke-width', opts.w || 3); if (opts.dash) p.setAttribute('stroke-dasharray', '8 8'); p.setAttribute('marker-end', opts.c ? 'url(#aw)' : 'url(#ag)'); W.appendChild(p); };
+  W.innerHTML = '<defs><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d4af37"/></marker><marker id="aw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker></defs>';
+  const right = (a, b) => { const A = box(a), Bx = box(b); path(`M${A.r} ${A.cy} L${Bx.l - 4} ${Bx.cy}`); };
+  right('open', 'splash'); right('splash', 'site'); right('site', 'exist');
+  const down = (a, b, label) => { const A = box(a), Bx = box(b); const my = (A.b + Bx.t) / 2; path(`M${A.cx} ${A.b} L${A.cx} ${my} L${Bx.cx} ${my} L${Bx.cx} ${Bx.t - 4}`); if (label) { const t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); t.textContent = label; t.setAttribute('x', Bx.cx + 10); t.setAttribute('y', my - 10); t.setAttribute('fill', '#d4af37'); t.setAttribute('font-size', '17'); t.setAttribute('font-weight', '700'); W.appendChild(t); } };
+  down('exist', 'lock', 'Yes: log in'); down('exist', 'reg', 'No: register');
+  right('reg', 'biz'); right('biz', 'kyc'); right('kyc', 'fund');
+  down('lock', 'home'); down('fund', 'home');
+  for (let i = 1; i <= 7; i++) down('home', 'b' + i);
+  const L = box('logout'), K = box('lock'), bb = B.getBoundingClientRect();
+  path(`M${L.r} ${L.cy} L${L.r + 34} ${L.cy} L${L.r + 34} ${K.t - 30} L${K.cx} ${K.t - 30} L${K.cx} ${K.t - 4}`, { c: '#ffffff', w: 2, dash: true });
+</script>
+</body></html>

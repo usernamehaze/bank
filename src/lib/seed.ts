@@ -128,6 +128,23 @@ export function seedState(now = new Date()): AppState {
       { id: 'bf7', date: day(5), description: 'POS PURCHASE - HARDWARE DEPOT', amount: -865, account: 'bank', status: 'review' },
     ],
     ui: { bookmarks: ['pos', 'invoices'], hiddenWidgets: [], privacy: false, sidebarCollapsed: false },
+    account: {
+      name: 'Rosa Dela Cruz', contact: '0917 555 0142',
+      kyc: { status: 'verified', idType: 'National ID (PhilSys)', idLast4: '7731', verifiedAt: iso(170) },
+      funding: [
+        { id: 'fs1', kind: 'bank', provider: 'Rural bank savings', last4: '4471', primary: true },
+        { id: 'fs2', kind: 'ewallet', provider: 'E-wallet', last4: '0142' },
+      ],
+      referralCode: 'ROSA-7K2Q',
+      notify: { bills: true, tax: true, scams: true, stock: true, budgets: true },
+    },
+    budgets: [
+      { id: 'bg1', category: 'Inventory / restock', limit: 9000 },
+      { id: 'bg2', category: 'Electricity', limit: 2500 },
+      { id: 'bg3', category: 'Transport', limit: 600 },
+      { id: 'bg4', category: 'Rent', limit: 3000 },
+      { id: 'bg5', category: 'Supplies', limit: 1200 },
+    ],
     filings: [
       { key: `1701Q-${now.getFullYear()}-Q1`, form: '1701Q', period: `Q1 ${now.getFullYear()}`, payable: 0, lines: [{ label: 'Tax still due', amount: 0 }], filedAt: `${now.getFullYear()}-05-08`, filingRef: 'EBF-0508-21455' },
       { key: `1701Q-${now.getFullYear()}-Q2`, form: '1701Q', period: `Q2 ${now.getFullYear()}`, payable: 0, lines: [{ label: 'Tax still due', amount: 0 }], filedAt: `${now.getFullYear()}-08-11`, filingRef: 'EBF-0811-38820' },
@@ -213,5 +230,7 @@ export function emptyState(profile: Partial<AppState['profile']>, country = 'PH'
     customers: [], invoices: [], products: [], posSales: [], payment: {}, certificates: [], filings: [], consents: [],
     tax: { ...s.tax, country, tin: '', intl: JURISDICTIONS.find((j) => j.code === country)?.preset }, suppliers: [], bills: [], recurring: [], bankRules: [], bankFeed: [],
     ui: { ...s.ui, bookmarks: [] },
+    account: { name: profile.owner ?? '', contact: '', kyc: { status: 'none' }, funding: [], referralCode: s.account.referralCode, notify: s.account.notify },
+    budgets: [],
   };
 }

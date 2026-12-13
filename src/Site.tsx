@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowRight, BookOpen, Building2, FileCheck2, Check, FileBarChart, Receipt, ShoppingCart, Users, CloudLightning, Download, KeyRound, Landmark, Languages, Link2, Lock, Menu, MessageSquareWarning,
-  Moon, Plane, Send, ShieldCheck, Smartphone, Sun, TrendingUp, WifiOff, X, Flag, CheckCircle2, Bell } from 'lucide-react';
+  Moon, Plane, Send, ShieldCheck, Smartphone, Sun, TrendingUp, WifiOff, X, Flag, CheckCircle2, Bell, Trophy, FileSpreadsheet, Printer, MessageCircle, Fingerprint, BadgeCheck, CreditCard, UserPlus, Store, Sparkles } from 'lucide-react';
 import { analyzeMessage } from './lib/scamDetector';
 import { useInstall, useTheme } from './lib/device';
 import { Badge, riskColor } from './components/ui';
@@ -28,6 +28,43 @@ const SECURITY = [
   { icon: Link2, title: 'Phishing link checker', text: 'Spots look-alike bank sites, shortened links and raw IP addresses. Links are never opened.' },
   { icon: Send, title: 'Transfer guard', text: 'Holds transfers that would drain your account, go to strangers, or come right after a password change.' },
   { icon: KeyRound, title: 'Login & attack monitor', text: 'Detects brute-force attacks, new devices and impossible travel — then locks the door.' },
+];
+
+const STEPS = [
+  { icon: UserPlus, title: 'Create your account', text: 'Your name, mobile number and a PIN. Takes a minute.' },
+  { icon: Store, title: 'Tell us about your business', text: 'Industry, business type and country. Your books and tax calendar set themselves up.' },
+  { icon: BadgeCheck, title: 'Verify and link', text: 'Check your ID and link a bank, debit card or e-wallet, by name and last 4 digits only.' },
+  { icon: TrendingUp, title: 'Run your day, grow your score', text: 'Log sales, pay bills, stay within budget. Your credit score and loan readiness grow with you.' },
+];
+
+const TRUST = [
+  { icon: Fingerprint, title: 'PIN lock', text: 'The app locks with your PIN. Only a salted, scrambled copy is kept, never the PIN itself.' },
+  { icon: CreditCard, title: 'No full card numbers', text: 'Linked accounts are saved by name and last 4 digits. Centimo never asks for an OTP, PIN or password.' },
+  { icon: Lock, title: 'Stays on your device', text: 'In this version nothing is uploaded. Scam checks run on your phone.' },
+  { icon: Building2, title: 'You decide what lenders see', text: 'Share a report for a set number of days, and take it back any time.' },
+];
+
+const RESULTS = [
+  { value: '4', label: 'lines of defence', sub: 'messages, links, transfers and logins' },
+  { value: '7', label: 'credit-score factors', sub: 'each one explained, each one improvable' },
+  { value: '7', label: 'tax setups', sub: 'Philippines (BIR) plus 6 other countries' },
+  { value: '3', label: 'languages', sub: 'English, Tagalog and Hiligaynon' },
+  { value: '0', label: 'bytes uploaded', sub: 'your records stay on your device' },
+];
+
+const INTEGRATIONS = [
+  { icon: FileSpreadsheet, title: 'Bank & e-wallet statements', text: 'Import the CSV from any bank or e-wallet. Rules sort transactions for you.' },
+  { icon: Printer, title: 'PDF & print', text: 'Statements, invoices and tax forms ready to print or attach.' },
+  { icon: MessageCircle, title: 'SMS & chat reminders', text: 'Send utang reminders through your own SMS or chat app, in three languages.' },
+  { icon: FileCheck2, title: 'Tax forms', text: 'BIR returns prepared for you, plus VAT/GST worksheets for other countries.' },
+  { icon: Building2, title: 'Lender reports', text: 'A secure link a cooperative or rural bank can open, no account needed.' },
+  { icon: Smartphone, title: 'Phone & desktop', text: 'Install on Android, iPhone or a computer from the browser.' },
+];
+
+const PLANS = [
+  { name: 'Free', price: '₱0', per: 'during the pilot', tag: 'Available now', points: ['Sell, stock, invoices & utang', 'Bookkeeping & receipt scanning', 'Tax helper & Filing Center', 'Scam & attack protection', 'Budgets & spending insights'], cta: 'Start free', href: '#/setup', featured: true },
+  { name: 'Negosyo Plus', price: 'Planned', per: 'for growing businesses', tag: 'Coming later', points: ['Everything in Free', 'Several users and roles', 'Cloud backup across devices', 'Payroll helper', 'Priority help'], cta: 'Try the demo', href: '#/dashboard' },
+  { name: 'For lenders', price: 'Planned', per: 'cooperatives & rural banks', tag: 'Pilot partners', points: ['Lender portal & shared reports', 'Explainable risk scores', 'Loan pipeline & repayments', 'Member scam protection'], cta: 'See the lender view', href: '#/loans' },
 ];
 
 const SAMPLES = [
@@ -66,8 +103,11 @@ export default function Site() {
           <a href="#features" onClick={(e) => { e.preventDefault(); document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' }); }}>Features</a>
           <a href="#security" onClick={(e) => { e.preventDefault(); document.getElementById('security')?.scrollIntoView({ behavior: 'smooth' }); }}>Security</a>
           <a href="#lenders" onClick={(e) => { e.preventDefault(); document.getElementById('lenders')?.scrollIntoView({ behavior: 'smooth' }); }}>For lenders</a>
+          <a href="#how" onClick={(e) => { e.preventDefault(); document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' }); }}>How it works</a>
+          <a href="#pricing" onClick={(e) => { e.preventDefault(); document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' }); }}>Pricing</a>
           <a href="#faq" onClick={(e) => { e.preventDefault(); document.getElementById('faq')?.scrollIntoView({ behavior: 'smooth' }); }}>FAQ</a>
-          <a href="#/dashboard" className="btn">Open the app</a>
+          <a href="#/dashboard" className="nav-login">Log in</a>
+          <a href="#/setup" className="btn">Get started</a>
         </nav>
         <div className="site-nav-actions">
           <button className="icon-btn" onClick={toggleTheme} aria-label="Toggle dark mode">{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
@@ -93,6 +133,16 @@ export default function Site() {
           </ul>
         </div>
         <PhoneMockup />
+      </section>
+
+      <section className="proof" aria-label="Recognition">
+        <div className="proof-award"><Trophy size={22} /><span><b>3rd place</b><small>Inter-university hackathon, Iloilo City</small></span></div>
+        <ul>
+          <li><Languages size={16} /> 3 local languages</li>
+          <li><WifiOff size={16} /> Works offline</li>
+          <li><ShieldCheck size={16} /> Scam protection built in</li>
+          <li><Sparkles size={16} /> Built by students in Iloilo</li>
+        </ul>
       </section>
 
       <section id="features" className="section">
@@ -146,6 +196,12 @@ export default function Site() {
             )}
           </div>
         </div>
+        <div className="trust">
+          <h3>Your account is protected too</h3>
+          <div className="trust-grid">
+            {TRUST.map(({ icon: Icon, title, text }) => <div key={title}><Icon size={20} /><b>{title}</b><p>{text}</p></div>)}
+          </div>
+        </div>
         <div className="feature-grid four">
           {SECURITY.map(({ icon: Icon, title, text }) => (
             <article key={title} className="feature">
@@ -157,16 +213,28 @@ export default function Site() {
         </div>
       </section>
 
-      <section className="section">
+      <section id="how" className="section">
         <div className="section-head">
           <span className="eyebrow">How it works</span>
-          <h2>Three steps to loan-ready</h2>
+          <h2>Four steps from sign-up to loan-ready</h2>
         </div>
-        <ol className="steps-row">
-          <li><b>1</b><h3>Log your sales daily</h3><p>Takes seconds. Cash, e-wallet or bank — it all counts.</p></li>
-          <li><b>2</b><h3>Watch your score grow</h3><p>See exactly what lenders look at, and how to improve it.</p></li>
-          <li><b>3</b><h3>Apply with confidence</h3><p>Know how much you can comfortably borrow before you apply.</p></li>
+        <ol className="steps-row four">
+          {STEPS.map(({ icon: Icon, title, text }, i) => (
+            <li key={title}><b>{i + 1}</b><Icon size={22} className="step-icon" /><h3>{title}</h3><p>{text}</p></li>
+          ))}
         </ol>
+        <div className="hero-cta center"><a href="#/setup" className="btn lg">Create my account <ArrowRight size={18} /></a></div>
+      </section>
+
+      <section className="section results">
+        <div className="section-head">
+          <span className="eyebrow">By the numbers</span>
+          <h2>What's inside Centimo</h2>
+          <p>Product facts, not user statistics. We'll share real results once pilot businesses have used it.</p>
+        </div>
+        <ul className="results-grid">
+          {RESULTS.map((r) => <li key={r.label}><b>{r.value}</b><span>{r.label}</span><small>{r.sub}</small></li>)}
+        </ul>
       </section>
 
       <section id="lenders" className="section section-tint">
@@ -213,6 +281,36 @@ export default function Site() {
         </div>
       </section>
 
+      <section id="integrations" className="section section-tint">
+        <div className="section-head">
+          <span className="eyebrow">Works with what you already use</span>
+          <h2>Integrations</h2>
+          <p>Bring in statements from any bank or e-wallet and send out reports in the formats people ask for. No special partnership needed.</p>
+        </div>
+        <div className="integrations">
+          {INTEGRATIONS.map(({ icon: Icon, title, text }) => <article key={title}><span className="feature-icon"><Icon size={20} /></span><div><h3>{title}</h3><p>{text}</p></div></article>)}
+        </div>
+      </section>
+
+      <section id="pricing" className="section">
+        <div className="section-head">
+          <span className="eyebrow">Pricing</span>
+          <h2>Free while we pilot</h2>
+          <p>Everything you see is free today. Paid plans are planned and not final.</p>
+        </div>
+        <div className="plans">
+          {PLANS.map((p) => (
+            <article key={p.name} className={`plan ${p.featured ? 'featured' : ''}`}>
+              <span className="plan-tag">{p.tag}</span>
+              <h3>{p.name}</h3>
+              <p className="plan-price"><b>{p.price}</b><small>{p.per}</small></p>
+              <ul>{p.points.map((x) => <li key={x}><Check size={16} /> {x}</li>)}</ul>
+              <a href={p.href} className={`btn lg block ${p.featured ? '' : 'ghost'}`}>{p.cta}</a>
+            </article>
+          ))}
+        </div>
+      </section>
+
       <section id="faq" className="section">
         <div className="section-head"><span className="eyebrow">FAQ</span><h2>Questions, answered</h2></div>
         <div className="faq">
@@ -227,7 +325,7 @@ export default function Site() {
 
       <section className="cta-band">
         <h2>Start making every centimo count</h2>
-        <p>Free to try. No sign-up needed for the demo.</p>
+        <p>Set up in a few minutes, or look around the demo store first. No sign-up needed to explore.</p>
         <div className="hero-cta">
           <a href="#/setup" className="btn lg light">Set up my business <ArrowRight size={18} /></a>
           <a href="#/dashboard" className="btn lg ghost">Explore the demo</a>

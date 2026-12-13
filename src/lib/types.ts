@@ -167,6 +167,32 @@ export interface UiPrefs {
   hiddenWidgets: string[];
   privacy: boolean;
   sidebarCollapsed: boolean;
+  locked?: boolean; // signed out: the PIN screen shows until the PIN is entered
+}
+
+export interface FundingSource {
+  id: string;
+  kind: 'bank' | 'card' | 'ewallet';
+  provider: string; // e.g. bank or e-wallet name, typed by the user
+  last4: string; // only the last 4 digits are ever stored
+  primary?: boolean;
+}
+
+export interface Account {
+  name: string;
+  contact: string; // mobile number or email
+  pinHash?: string; // salted SHA-256 of the PIN; the PIN itself is never stored
+  pinSalt?: string;
+  kyc: { status: 'none' | 'verified'; idType?: string; idLast4?: string; verifiedAt?: string };
+  funding: FundingSource[];
+  referralCode: string;
+  notify: { bills: boolean; tax: boolean; scams: boolean; stock: boolean; budgets: boolean };
+}
+
+export interface Budget {
+  id: string;
+  category: string;
+  limit: number; // per month
 }
 
 export interface FilingRecord {
@@ -311,4 +337,6 @@ export interface AppState {
   bankRules: BankRule[];
   bankFeed: BankTxn[];
   ui: UiPrefs;
+  account: Account;
+  budgets: Budget[];
 }
