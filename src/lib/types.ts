@@ -101,6 +101,35 @@ export interface PosSale {
   invoiceId?: string;
 }
 
+export interface FilingRecord {
+  key: string; // matches ScheduledReturn.key
+  form: string;
+  period: string;
+  payable: number; // amount on the return when it was filed
+  lines: { label: string; amount: number }[]; // snapshot of the figures that were filed
+  filedAt?: string;
+  filingRef?: string; // eBIRForms / eFPS confirmation or reference number
+  proof?: string; // thumbnail of the confirmation email / screenshot
+  paidAt?: string;
+  paymentChannel?: string;
+  paymentRef?: string;
+  amountPaid?: number;
+}
+
+export type ShareScope = 'score' | 'statements' | 'sales' | 'tax' | 'receivables' | 'inventory' | 'transactions';
+
+export interface Consent {
+  id: string;
+  lender: string;
+  purpose: string;
+  scopes: ShareScope[];
+  createdAt: string; // ISO
+  expiresAt: string; // ISO
+  revokedAt?: string;
+  fingerprint: string;
+  link: string;
+}
+
 export type LoanStatus = 'submitted' | 'review' | 'approved' | 'rejected' | 'disbursed';
 
 export interface LoanApp {
@@ -206,4 +235,6 @@ export interface AppState {
   payment: PaymentSettings;
   tax: TaxSettings;
   certificates: Certificate2307[];
+  filings: FilingRecord[];
+  consents: Consent[];
 }

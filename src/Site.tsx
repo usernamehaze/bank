@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  ArrowRight, BookOpen, Check, FileBarChart, Receipt, ShoppingCart, Users, CloudLightning, Download, KeyRound, Landmark, Languages, Link2, Lock, Menu, MessageSquareWarning,
+  ArrowRight, BookOpen, Building2, FileCheck2, Check, FileBarChart, Receipt, ShoppingCart, Users, CloudLightning, Download, KeyRound, Landmark, Languages, Link2, Lock, Menu, MessageSquareWarning,
   Moon, Plane, Send, ShieldCheck, Smartphone, Sun, TrendingUp, WifiOff, X,
 } from 'lucide-react';
 import { analyzeMessage } from './lib/scamDetector';
@@ -14,6 +14,8 @@ const FEATURES = [
   { icon: BookOpen, title: 'Bookkeeping + receipt scanning', text: 'Snap a receipt and it reads the store, total and VAT for you. Or type “gastos 800 transport”.' },
   { icon: Receipt, title: 'BIR tax helper', text: 'Quarterly estimates for 1701Q, 2551Q and 2550Q, the 8% vs graduated comparison, 2307 credits and deadline reminders.' },
   { icon: FileBarChart, title: 'Bank-ready financial statements', text: 'Profit & loss, balance sheet and cash flow, printable as PDF for your loan application.' },
+  { icon: FileCheck2, title: 'Filing Center', text: 'Your BIR returns are prepared for you when each quarter ends. Follow the step-by-step file-and-pay guide, keep the proof, and get warned before deadlines and when your books change after filing.' },
+  { icon: Building2, title: 'Share with your bank, on your terms', text: 'Choose exactly what a lender sees and for how long. They get a verified report with your score, statements, filing history and early-warning signals.' },
   { icon: TrendingUp, title: 'Credit score without a credit history', text: 'A 300–850 score built from your own sales, digital payments and bills — with every point explained.' },
   { icon: Landmark, title: 'Loans, start to finish', text: 'Apply from your phone. Lenders review, approve and track repayments in one dashboard.' },
   { icon: Plane, title: 'OFW remittance planner', text: 'Split every padala into needs, savings, emergency and puhunan. Track goals like tuition and roof repairs.' },

@@ -663,3 +663,61 @@ table.fs td { border-bottom: 1px dashed var(--line); padding: 0.45rem 0.4rem; }
   .section { padding: 3.25rem 1.25rem; }
   .hero-cta .btn { flex: 1 1 100%; }
 }
+
+/* ---------- Filing Center ---------- */
+.bad-text { color: var(--bad); }
+.filing-list { list-style: none; margin: 0; padding: 0; max-height: 560px; overflow: auto; }
+.filing-list li { border-bottom: 1px solid var(--line); }
+.filing-list li:last-child { border-bottom: 0; }
+.filing-list button { all: unset; box-sizing: border-box; display: flex; width: 100%; justify-content: space-between; gap: 0.75rem; padding: 0.7rem 0.6rem; border-radius: 12px; cursor: pointer; }
+.filing-list button:hover { background: var(--raised); }
+.filing-list li.on button { background: var(--brand-soft, var(--raised)); box-shadow: inset 3px 0 0 var(--brand); }
+.filing-right { display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; text-align: right; }
+.filing-right small { display: inline-flex; align-items: center; gap: 0.2rem; }
+table.figures { width: 100%; border-collapse: collapse; margin: 0.6rem 0 1rem; font-size: 0.92rem; }
+table.figures td { padding: 0.45rem 0.3rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.figures tr.strong td { font-weight: 750; border-top: 2px solid var(--ink); border-bottom: 0; }
+table.figures .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.figures .icon-btn { width: 32px; height: 32px; border-radius: 9px; }
+ol.howto { padding-left: 1.2rem; margin: 0.4rem 0 1rem; display: grid; gap: 0.45rem; font-size: 0.92rem; }
+.proof { background: var(--raised); border-radius: 14px; padding: 0.9rem 1rem; display: grid; gap: 0.5rem; }
+.proof h4, .proof p { margin: 0; }
+.proof-img { max-width: 240px; max-height: 260px; border-radius: 10px; border: 1px solid var(--line); object-fit: contain; }
+
+/* ---------- Share with lender ---------- */
+.scopes { display: grid; gap: 0.45rem; }
+.scope { display: flex; gap: 0.65rem; align-items: flex-start; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.scope.on { border-color: var(--brand); background: var(--raised); }
+.scope input { margin-top: 0.25rem; accent-color: var(--brand); width: 18px; height: 18px; flex: none; }
+.share-out { display: grid; gap: 0.8rem; justify-items: start; }
+.fp-box { display: flex; gap: 0.6rem; align-items: center; padding: 0.7rem 0.9rem; border-radius: 12px; background: var(--raised); }
+.fp-box b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.15rem; letter-spacing: 0.06em; }
+.nowrap { white-space: nowrap; }
+
+/* ---------- Lender report ---------- */
+.lender-report { display: grid; gap: 1rem; }
+.lr-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.lr-head h2 { margin: 0.1rem 0; }
+.lr-head p { margin: 0; }
+.lr-meta { display: grid; gap: 0.25rem; font-size: 0.85rem; }
+.lr-meta span { display: inline-flex; gap: 0.35rem; align-items: center; }
+.lr-meta .fp { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; letter-spacing: 0.05em; }
+.lr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.lr-section { border: 1px solid var(--line); border-radius: 16px; padding: 1rem; min-width: 0; }
+.lr-section h3 { margin: 0 0 0.5rem; font-size: 1rem; }
+.lr-score { display: grid; grid-template-columns: 160px 1fr; gap: 0.8rem; align-items: center; }
+.lr-score p { margin: 0.2rem 0; }
+.signals { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.signals li { display: flex; gap: 0.55rem; align-items: flex-start; padding: 0.6rem 0.75rem; border-radius: 12px; font-size: 0.9rem; }
+.signals li svg { flex: none; margin-top: 2px; }
+.sig-warning { background: var(--warn-soft, #fff4e0); color: var(--warn-ink, #7a4a00); }
+.sig-positive { background: var(--good-soft); color: var(--good-ink); }
+.sig-info { background: var(--info-soft); color: var(--info-ink); }
+.pay-card.wide { width: min(980px, 100%); }
+.lr-score .gauge { width: 100%; max-width: 160px; }
+.lr-score > * { min-width: 0; }
+.lender-page { align-items: start; }
+@media (max-width: 860px) {
+  .lr-grid, .signals { grid-template-columns: 1fr; }
+  .lr-score { grid-template-columns: 120px 1fr; }
+}

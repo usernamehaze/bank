@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import {
-  Bell, BookOpen, ChevronRight, CloudLightning, Download, FileBarChart, Globe, Home, Landmark, LayoutGrid, Moon, Package, Plane, Receipt,
+  Bell, BookOpen, Building2, FileCheck2, Share2, ChevronRight, CloudLightning, Download, FileBarChart, Globe, Home, Landmark, LayoutGrid, Moon, Package, Plane, Receipt,
   RotateCcw, ShieldCheck, ShoppingCart, Sun, TrendingUp, Users, WifiOff, X, type LucideIcon,
 } from 'lucide-react';
 import { useStore } from './lib/store';
@@ -20,6 +20,9 @@ import Inventory from './pages/Inventory';
 import Invoices from './pages/Invoices';
 import Tax from './pages/Tax';
 import Reports from './pages/Reports';
+import Filing from './pages/Filing';
+import Share from './pages/Share';
+import LenderPortal from './pages/LenderPortal';
 import { go, type RouteId } from './lib/nav';
 
 interface Route {
@@ -40,8 +43,11 @@ const ROUTES: Route[] = [
   { id: 'books', label: 'Bookkeeping', short: 'Books', icon: BookOpen, Page: Bookkeeping, blurb: 'Sales, expenses, receipts', group: 'Negosyo' },
   { id: 'reports', label: 'Financial Reports', short: 'Reports', icon: FileBarChart, Page: Reports, blurb: 'P&L, balance sheet, cash flow', group: 'Finance' },
   { id: 'tax', label: 'BIR Tax Helper', short: 'Tax', icon: Receipt, Page: Tax, blurb: 'Quarterly estimates & deadlines', group: 'Finance' },
+  { id: 'filing', label: 'Filing Center', short: 'Filing', icon: FileCheck2, Page: Filing, blurb: 'Auto-prepared BIR returns, file & pay', group: 'Finance' },
+  { id: 'share', label: 'Share with Lender', short: 'Share', icon: Share2, Page: Share, blurb: 'You choose what a bank sees', group: 'Finance' },
   { id: 'credit', label: 'Credit Score', short: 'Score', icon: TrendingUp, Page: CreditScore, blurb: 'Your score and how to raise it', group: 'Finance' },
   { id: 'loans', label: 'Loans', short: 'Loans', icon: Landmark, Page: Loans, blurb: 'Apply, review & repay', group: 'Finance' },
+  { id: 'lender', label: 'Lender Portal', short: 'Lender', icon: Building2, Page: LenderPortal, blurb: 'For banks: open shared reports', group: 'Finance' },
   { id: 'remit', label: 'OFW Remittance', short: 'Padala', icon: Plane, Page: Remittance, blurb: 'Budget and savings goals', group: 'Pamilya' },
   { id: 'fund', label: 'Disaster Fund', short: 'Fund', icon: CloudLightning, Page: DisasterFund, blurb: 'Typhoon fund & claims', group: 'Pamilya' },
   { id: 'security', label: 'Security Center', short: 'Bantay', icon: ShieldCheck, Page: Security, blurb: 'Scam & attack protection', group: 'Bantay' },

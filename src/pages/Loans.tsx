@@ -18,7 +18,12 @@ function addMonths(date: string, n: number) {
 
 export default function Loans() {
   const { state, update } = useStore();
-  const [view, setView] = useState<'apply' | 'officer'>('apply');
+  const [view, setView] = useState<'apply' | 'officer'>(() => {
+    // The Lender Portal sends officers straight to the review queue.
+    const v = sessionStorage.getItem('puhunan.loansView');
+    sessionStorage.removeItem('puhunan.loansView');
+    return v === 'officer' ? 'officer' : 'apply';
+  });
   const credit = useMemo(() => scoreBusiness(state.profile, state.entries), [state.profile, state.entries]);
   const [form, setForm] = useState({ amount: String(credit.recommendedLoan || 30000), termMonths: '12', annualRate: '20', purpose: '', docs: ['Valid ID', 'Bookkeeping records (Puhunan)'] as string[] });
   const [selected, setSelected] = useState<string | null>(state.loans[0]?.id ?? null);

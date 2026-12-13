@@ -10,6 +10,7 @@ import { lowStock } from '../lib/inventory';
 import { upcomingDeadlines } from '../lib/tax';
 import { daysBetween } from '../lib/invoices';
 import { today } from '../lib/format';
+import { useFilingSchedule } from './Filing';
 
 export default function Dashboard() {
   const { state } = useStore();
@@ -34,6 +35,9 @@ export default function Dashboard() {
   const overdueOwers = customerBalances(state.customers, state.invoices, today()).filter((c) => c.daysLate > 0).length;
   const low = lowStock(state.products);
   const nextDeadline = upcomingDeadlines(today(), state.tax, 1)[0];
+  const filing = useFilingSchedule();
+  const toFile = filing.rows.filter((r) => ['overdue', 'due-soon', 'ready', 'filed'].includes(r.status));
+  const overdueReturns = toFile.filter((r) => r.status === 'overdue').length;
 
   return (
     <div className="grid">
@@ -64,10 +68,19 @@ export default function Dashboard() {
           <b>{low.length} item(s)</b>
           <span className={low.length ? 'neg' : 'muted'}>{low.length ? low.slice(0, 2).map((p) => p.name).join(', ') : 'All stocked'}</span>
         </button>
-        <button className="quick" onClick={() => go('tax')}>
-          <small>Next BIR deadline</small>
-          <b>{nextDeadline ? nextDeadline.form : '—'}</b>
-          <span className="muted">{nextDeadline ? `${nextDeadline.date} · in ${daysBetween(today(), nextDeadline.date)} days` : ''}</span>
+        <button className="quick" onClick={() => go('filing')}>
+          <small>BIR filing</small>
+          {toFile.length ? (
+            <>
+              <b>{toFile.length} return{toFile.length > 1 ? 's' : ''} to file</b>
+              <span className={overdueReturns ? 'neg' : 'muted'}>{overdueReturns ? `${overdueReturns} overdue · prepared for you` : `${toFile[0].ret.form} prepared for you`}</span>
+            </>
+          ) : (
+            <>
+              <b>{nextDeadline ? nextDeadline.form : 'All filed'}</b>
+              <span className="muted">{nextDeadline ? `${nextDeadline.date} · in ${daysBetween(today(), nextDeadline.date)} days` : ''}</span>
+            </>
+          )}
         </button>
         <button className="quick accent" onClick={() => go('pos')}>
           <small>Ready to sell?</small>

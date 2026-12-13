@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import Site from './Site';
 import PayPage from './PayPage';
+import LenderPage from './LenderPage';
 import { StoreProvider } from './lib/store';
 import { isStandalone } from './lib/device';
 import './styles.css';
@@ -14,20 +15,24 @@ const isSiteRoute = () => {
 };
 
 const isPayRoute = () => window.location.hash.startsWith('#/pay');
+const isLenderRoute = () => window.location.hash.startsWith('#/lender?');
 
 function Root() {
   const [site, setSite] = useState(isSiteRoute);
   const [pay, setPay] = useState(isPayRoute);
+  const [lender, setLender] = useState(isLenderRoute);
   useEffect(() => {
     const on = () => {
       setSite(isSiteRoute());
       setPay(isPayRoute());
+      setLender(isLenderRoute());
       if (!window.location.hash.startsWith('#/') || window.location.hash === '#/') window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
   if (pay) return <PayPage />;
+  if (lender) return <LenderPage />;
   return site ? <Site /> : <App />;
 }
 

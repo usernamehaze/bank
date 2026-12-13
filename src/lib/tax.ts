@@ -37,12 +37,15 @@ export const quarterOf = (date: string): { year: number; q: Quarter } => ({
   q: (Math.floor((Number(date.slice(5, 7)) - 1) / 3) + 1) as Quarter,
 });
 
+/** Loan principal and income tax itself are not deductible business expenses. */
+const NOT_DEDUCTIBLE = ['Loan payment', 'Income tax (BIR)'];
+
 const inRange = (d: string, from: string, to: string) => d >= from && d <= to;
 
 const sumSales = (entries: Entry[], from: string, to: string) =>
   entries.filter((e) => e.type === 'sale' && inRange(e.date, from, to)).reduce((a, e) => a + e.amount, 0);
 const sumExpenses = (entries: Entry[], from: string, to: string) =>
-  entries.filter((e) => e.type === 'expense' && inRange(e.date, from, to) && e.category !== 'Loan payment').reduce((a, e) => a + e.amount, 0);
+  entries.filter((e) => e.type === 'expense' && inRange(e.date, from, to) && !NOT_DEDUCTIBLE.includes(e.category)).reduce((a, e) => a + e.amount, 0);
 const sumInputVat = (entries: Entry[], from: string, to: string) =>
   entries.filter((e) => e.type === 'expense' && inRange(e.date, from, to)).reduce((a, e) => a + (e.vat ?? 0), 0);
 
