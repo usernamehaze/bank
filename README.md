@@ -40,6 +40,20 @@ Many sari-sari stores, carinderias and small shops can't get a bank loan because
 | 🌀 **Disaster Fund** | Typhoon emergency fund sized from your actual expenses, readiness checklist, microinsurance claim filing and tracking, emergency hotlines |
 | 🛡️ **Security Center** | See below |
 
+## 🔐 Sign in, sign up and onboarding
+
+`#/login` and `#/signup` are one card. Sign in sits on one side, with a welcome panel on the other. Pressing **Sign up** runs a diagonal curtain transition: the panel sweeps across the card, then lifts on the opposite side to show the sign-up form. On phones the panel sits on top and a gold wipe plays instead.
+
+Both forms start with a **Business / Bank or lender** switch, so each kind of user gets their own setup and dashboard:
+
+| | Business | Bank / lender |
+|---|---|---|
+| Sign up | Name, mobile or email, PIN | Name, work email or mobile, staff PIN |
+| Onboarding (4 steps) | Information → Verification (ID, last 4 kept) → Funding (bank / card / e-wallet, last 4 kept) → Review | Institution → Verification (staff ID, last 4 kept) → Lending setup (products, reminder language, demo or empty loan book) → Review |
+| Lands on | Business dashboard (`#/dashboard`) | Bank workspace (`#/bank/portfolio`) |
+
+Sign-in checks the mobile number or email as well as the PIN. PINs are stored only as salted SHA-256 hashes.
+
 ## 🏦 Bank workspace (`#/bank`)
 
 A separate workspace for loan officers at rural banks, cooperatives and microfinance lenders. It has its own sign-in with a staff PIN, stored as a salted hash. You can also try it with a fictional demo portfolio: 22 Iloilo businesses, all marked "(demo)".
@@ -115,8 +129,10 @@ src/lib/accounting.ts    bills, recurring posting, bank rules + CSV import, char
 src/lib/account.ts       PIN hashing (salted SHA-256), PIN strength rules
 src/lib/budgets.ts       budget status, spending insights
 src/lib/activity.ts      recent-activity feed, weekly / monthly cash-flow buckets
-src/Onboarding.tsx       sign-up / log in, business, identity, funding (#/setup)
+src/Onboarding.tsx       business setup: information, verification, funding, review (#/setup)
 src/LockScreen.tsx       PIN lock screen
+src/Auth.tsx             curtain sign-in / sign-up card with the business / bank switch
+src/bank/BankOnboarding.tsx  4-step setup for bank staff (#/bank/setup)
 src/lib/bank.ts          loan positions, portfolio, PAR, aging, early warnings, assessments, demo portfolio
 src/lib/bankStore.tsx    bank workspace state (centimo.bank.v1) + business-app applications
 src/bank/*               bank workspace: shell, sign-in, portfolio, applications, borrowers, collections, warnings, protection
@@ -138,7 +154,7 @@ The app icon still uses the split-coin mark (concept 1) until a final logo is ch
 
 **Walkthrough video.** `docs/video/centimo-onboarding-to-dashboard.mp4` (2:40, 1440×900) goes from the website through sign-up and every onboarding step to the dashboard, then clicks each sidebar page and topbar button so the animations show. Re-record with `node scripts/brand/record-walkthrough.cjs` against `npx vite preview --port 4173`, then encode the frames with the ffmpeg concat list it writes.
 
-**Screenshots.** `docs/screens/centimo/` has every screen at 2× (desktop and iPhone): `00-overview.png` puts them all on one sheet; `01–09` the website; `10–12` sign up; `13–19` onboarding; `20–30` dashboards (Home, cash flow, activity, budgets, profile, reports, security, slide-to-pay); `31–35` lock screen and sign in (dark and light); `40–47` mobile; `50–52` animation frame strips (logo intro, sliding pill, count-up); `60–77` the bank workspace (setup, portfolio, applications, borrower, collections, payment, reminder, warnings, member protection, shared reports, settings, light mode, sign in, mobile).
+**Screenshots.** `docs/screens/centimo/` has every screen at 2× (desktop and iPhone): `00-overview.png` puts them all on one sheet; `01–09` the website; `20–30` dashboards (Home, cash flow, activity, budgets, profile, reports, security, slide-to-pay); `31, 32, 34` lock screen and light mode; `40–47` mobile; `50–52` animation frame strips (logo intro, sliding pill, count-up); `80–103` the curtain sign-in / sign-up card (business and bank, dark and light, phone), both 4-step onboardings and where they land; `60–77` the bank workspace (setup, portfolio, applications, borrower, collections, payment, reminder, warnings, member protection, shared reports, settings, light mode, sign in, mobile).
 
 **Sign in / sign up.** `#/login` and `#/signup` are a split page: the brand side (animated logo, a floating balance card with growing bars, a blocked-scam card) and a form with **Sign in** (PIN, show/hide, forgot PIN) and **Sign up** (name, mobile or email, PIN with a strength meter, a no-OTP promise), which continues into onboarding at the business step.
 

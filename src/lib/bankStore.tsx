@@ -59,6 +59,12 @@ export function BankProvider({ children }: { children: ReactNode }) {
   const [bank, setState] = useState<BankState>(load);
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(bank)); } catch { /* storage full */ } }, [bank]);
   const setBank = useCallback((fn: (s: BankState) => BankState) => setState(fn), []);
+  // Another tab (or the business app) changed the bank data.
+  useEffect(() => {
+    const on = (e: StorageEvent) => { if (e.key === KEY && e.newValue) try { setState(JSON.parse(e.newValue)); } catch { /* ignore */ } };
+    window.addEventListener('storage', on);
+    return () => window.removeEventListener('storage', on);
+  }, []);
 
   const mine = state.loans.filter((l) => l.business === state.profile.businessName);
   const me = useMemo(() => appBorrower(state), [state]);
@@ -70,7 +76,7 @@ export function BankProvider({ children }: { children: ReactNode }) {
       update((s) => ({ ...s, loans: s.loans.map((l) => (l.id === id ? { ...l, status: patch.status ?? l.status, officerNotes: patch.notes ?? l.officerNotes, disbursedAt: patch.disbursedAt ?? l.disbursedAt, paymentsMade: patch.payments ? patch.payments.length : l.paymentsMade, creditScore: l.creditScore ?? me.score } : l)) }));
     } else setBank((s) => ({ ...s, loans: s.loans.map((l) => (l.id === id ? { ...l, ...patch } : l)) }));
   };
-  const reset = () => setState({ ...seedBank(today()), institution: bank.institution, officer: bank.officer, role: bank.role, pinHash: bank.pinHash, pinSalt: bank.pinSalt, setup: true });
+  const reset = () => setState((b) => ({ ...seedBank(today()), institution: b.institution, officer: b.officer, role: b.role, pinHash: b.pinHash, pinSalt: b.pinSalt, contact: b.contact, instType: b.instType, branch: b.branch, staffIdLast4: b.staffIdLast4, verifiedAt: b.verifiedAt, products: b.products, reminderLang: b.reminderLang, setup: true }));
 
   return <Ctx.Provider value={{ bank, setBank, loans, borrowers, borrower: (id) => borrowers.find((b) => b.id === id), patchLoan, reset }}>{children}</Ctx.Provider>;
 }

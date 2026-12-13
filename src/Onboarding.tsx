@@ -1,9 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, BadgeCheck, Check, CreditCard, Database, Landmark, Loader2, LogIn, ShieldCheck, Smartphone, Sparkles, UserPlus } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, BadgeCheck, Check, CreditCard, Database, Landmark, Loader2, ShieldCheck, Smartphone, Sparkles } from 'lucide-react';
 import { useStore } from './lib/store';
 import { emptyState, seedState } from './lib/seed';
 import { JURISDICTIONS } from './lib/jurisdictions';
-import { hashPin, makeSalt, pinProblem, verifyPin } from './lib/account';
 import { uid } from './lib/format';
 import type { Account, AppState, FundingSource } from './lib/types';
 
@@ -18,16 +17,16 @@ export const FUNDING_KINDS = [
   { id: 'ewallet', label: 'Mobile wallet', icon: Smartphone, hint: 'Any e-wallet on your phone', field: 'Last 4 digits of the wallet number' },
 ] as const;
 const READY_STEPS = ['Securing your account with your PIN', 'Setting up your chart of accounts', 'Preparing your tax calendar', 'Turning on scam & phishing protection', 'Personalising your home page'];
-const STEPS = ['Account', 'Business', 'Identity', 'Funding'] as const;
+const STEPS = ['Information', 'Verification', 'Funding', 'Review'];
 
 type Biz = { businessName: string; industry: string; legalType: string; role: string; employees: string; country: string; location: string };
 
 const newReferral = (n: string) => `${(n.trim().split(/\s+/)[0] || 'CENT').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) || 'CENT'}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
-export function Stepper({ step }: { step: number }) {
+export function Stepper({ step, steps = STEPS }: { step: number; steps?: string[] }) {
   return (
     <ol className="stepper" aria-label="Setup steps">
-      {STEPS.map((s, i) => (
+      {steps.map((s, i) => (
         <li key={s} className={i < step ? 'done' : i === step ? 'now' : ''} aria-current={i === step ? 'step' : undefined}>
           <span>{i < step ? <Check size={14} /> : i + 1}</span><b>{s}</b>
         </li>
@@ -39,30 +38,27 @@ export function Stepper({ step }: { step: number }) {
 export default function Onboarding() {
   const { state, replace } = useStore();
   const hasPin = !!state.account.pinHash;
-  const [step, setStep] = useState(() => (hasPin && window.location.hash.includes('from=signup') ? 1 : 0));
-  const [mode, setMode] = useState<'register' | 'login'>(hasPin ? 'login' : 'register');
+  const [step, setStep] = useState(0);
   const [tried, setTried] = useState(false);
-
-  // Step 1: account
-  const [name, setName] = useState(state.account.name || state.profile.owner);
-  const [contact, setContact] = useState(state.account.contact);
-  const [pin, setPin] = useState('');
-  const [pin2, setPin2] = useState('');
-  const [loginErr, setLoginErr] = useState('');
-  // Step 2: business
-  const [biz, setBiz] = useState<Biz>({
+  // The account (name, contact, PIN) is created on the sign-up card first.
+  useEffect(() => { if (!hasPin) window.location.hash = '#/signup'; }, [hasPin]);
+  const name = state.account.name || state.profile.owner;
+  const contact = state.account.contact;
+  // Step 1: information
+  const fresh = window.location.hash.includes('from=signup');
+  const [biz, setBiz] = useState<Biz>(fresh ? { businessName: '', industry: '', legalType: '', role: 'Owner', employees: '', country: state.tax.country ?? 'PH', location: '' } : {
     businessName: state.profile.businessName, industry: state.profile.industry ?? '', legalType: state.profile.legalType ?? '',
     role: state.profile.role ?? '', employees: state.profile.employees ?? '', country: state.tax.country ?? 'PH', location: state.profile.location,
   });
-  const [data, setData] = useState<'keep' | 'demo' | 'fresh'>('keep');
-  // Step 3: identity (only the type and last 4 digits are kept)
-  const [kyc, setKyc] = useState<Account['kyc']>(hasPin ? state.account.kyc : { status: 'none' });
-  const [idType, setIdType] = useState(hasPin ? state.account.kyc.idType ?? '' : '');
+  const [data, setData] = useState<'keep' | 'demo' | 'fresh'>(fresh ? 'demo' : 'keep');
+  // Step 2: verification (only the ID type and last 4 characters are kept)
+  const [kyc, setKyc] = useState<Account['kyc']>(state.account.kyc ?? { status: 'none' });
+  const [idType, setIdType] = useState(state.account.kyc?.idType ?? '');
   const [idNumber, setIdNumber] = useState('');
   const [dob, setDob] = useState('');
   const [verifying, setVerifying] = useState(false);
-  // Step 4: funding
-  const [funding, setFunding] = useState<FundingSource[]>(hasPin ? state.account.funding : []);
+  // Step 3: funding
+  const [funding, setFunding] = useState<FundingSource[]>(state.account.funding ?? []);
   const [kind, setKind] = useState<FundingSource['kind']>('bank');
   const [provider, setProvider] = useState('');
   const [last4, setLast4] = useState('');
@@ -76,20 +72,6 @@ export default function Onboarding() {
   }, [phase, done]);
 
   const next = () => { setTried(false); setStep((s) => s + 1); window.scrollTo(0, 0); };
-
-  // ---- Step 1 ----
-  const pinErr = pin ? pinProblem(pin) : hasPin ? null : 'Choose a PIN.';
-  const accountMissing = !name.trim() || !contact.trim() || !!pinErr || (!!pin && pin !== pin2);
-  const submitAccount = async (e: FormEvent) => {
-    e.preventDefault();
-    setTried(true);
-    if (mode === 'login') {
-      if (await verifyPin(pin, state.account.pinSalt, state.account.pinHash)) { setPin(''); next(); }
-      else setLoginErr('That PIN is not right. Try again.');
-      return;
-    }
-    if (!accountMissing) next();
-  };
 
   // ---- Step 2 ----
   const bizRequired: (keyof Biz)[] = ['businessName', 'industry', 'legalType', 'role', 'country'];
@@ -121,13 +103,11 @@ export default function Onboarding() {
     setProvider(''); setLast4(''); setTried(false);
   };
 
-  const finish = async () => {
+  const finish = () => {
     const profile = { businessName: biz.businessName.trim(), owner: name.trim(), industry: biz.industry, legalType: biz.legalType, role: biz.role, employees: biz.employees, location: biz.location.trim(), businessType: biz.industry };
     const country = biz.country;
     const nj = JURISDICTIONS.find((j) => j.code === country);
-    let pinFields: Pick<Account, 'pinHash' | 'pinSalt'> = { pinHash: state.account.pinHash, pinSalt: state.account.pinSalt };
-    if (mode === 'register' && pin) { const salt = makeSalt(); pinFields = { pinSalt: salt, pinHash: await hashPin(pin, salt) }; }
-    const account = (base: AppState): Account => ({ ...base.account, name: name.trim(), contact: contact.trim(), ...pinFields, kyc, funding, referralCode: hasPin ? base.account.referralCode : newReferral(name) });
+    const account = (): Account => ({ ...state.account, kyc, funding, referralCode: state.account.referralCode || newReferral(name) });
     let next: AppState;
     if (data === 'fresh') next = emptyState(profile, country);
     else if (data === 'demo') {
@@ -137,7 +117,7 @@ export default function Onboarding() {
       ...state, profile: { ...state.profile, ...profile },
       tax: state.tax.country === country ? state.tax : { ...state.tax, country, currency: undefined, intl: country === 'PH' ? undefined : nj?.preset },
     };
-    replace({ ...next, account: account(next), ui: { ...next.ui, locked: false } });
+    replace({ ...next, account: account(), ui: { ...next.ui, locked: false } });
     setPhase('ready');
   };
 
@@ -167,55 +147,16 @@ export default function Onboarding() {
       <div className="onboard-card">
         <div className="row-between">
           {step === 0
-            ? <a href={hasPin ? '#/' : '#/dashboard'} className="link onboard-back"><ArrowLeft size={16} /> {hasPin ? 'Back to website' : 'Back to the app'}</a>
+            ? <a href="#/" className="link onboard-back"><ArrowLeft size={16} /> Back to website</a>
             : <button type="button" className="link onboard-back" onClick={() => { setTried(false); setStep((s) => s - 1); }}><ArrowLeft size={16} /> Back</button>}
           <img src="brand/centimo/split-coin-intro-mark.svg" alt="" width={40} height={40} />
         </div>
         <Stepper step={step} />
 
         {step === 0 && (
-          <form onSubmit={submitAccount} noValidate className="onboard-step">
-            <div className="seg">
-              <button type="button" className={mode === 'register' ? 'on' : ''} onClick={() => { setMode('register'); setLoginErr(''); setPin(''); }}><UserPlus size={15} /> Create account</button>
-              <button type="button" className={mode === 'login' ? 'on' : ''} disabled={!hasPin} title={hasPin ? undefined : 'No account on this device yet'} onClick={() => { setMode('login'); setPin(''); }}><LogIn size={15} /> Log in</button>
-            </div>
-            {mode === 'login' ? (
-              <>
-                <h1>Welcome back{state.account.name ? `, ${state.account.name.split(' ')[0]}` : ''}</h1>
-                <p className="muted">Enter your PIN to edit your setup.</p>
-                <label className={`field ${loginErr ? 'invalid' : ''}`}><span>PIN</span>
-                  <input type="password" inputMode="numeric" autoComplete="current-password" maxLength={6} value={pin} onChange={(e) => { setPin(e.target.value.replace(/\D/g, '')); setLoginErr(''); }} autoFocus />
-                  {loginErr && <small className="req">{loginErr}</small>}
-                </label>
-                <button className="btn lg block">Log in</button>
-              </>
-            ) : (
-              <>
-                <h1>Create your Centimo account</h1>
-                <p className="muted">Your account stays on this device. Your PIN locks the app, and only a scrambled copy of it is saved.</p>
-                <div className="onboard-grid">
-                  <label className={`field ${tried && !name.trim() ? 'invalid' : ''}`}><span>Your name *</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />{tried && !name.trim() && <small className="req">Required</small>}</label>
-                  <label className={`field ${tried && !contact.trim() ? 'invalid' : ''}`}><span>Mobile number or email *</span><input value={contact} onChange={(e) => setContact(e.target.value)} autoComplete="tel" placeholder="09XX XXX XXXX" />{tried && !contact.trim() && <small className="req">Required</small>}</label>
-                  <label className={`field ${tried && pinErr ? 'invalid' : ''}`}><span>{hasPin ? 'New PIN (leave blank to keep yours)' : 'Choose a 4–6 digit PIN *'}</span>
-                    <input type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
-                    {tried && pinErr ? <small className="req">{pinErr}</small> : <small>Avoid birthdays and 1234.</small>}
-                  </label>
-                  <label className={`field ${tried && pin && pin !== pin2 ? 'invalid' : ''}`}><span>Confirm PIN{pin ? ' *' : ''}</span>
-                    <input type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={pin2} onChange={(e) => setPin2(e.target.value.replace(/\D/g, ''))} disabled={!pin} />
-                    {tried && pin && pin !== pin2 && <small className="req">PINs don't match</small>}
-                  </label>
-                </div>
-                <p className="fine"><ShieldCheck size={15} /> Centimo will never ask for your PIN, OTP or password by text, call or chat.</p>
-                <button className="btn lg block">Next</button>
-              </>
-            )}
-          </form>
-        )}
-
-        {step === 1 && (
           <form className="onboard-step" onSubmit={(e) => { e.preventDefault(); setTried(true); if (!bizMissing.length) next(); }} noValidate>
-            <h1>Here's what we have so far</h1>
-            <p className="muted">Tell us about your business so we can set up your books, taxes and protection. You can change this any time.</p>
+            <h1>Tell us about your business</h1>
+            <p className="muted">Hi {name.split(' ')[0]}! This sets up your books, taxes and protection. You can change it any time.</p>
             <div className="onboard-grid">
               <label className={`field ${bErr('businessName') ? 'invalid' : ''}`}><span>Business name *</span><input value={biz.businessName} onChange={setB('businessName')} />{bErr('businessName') && <small className="req">Required</small>}</label>
               <label className={`field ${bErr('industry') ? 'invalid' : ''}`}><span>Industry *</span>
@@ -248,9 +189,9 @@ export default function Onboarding() {
           </form>
         )}
 
-        {step === 2 && (
+        {step === 1 && (
           <div className="onboard-step">
-            <h1>Verify your identity</h1>
+            <h1>Verify it’s you</h1>
             <p className="muted">Lenders need to know it's really you before they can look at your reports. We keep only the ID type and its last 4 characters.</p>
             {kyc.status === 'verified' ? (
               <div className="kyc-done"><BadgeCheck size={30} /><div><b>Identity verified</b><small className="muted">{kyc.idType} ending {kyc.idLast4}</small></div>
@@ -276,7 +217,7 @@ export default function Onboarding() {
           </div>
         )}
 
-        {step === 3 && (
+        {step === 2 && (
           <div className="onboard-step">
             <h1>Link a funding source</h1>
             <p className="muted">Where money comes in and goes out. We save the name and last 4 digits only, never full numbers, PINs or passwords.</p>
@@ -306,9 +247,23 @@ export default function Onboarding() {
             </div>
             <button type="button" className="btn ghost" onClick={addFunding}>+ Link {fk.label.toLowerCase()}</button>
             <div className="row-between onboard-actions">
-              {funding.length ? <span /> : <button type="button" className="link" onClick={finish}>Skip for now</button>}
-              <button type="button" className="btn lg" onClick={finish} disabled={!funding.length}>Finish setup</button>
+              {funding.length ? <span /> : <button type="button" className="link" onClick={next}>Skip for now</button>}
+              <button type="button" className="btn lg" onClick={next} disabled={!funding.length}>Next</button>
             </div>
+          </div>
+        )}
+        {step === 3 && (
+          <div className="onboard-step">
+            <h1>Review and finish</h1>
+            <p className="muted">Check everything once. You can change any of it later in Profile.</p>
+            <dl className="review-list">
+              <div><dt>Account</dt><dd><b>{name}</b><small>{contact}</small></dd><span /></div>
+              <div><dt>Business</dt><dd><b>{biz.businessName}</b><small>{[biz.industry, biz.legalType, biz.location].filter(Boolean).join(' · ')}</small></dd><button type="button" className="link" onClick={() => setStep(0)}>Edit</button></div>
+              <div><dt>Verification</dt><dd>{kyc.status === 'verified' ? <><b><BadgeCheck size={15} /> Verified</b><small>{kyc.idType} ending {kyc.idLast4}</small></> : <><b>Not yet</b><small>Lenders need this before they can see your reports.</small></>}</dd><button type="button" className="link" onClick={() => setStep(1)}>Edit</button></div>
+              <div><dt>Funding</dt><dd>{funding.length ? <><b>{funding.length} linked</b><small>{funding.map((f) => `${f.provider} •••• ${f.last4}`).join(' · ')}</small></> : <><b>None yet</b><small>You can link one later.</small></>}</dd><button type="button" className="link" onClick={() => setStep(2)}>Edit</button></div>
+              <div><dt>Data</dt><dd><b>{data === 'demo' ? 'Sample data' : data === 'fresh' ? 'Start fresh' : 'Keep what I have'}</b><small>{data === 'demo' ? 'Six months of a demo store to explore.' : data === 'fresh' ? 'Empty books.' : 'Only the details above change.'}</small></dd><button type="button" className="link" onClick={() => setStep(0)}>Edit</button></div>
+            </dl>
+            <button type="button" className="btn lg block" onClick={finish}>Finish setup</button>
           </div>
         )}
       </div>

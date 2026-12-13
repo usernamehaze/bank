@@ -1,53 +1,116 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, BadgeCheck, Eye, EyeOff, Fingerprint, Languages, Lock, ShieldCheck, Sparkles, WifiOff } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowLeft, BadgeCheck, Building2, Eye, EyeOff, Landmark, Languages, Lock, ShieldCheck, Sparkles, Store, WifiOff } from 'lucide-react';
 import { useStore } from './lib/store';
+import { useBank } from './lib/bankStore';
 import { hashPin, makeSalt, pinProblem, verifyPin } from './lib/account';
-import { CountUp } from './components/ui';
-import { php } from './lib/format';
 
-/** #/login (sign in) and #/signup (create account): a split page with the brand on one side and the form on the other. */
-export default function Auth() {
+export type Role = 'business' | 'bank';
+type Mode = 'in' | 'up';
+
+const query = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+const norm = (s = '') => (/@/.test(s) ? s.trim().toLowerCase() : s.replace(/\D/g, '').replace(/^63/, '0'));
+
+const COPY = {
+  business: {
+    inTitle: 'Sign in', upTitle: 'Create account',
+    inHead: <>Welcome <em>back!</em></>, inText: 'Your sales, books and scam alerts are right where you left them.',
+    upHead: <>Every centimo <em>counts.</em></>, upText: 'Books, taxes, loans and scam protection for your business, in one app.',
+    points: [[Lock, 'Data stays on your device'], [WifiOff, 'Works offline'], [Languages, 'English, Tagalog & Hiligaynon']] as const,
+    next: ['Business info', 'Verify ID', 'Link funding', 'Review'],
+    contactLabel: 'Mobile number or email',
+  },
+  bank: {
+    inTitle: 'Staff sign in', upTitle: 'Register staff',
+    inHead: <>Welcome <em>back!</em></>, inText: 'Your review queue, collections and early warnings are waiting.',
+    upHead: <>Lend with <em>clarity.</em></>, upText: 'Applications backed by real daily records, explainable scores and early warnings.',
+    points: [[Building2, 'For banks, co-ops & lenders'], [ShieldCheck, 'Member scam protection'], [Lock, 'Staff PIN lock']] as const,
+    next: ['Institution', 'Verify staff', 'Lending setup', 'Review'],
+    contactLabel: 'Work email or mobile',
+  },
+};
+
+/**
+ * #/login and #/signup (and the bank workspace's sign-in): one card, two forms.
+ * Switching between them runs a diagonal curtain: the dark panel sweeps across the card, then lifts on the other side.
+ */
+export default function Auth({ initialRole, initialMode }: { initialRole?: Role; initialMode?: Mode } = {}) {
   const { state, update, reset } = useStore();
-  const hasPin = !!state.account.pinHash;
-  const [tab, setTab] = useState<'in' | 'up'>(() => (window.location.hash.startsWith('#/signup') || !hasPin ? 'up' : 'in'));
-  useEffect(() => {
-    const on = () => setTab(window.location.hash.startsWith('#/signup') ? 'up' : 'in');
-    window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
-  }, []);
+  const { bank, setBank } = useBank();
+  const [role, setRole] = useState<Role>(() => initialRole ?? (query().get('as') === 'bank' ? 'bank' : 'business'));
+  const [mode, setMode] = useState<Mode>(() => initialMode ?? (window.location.hash.startsWith('#/signup') ? 'up' : 'in'));
+  const c = COPY[role];
 
-  // Sign in
+  // Keep the address in step without re-routing the page.
+  useEffect(() => {
+    if (!/^#\/(login|signup)/.test(window.location.hash)) return;
+    const h = `#/${mode === 'in' ? 'login' : 'signup'}${role === 'bank' ? '?as=bank' : ''}`;
+    if (window.location.hash !== h) history.replaceState(null, '', h);
+  }, [mode, role]);
+
+  const loginRef = useRef<HTMLElement>(null);
+  const regRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    loginRef.current?.toggleAttribute('inert', mode === 'up');
+    regRef.current?.toggleAttribute('inert', mode === 'in');
+  }, [mode]);
+
+  // ----- sign in -----
+  const saved = role === 'bank' ? { hash: bank.pinHash, salt: bank.pinSalt, contact: bank.contact } : { hash: state.account.pinHash, salt: state.account.pinSalt, contact: state.account.contact };
+  const [who, setWho] = useState('');
+  useEffect(() => { setWho(saved.contact ?? ''); setPin(''); setErr(''); }, [role]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pin, setPin] = useState('');
   const [show, setShow] = useState(false);
   const [err, setErr] = useState('');
   const [shake, setShake] = useState(false);
   const [busy, setBusy] = useState(false);
+  const fail = (m: string) => { setErr(m); setShake(true); window.setTimeout(() => setShake(false), 450); };
   const signIn = async (e: FormEvent) => {
     e.preventDefault();
-    if (pin.length < 4) { setErr('Enter your 4–6 digit PIN.'); return; }
+    setErr('');
+    if (!saved.hash) return fail(role === 'bank' ? 'There is no staff account on this device yet. Register, or explore the demo workspace.' : 'There is no business account on this device yet. Create one, or explore the demo.');
+    if (!who.trim()) return fail(`Enter your ${c.contactLabel.toLowerCase()}.`);
+    if (saved.contact && norm(who) !== norm(saved.contact)) return fail('That doesn’t match the account on this device.');
+    if (pin.length < 4) return fail('Enter your 4–6 digit PIN.');
     setBusy(true);
-    const ok = await verifyPin(pin, state.account.pinSalt, state.account.pinHash);
+    const ok = await verifyPin(pin, saved.salt, saved.hash);
     setBusy(false);
-    if (ok) { update((s) => ({ ...s, ui: { ...s.ui, locked: false } })); window.location.hash = '#/dashboard'; return; }
-    setErr('That PIN is not right. Try again.'); setPin(''); setShake(true); window.setTimeout(() => setShake(false), 450);
+    if (!ok) { setPin(''); return fail('That PIN is not right. Try again.'); }
+    if (role === 'bank') { setBank((s) => ({ ...s, locked: false })); window.location.hash = bank.setup ? '#/bank/portfolio' : '#/bank/setup'; }
+    else { update((s) => ({ ...s, ui: { ...s.ui, locked: false } })); window.location.hash = '#/dashboard'; }
+  };
+  const forgot = () => {
+    if (!confirm('Forgot your PIN? For your safety, the only way back in is to erase what is saved on this device. Erase it now?')) return;
+    if (role === 'bank') setBank((s) => ({ ...s, pinHash: undefined, pinSalt: undefined, contact: undefined, setup: false, locked: false }));
+    else reset();
+    switchTo('up');
+  };
+  const demo = () => {
+    if (role === 'bank') { setBank((s) => ({ ...s, officer: s.officer || 'Demo Officer', setup: true, locked: false })); window.location.hash = '#/bank/portfolio'; }
+    else window.location.hash = '#/dashboard';
   };
 
-  // Sign up
+  // ----- register -----
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
   const [p1, setP1] = useState('');
-  const [p2, setP2] = useState('');
+  const [show2, setShow2] = useState(false);
   const [agree, setAgree] = useState(false);
   const [tried, setTried] = useState(false);
   const p1Err = pinProblem(p1);
-  const upErrors = { name: !name.trim(), contact: !contact.trim(), p1: !!p1Err, p2: p1 !== p2, agree: !agree };
-  const signUp = async (e: FormEvent) => {
+  const bad = { name: !name.trim(), contact: !contact.trim(), p1: !!p1Err, agree: !agree };
+  const register = async (e: FormEvent) => {
     e.preventDefault();
     setTried(true);
-    if (Object.values(upErrors).some(Boolean)) return;
-    if (hasPin && !confirm('There is already a Centimo account on this device. Replace it with a new one? Your business data stays.')) return;
+    if (Object.values(bad).some(Boolean)) return;
+    const existing = role === 'bank' ? bank.pinHash : state.account.pinHash;
+    if (existing && !confirm(`There is already a ${role === 'bank' ? 'staff' : 'Centimo'} account on this device. Replace it?`)) return;
     const salt = makeSalt();
     const hash = await hashPin(p1, salt);
+    if (role === 'bank') {
+      setBank((s) => ({ ...s, officer: name.trim(), contact: contact.trim(), pinSalt: salt, pinHash: hash, locked: false, setup: false, staffIdLast4: undefined, verifiedAt: undefined }));
+      window.location.hash = '#/bank/setup';
+      return;
+    }
     const code = `${name.trim().split(/\s+/)[0].toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) || 'CENT'}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
     update((s) => ({
       ...s,
@@ -58,90 +121,104 @@ export default function Auth() {
     window.location.hash = '#/setup?from=signup';
   };
 
-  const go = (t: 'in' | 'up') => { window.location.hash = t === 'in' ? '#/login' : '#/signup'; setTab(t); setErr(''); setTried(false); };
-  const first = (state.account.name || state.profile.owner).split(' ')[0];
+  const switchTo = (m: Mode) => { setMode(m); setErr(''); setTried(false); };
 
   return (
-    <div className="auth">
-      <aside className="auth-brand">
-        <a href="#/" className="auth-back"><ArrowLeft size={16} /> Back to website</a>
-        <img className="auth-logo" src="brand/centimo/split-coin-intro-dark.svg" alt="Centimo" />
-        <h2>Every centimo counts.<br /><span>Guard every one.</span></h2>
-        <p>Books, taxes, loans and scam protection for small businesses, in one app.</p>
-        <div className="auth-card" aria-hidden="true">
-          <div className="row-between"><small>Total cash</small><em>↗ 1.5%</em></div>
-          <b><CountUp value={55000} format={php} duration={1400} /></b>
-          <div className="auth-bars">{[42, 58, 50, 66, 61, 78, 90].map((h, i) => <i key={i} style={{ height: `${h}%`, animationDelay: `${300 + i * 70}ms` }} />)}</div>
-        </div>
-        <div className="auth-alert" aria-hidden="true"><ShieldCheck size={18} /><span><b>Scam text blocked</b><small>"Verify your account, send your OTP…"</small></span></div>
-        <ul className="auth-points">
-          <li><Lock size={15} /> Data stays on your device</li>
-          <li><WifiOff size={15} /> Works offline</li>
-          <li><Languages size={15} /> English, Tagalog & Hiligaynon</li>
-        </ul>
-      </aside>
+    <div className={`auth3 role-${role}`}>
+      <header className="auth3-top">
+        <a href="#/" className="auth3-back"><ArrowLeft size={16} /> Back to website</a>
+        <img src="brand/centimo/split-coin-intro-mark.svg" alt="Centimo" width={36} height={36} />
+      </header>
 
-      <main className="auth-main">
-        <div className="auth-form">
-          <img src="brand/centimo/split-coin-intro-mark.svg" alt="" width={44} height={44} className="auth-mark" />
-          <div className="seg auth-tabs" role="tablist">
-            <button role="tab" aria-selected={tab === 'in'} className={tab === 'in' ? 'on' : ''} onClick={() => go('in')}>Sign in</button>
-            <button role="tab" aria-selected={tab === 'up'} className={tab === 'up' ? 'on' : ''} onClick={() => go('up')}>Sign up</button>
-          </div>
+      <main className={`auth3-card ${mode === 'up' ? 'active' : ''}`}>
+        <div className="curve c1" aria-hidden="true" />
+        <div className="curve c2" aria-hidden="true" />
+        <div key={`${mode}-${role}`} className="wipe" aria-hidden="true" />
 
-          {tab === 'in' ? (
-            hasPin ? (
-              <form onSubmit={signIn} noValidate className="auth-pane" key="in">
-                <h1>Welcome back{first ? `, ${first}` : ''}</h1>
-                <p className="muted">{state.profile.businessName} · {state.account.contact}</p>
-                <label className={`field ${err ? 'invalid' : ''}`}><span>PIN</span>
-                  <div className={`pin-input ${shake ? 'shake' : ''}`}>
-                    <input type={show ? 'text' : 'password'} inputMode="numeric" autoComplete="current-password" maxLength={6} value={pin} onChange={(e) => { setPin(e.target.value.replace(/\D/g, '')); setErr(''); }} autoFocus placeholder="••••" />
-                    <button type="button" className="icon-btn sm" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide PIN' : 'Show PIN'}>{show ? <EyeOff size={15} /> : <Eye size={15} />}</button>
-                  </div>
-                  {err && <small className="req" role="alert">{err}</small>}
-                </label>
-                <button className="btn lg block" disabled={busy}><Fingerprint size={18} /> Sign in</button>
-                <div className="row-between auth-links">
-                  <button type="button" className="link" onClick={() => { if (confirm('Forgot your PIN? For your safety, the only way back in is to erase the data saved on this device. Erase it now?')) { reset(); go('up'); } }}>Forgot PIN?</button>
-                  <a className="link" href="#/dashboard">Explore the demo</a>
-                </div>
-              </form>
-            ) : (
-              <div className="auth-pane" key="none">
-                <h1>Sign in</h1>
-                <p className="muted">There's no Centimo account on this device yet. Your account lives on the phone or computer where you created it.</p>
-                <button className="btn lg block" onClick={() => go('up')}>Create an account <ArrowRight size={18} /></button>
-                <a className="btn lg block ghost" href="#/dashboard"><Sparkles size={18} /> Explore the demo store</a>
-              </div>
-            )
-          ) : (
-            <form onSubmit={signUp} noValidate className="auth-pane" key="up">
-              <h1>Create your account</h1>
-              <p className="muted">Free while we pilot. Takes about a minute.</p>
-              <label className={`field ${tried && upErrors.name ? 'invalid' : ''}`}><span>Full name</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Juan dela Cruz" />{tried && upErrors.name && <small className="req">Required</small>}</label>
-              <label className={`field ${tried && upErrors.contact ? 'invalid' : ''}`}><span>Mobile number or email</span><input value={contact} onChange={(e) => setContact(e.target.value)} autoComplete="tel" placeholder="09XX XXX XXXX" />{tried && upErrors.contact && <small className="req">Required</small>}</label>
-              <div className="auth-two">
-                <label className={`field ${tried && upErrors.p1 ? 'invalid' : ''}`}><span>PIN (4–6 digits)</span><input type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={p1} onChange={(e) => setP1(e.target.value.replace(/\D/g, ''))} />{tried && p1Err && <small className="req">{p1Err}</small>}</label>
-                <label className={`field ${tried && upErrors.p2 ? 'invalid' : ''}`}><span>Confirm PIN</span><input type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={p2} onChange={(e) => setP2(e.target.value.replace(/\D/g, ''))} />{tried && upErrors.p2 && <small className="req">PINs don't match</small>}</label>
-              </div>
-              <PinMeter pin={p1} />
-              <label className={`check-row ${tried && upErrors.agree ? 'req' : ''}`}><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I understand Centimo will never ask for my PIN, OTP or password by text, call or chat.</label>
-              <button className="btn lg block">Create account <ArrowRight size={18} /></button>
-              <p className="fine"><BadgeCheck size={15} /> Next: your business, an optional ID check and linking a bank or e-wallet.</p>
-            </form>
-          )}
-        </div>
+        {/* ---------- Sign in ---------- */}
+        <section className="form-box login" aria-label="Sign in" ref={loginRef}>
+          <RoleSwitch role={role} setRole={setRole} />
+          <h1 className="form-title">{c.inTitle}</h1>
+          <form onSubmit={signIn} noValidate>
+            <Floating id="in-who" label={c.contactLabel} value={who} onChange={(v) => { setWho(v); setErr(''); }} autoComplete="username" />
+            <Floating id="in-pin" label="PIN" value={pin} onChange={(v) => { setPin(v.replace(/\D/g, '').slice(0, 6)); setErr(''); }} type={show ? 'text' : 'password'} inputMode="numeric" autoComplete="current-password" className={shake ? 'shake' : ''}
+              end={<button type="button" className="eye" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide PIN' : 'Show PIN'}>{show ? <EyeOff size={16} /> : <Eye size={16} />}</button>} />
+            <p className="auth3-err" role="alert">{err}</p>
+            <button className="btn-submit" disabled={busy}>{busy ? 'Checking…' : 'Sign in'}</button>
+            <div className="auth3-links">
+              {saved.hash ? <button type="button" className="link" onClick={forgot}>Forgot PIN?</button> : <span />}
+              <button type="button" className="link" onClick={demo}><Sparkles size={14} /> {role === 'bank' ? 'Explore the demo workspace' : 'Explore the demo'}</button>
+            </div>
+            <p className="switch-row">Don’t have an account? <button type="button" className="switch-btn" onClick={() => switchTo('up')}>Sign up</button></p>
+          </form>
+        </section>
+
+        <aside className="info-content login" aria-hidden={mode === 'up'}>
+          <span className="info-chip">{role === 'bank' ? <Landmark size={13} /> : <Store size={13} />} Centimo for {role === 'bank' ? 'Banks' : 'Business'}</span>
+          <h2 className="gold-heading">{c.inHead}</h2>
+          <p className="info-copy">{c.inText}</p>
+          <ul className="info-points">{c.points.map(([Icon, t]) => <li key={t}><Icon size={14} /> {t}</li>)}</ul>
+        </aside>
+
+        {/* ---------- Register ---------- */}
+        <section className="form-box register" aria-label="Create account" ref={regRef}>
+          <RoleSwitch role={role} setRole={setRole} />
+          <h1 className="form-title">{c.upTitle}</h1>
+          <form onSubmit={register} noValidate>
+            <Floating id="up-name" label="Full name" value={name} onChange={setName} autoComplete="name" invalid={tried && bad.name} />
+            <Floating id="up-contact" label={c.contactLabel} value={contact} onChange={setContact} autoComplete={role === 'bank' ? 'email' : 'tel'} invalid={tried && bad.contact} />
+            <Floating id="up-pin" label={role === 'bank' ? 'Staff PIN (4–6 digits)' : 'PIN (4–6 digits)'} value={p1} onChange={(v) => setP1(v.replace(/\D/g, '').slice(0, 6))} type={show2 ? 'text' : 'password'} inputMode="numeric" autoComplete="new-password" invalid={tried && bad.p1}
+              end={<button type="button" className="eye" onClick={() => setShow2((s) => !s)} aria-label={show2 ? 'Hide PIN' : 'Show PIN'}>{show2 ? <EyeOff size={16} /> : <Eye size={16} />}</button>} />
+            <PinMeter pin={p1} error={tried ? p1Err : null} />
+            <label className={`agree ${tried && bad.agree ? 'req' : ''}`}>
+              <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+              <span>{role === 'bank' ? 'My institution allows me to use this workspace.' : 'I know Centimo never asks for my PIN or OTP by text, call or chat.'}</span>
+            </label>
+            <button className="btn-submit">Create account</button>
+            <p className="switch-row">Already have an account? <button type="button" className="switch-btn" onClick={() => switchTo('in')}>Sign in</button></p>
+          </form>
+        </section>
+
+        <aside className="info-content register" aria-hidden={mode === 'in'}>
+          <span className="info-chip">{role === 'bank' ? <Landmark size={13} /> : <Store size={13} />} Centimo for {role === 'bank' ? 'Banks' : 'Business'}</span>
+          <h2 className="gold-heading">{c.upHead}</h2>
+          <p className="info-copy">{c.upText}</p>
+          <div className="info-steps"><small>Next, 4 quick steps</small><ol>{c.next.map((s) => <li key={s}>{s}</li>)}</ol></div>
+        </aside>
       </main>
+
+      <p className="auth3-foot"><BadgeCheck size={14} /> PINs are stored only as a salted hash on this device. Centimo never asks for your PIN or OTP.</p>
     </div>
   );
 }
 
-function PinMeter({ pin }: { pin: string }) {
-  const level = !pin ? 0 : pinProblem(pin) ? 1 : pin.length >= 6 ? 3 : 2;
-  const label = ['', 'Too easy to guess', 'Good', 'Strong'][level];
+function RoleSwitch({ role, setRole }: { role: Role; setRole: (r: Role) => void }) {
   return (
-    <div className="pin-meter" aria-live="polite">
+    <div className={`role-switch ${role}`} role="radiogroup" aria-label="Account type">
+      <i aria-hidden="true" />
+      <button type="button" role="radio" aria-checked={role === 'business'} onClick={() => setRole('business')}><Store size={15} /> Business</button>
+      <button type="button" role="radio" aria-checked={role === 'bank'} onClick={() => setRole('bank')}><Landmark size={15} /> Bank / lender</button>
+    </div>
+  );
+}
+
+function Floating({ id, label, value, onChange, type = 'text', inputMode, autoComplete, invalid, end, className = '' }: {
+  id: string; label: string; value: string; onChange: (v: string) => void; type?: string; inputMode?: 'numeric' | 'text'; autoComplete?: string; invalid?: boolean; end?: ReactNode; className?: string;
+}) {
+  return (
+    <div className={`input-box ${invalid ? 'invalid' : ''} ${className}`}>
+      <input id={id} type={type} inputMode={inputMode} placeholder=" " value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} aria-invalid={invalid || undefined} />
+      <label htmlFor={id}>{label}</label>
+      {end}
+    </div>
+  );
+}
+
+function PinMeter({ pin, error }: { pin: string; error: string | null }) {
+  const level = !pin ? 0 : pinProblem(pin) ? 1 : pin.length >= 6 ? 3 : 2;
+  const label = error ?? ['Avoid birthdays and 1234', 'Too easy to guess', 'Good', 'Strong'][level];
+  return (
+    <div className={`pin-meter3 l${level} ${error ? 'err' : ''}`} aria-live="polite">
       {[1, 2, 3].map((i) => <i key={i} className={i <= level ? 'on' : ''} />)}
       <small>{label}</small>
     </div>

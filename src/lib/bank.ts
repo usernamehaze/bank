@@ -54,7 +54,14 @@ export interface BankState {
   pinHash?: string;
   pinSalt?: string;
   locked?: boolean;
-  setup: boolean; // the workspace was opened at least once
+  setup: boolean; // onboarding finished (or the demo was opened)
+  contact?: string; // officer's work email or mobile, used to sign in
+  instType?: string;
+  branch?: string;
+  staffIdLast4?: string; // only the last 4 characters of the staff ID are kept
+  verifiedAt?: string;
+  products?: string[];
+  reminderLang?: 'hil' | 'tl' | 'en';
   borrowers: Borrower[];
   loans: BankLoan[];
   advisories: Advisory[];

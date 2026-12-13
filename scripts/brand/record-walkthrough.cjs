@@ -51,18 +51,20 @@ const CURSOR = `
   try {
   // ---------- Website → sign up ----------
   await wheel(700, 8); await sleep(700); await wheel(-700, 6); await sleep(500);
-  await click('.site-nav a:has-text("Get started")', 1600);
-  await click('button:has-text("Create account")', 900); // validation + shake
-  await type('input[autocomplete=name]', 'Maria Santos');
-  await type('input[autocomplete=tel]', '0917 555 0199');
-  await type('input[type=password] >> nth=0', '482613');
-  await type('input[type=password] >> nth=1', '482613');
-  await click('.check-row input', 400);
-  await click('button:has-text("Create account")', 1400);
+  await click('.site-nav a:has-text("Log in")', 1600);
+  await click('.form-box.login .switch-btn', 1600); // curtain sweep to sign-up
+  await click('.form-box.register .role-switch button:has-text("Bank")', 700);
+  await click('.form-box.register .role-switch button:has-text("Business")', 700);
+  await click('.form-box.register .btn-submit', 900); // validation
+  await type('#up-name', 'Maria Santos');
+  await type('#up-contact', '0917 555 0199');
+  await type('#up-pin', '482613');
+  await click('.form-box.register .agree input', 400);
+  await click('.form-box.register .btn-submit', 1400);
 
   // ---------- Onboarding ----------
   await type('.onboard-grid input >> nth=0', 'Santos Sari-Sari & Bakery');
-  for (let i = 0; i < 3; i++) { const s = p.locator('.onboard-grid select').nth(i); if (await s.count()) { await click(`.onboard-grid select >> nth=${i}`, 200); await s.selectOption({ index: 1 }); await p.keyboard.press('Escape'); await sleep(300); } }
+  for (let i = 0; i < 4; i++) { const s = p.locator('.onboard-grid select').nth(i); if (await s.count()) { await click(`.onboard-grid select >> nth=${i}`, 200); await s.selectOption({ index: 1 }); await p.keyboard.press('Escape'); await sleep(300); } }
   if (await p.locator('.option-card:has-text("sample data")').count()) await click('.option-card:has-text("sample data")', 700);
   await click('button:has-text("Next")', 1100);
   await click('.onboard-grid select', 200); await p.locator('.onboard-grid select').first().selectOption({ index: 1 }); await p.keyboard.press('Escape'); await sleep(300);
@@ -77,6 +79,7 @@ const CURSOR = `
   await type('.onboard-grid input >> nth=0', 'My e-wallet');
   await type('.onboard-grid input >> nth=1', '0199');
   await click('button:has-text("+ Link")', 900);
+  await click('.onboard-actions button:has-text("Next")', 1500); // review
   await click('button:has-text("Finish setup")', 4600);
   await click('a:has-text("Let\'s go")', 2600);
 

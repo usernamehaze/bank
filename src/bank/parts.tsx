@@ -149,7 +149,7 @@ export function ReminderSheet({ loan, borrower, onClose, onSent }: { loan: BankL
   const { bank } = useBank();
   useEscape(onClose);
   const pos = loanPosition(loan, today());
-  const [lang, setLang] = useState<'en' | 'tl' | 'hil'>('hil');
+  const [lang, setLang] = useState<'en' | 'tl' | 'hil'>(bank.reminderLang ?? 'hil');
   const amount = php2(pos.arrears || pos.installment);
   const text = reminderText(lang, borrower.name, amount, pos.daysLate ? 'today (overdue)' : pos.nextDue ?? 'soon', bank.institution);
   return (

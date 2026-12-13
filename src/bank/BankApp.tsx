@@ -2,14 +2,15 @@ import { useEffect, useRef, useState, type ComponentType } from 'react';
 import {
   AlertTriangle, Building2, ChevronRight, ClipboardList, FileSearch, Globe, HandCoins, Info, LayoutDashboard, LayoutGrid, Lock, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Sun, Users, X, type LucideIcon,
 } from 'lucide-react';
-import { BankProvider, useBank } from '../lib/bankStore';
+import { useBank } from '../lib/bankStore';
 import { useStore } from '../lib/store';
 import { useTheme } from '../lib/device';
 import { earlyWarnings } from '../lib/bank';
 import { initials } from '../lib/account';
 import { php, today } from '../lib/format';
 import { usePill } from '../components/usePill';
-import BankAuth from './BankAuth';
+import Auth from '../Auth';
+import BankOnboarding from './BankOnboarding';
 import Portfolio from './Portfolio';
 import Applications from './Applications';
 import Borrowers from './Borrowers';
@@ -33,15 +34,15 @@ export const BANK_ROUTES: R[] = [
 ];
 const TABS: BankRoute[] = ['portfolio', 'applications', 'collections', 'warnings'];
 
-const routeOf = (): BankRoute | 'login' => {
+const routeOf = (): BankRoute | 'login' | 'signup' | 'setup' => {
   const h = window.location.hash.replace(/^#\/bank\/?/, '').split(/[/?]/)[0];
-  if (h === 'login') return 'login';
+  if (h === 'login' || h === 'signup' || h === 'setup') return h;
   return (BANK_ROUTES.some((r) => r.id === h) ? h : 'portfolio') as BankRoute;
 };
 export const bankGo = (id: BankRoute, query = '') => { window.location.hash = `#/bank/${id}${query}`; };
 
 export default function BankRoot() {
-  return <BankProvider><BankGate /></BankProvider>;
+  return <BankGate />;
 }
 
 function BankGate() {
@@ -52,7 +53,11 @@ function BankGate() {
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
-  if (!bank.setup || (bank.pinHash && bank.locked) || route === 'login') return <BankAuth />;
+  // Staff who registered but have not finished the 4 setup steps.
+  if (bank.pinHash && !bank.setup && !bank.locked) return <BankOnboarding />;
+  if (route === 'setup' && bank.pinHash && !bank.locked) return <BankOnboarding />;
+  if (!bank.setup || (bank.pinHash && bank.locked) || route === 'login' || route === 'signup' || route === 'setup')
+    return <Auth initialRole="bank" initialMode={route === 'signup' || (!bank.pinHash && route === 'setup') ? 'up' : 'in'} />;
   return <BankShell route={route as BankRoute} />;
 }
 

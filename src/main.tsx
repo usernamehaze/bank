@@ -9,6 +9,7 @@ import LockScreen from './LockScreen';
 import Auth from './Auth';
 import BankRoot from './bank/BankApp';
 import { StoreProvider, useStore } from './lib/store';
+import { BankProvider } from './lib/bankStore';
 import { isStandalone } from './lib/device';
 import './styles.css';
 
@@ -58,7 +59,9 @@ function Root() {
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <StoreProvider>
-      <Root />
+      <BankProvider>
+        <Root />
+      </BankProvider>
     </StoreProvider>
   </React.StrictMode>,
 );
