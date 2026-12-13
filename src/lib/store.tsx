@@ -1,7 +1,8 @@
+import { jurisdictionOf } from './jurisdictions';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AlertSource, AppState, SecurityAlert, Severity } from './types';
 import { seedState } from './seed';
-import { uid } from './format';
+import { setCurrency, uid } from './format';
 
 const KEY = 'puhunan.state.v1';
 
@@ -48,6 +49,9 @@ const Ctx = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(load);
+  // Amounts follow the business's currency. Set during render so every child formats with it.
+  const j = jurisdictionOf(state.tax.country);
+  setCurrency(state.tax.currency ?? j.currency, j.locale);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const timers = useRef<number[]>([]);
 

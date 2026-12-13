@@ -102,7 +102,44 @@ describe('sharing with lenders', () => {
       tax: { option: 'eight', vatRegistered: false, returns: [], filed: 1, onTime: 1, late: 0, overdue: 2, onTimeRate: 0.33 },
     };
     const titles = analyzeSnapshot(base).map((s) => s.title);
-    expect(titles).toEqual(expect.arrayContaining(['Sales dropped', 'Records not updated recently', 'Existing debt is heavy', 'Large overdue receivables', 'Unfiled BIR returns']));
+    expect(titles).toEqual(expect.arrayContaining(['Sales dropped', 'Records not updated recently', 'Existing debt is heavy', 'Large overdue receivables', 'Unfiled tax returns']));
     expect(titles).not.toContain('Strong digital payment trail');
+  });
+});
+
+describe('international tax filing', () => {
+  const entries = [sale('2026-01-15', 10_900), sale('2026-02-15', 10_900), sale('2026-05-01', 21_800)];
+
+  it('computes due dates with month-end clamping', async () => {
+    const { dueAfter } = await import('../filing');
+    expect(dueAfter(2026, 3, 1, 31)).toBe('2026-04-30'); // Singapore: one month after
+    expect(dueAfter(2026, 3, 2, 7)).toBe('2026-05-07'); // UK: 1 month + 7 days
+    expect(dueAfter(2026, 12, 1, 28)).toBe('2027-01-28');
+  });
+
+  it('prepares quarterly GST returns from the Singapore preset', () => {
+    const s = buildSchedule(entries, { country: 'SG', vatRegistered: false, incomeTaxOption: 'eight' }, [], 2026);
+    expect(s.map((r) => r.key)).toEqual(['GST-2026-Q1', 'GST-2026-Q2', 'GST-2026-Q3', 'GST-2026-Q4']);
+    expect(s[0].payable).toBeCloseTo(1800); // 21,800 incl. 9% GST → 1,800 GST
+    expect(s[0].dueDate).toBe('2026-04-30');
+    expect(s[3].nilReturn).toBe(true);
+  });
+
+  it('supports custom periods, exclusive pricing and an income tax estimate', () => {
+    const tax: TaxSettings = {
+      country: 'OTHER', vatRegistered: false, incomeTaxOption: 'eight',
+      intl: { salesTaxName: 'VAT', registered: true, rate: 0.1, pricesIncludeTax: false, frequency: 'monthly', dueMonthsAfter: 1, dueDay: 20, incomeTaxRate: 0.2, annualDueMonthsAfter: 3, annualDueDay: 31 },
+    };
+    const s = buildSchedule([...entries, { id: 'x', date: '2026-01-20', type: 'expense', amount: 5000, category: 'Rent', method: 'cash' }], tax, [], 2026);
+    expect(s.filter((r) => r.form === 'VAT return')).toHaveLength(12);
+    expect(s[0]).toMatchObject({ key: 'VAT-2026-M01', dueDate: '2026-02-20' });
+    expect(s[0].payable).toBeCloseTo(1090);
+    const inc = s.find((r) => r.key === 'INCOME-2026-Y')!;
+    expect(inc.dueDate).toBe('2027-03-31');
+    expect(inc.payable).toBeCloseTo((43_600 - 5000) * 0.2);
+  });
+
+  it('skips sales tax when not registered and income tax when no rate is set', () => {
+    expect(buildSchedule(entries, { country: 'OTHER', vatRegistered: false, incomeTaxOption: 'eight' }, [], 2026)).toEqual([]);
   });
 });

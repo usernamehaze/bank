@@ -22,8 +22,8 @@ Many sari-sari stores, carinderias and small shops can't get a bank loan because
 | 📦 **Inventory** | Products with cost, price, margin and stock. "Ubos na" low-stock alerts, days-of-stock estimate, best sellers, restocking (recorded as an expense), CSV export |
 | 👥 **Invoices & Utang** | Invoices and utang with an aging report (how late each balance is) and a per-customer utang list. Payment recording, link-free reminders in Hiligaynon/Tagalog/English (SMS, copy, share), a shareable pay link with a QR code, your own QR Ph image on invoices, print/PDF |
 | 📄 **Financial Reports** | Profit & loss, balance sheet and cash flow statement for any period. Printable / save as PDF with a signature line, for loan applications |
-| 🧾 **BIR Tax Helper** | Quarterly estimates for 1701Q (8%, graduated + OSD, or itemized), 2551Q percentage tax and 2550Q VAT, 2307 credits, an 8%-vs-graduated comparison, ₱3M VAT threshold tracker, and a filing deadline calendar |
-| 🗂️ **Filing Center** | **Auto-prepared BIR returns**: when a quarter ends, 1701Q / 2551Q / 2550Q and the annual 1701 or 1701A are prepared from the books, with a copy button for each figure. A step-by-step eBIRForms guide and payment channels, "mark as filed" (date, reference number, screenshot of the confirmation) and "record payment" (which also books the expense). Overdue and nil-return warnings, an "amended return may be needed" warning if the books change after filing, an on-time filing rate, a printable filing packet and a dashboard card |
+| 🧾 **Tax Helper** | **Philippines (full BIR support):** quarterly estimates for 1701Q (8%, graduated + OSD, or itemized), 2551Q percentage tax and 2550Q VAT, 2307 credits, an 8%-vs-graduated comparison, ₱3M VAT threshold tracker, and a filing deadline calendar. **Other countries:** pick Singapore, Australia, the UK, New Zealand, Canada or "Other". Presets set the VAT/GST rate, filing period and due-date rule (all editable), plus a flat income tax estimate. Amounts switch to the local currency everywhere |
+| 🗂️ **Filing Center** | **Auto-prepared tax returns**: when a period ends, returns are prepared from the books (Philippines: 1701Q / 2551Q / 2550Q and the annual 1701 or 1701A; elsewhere: VAT/GST returns per period and an annual income tax estimate), with filing steps for the country's own portal, with a copy button for each figure. A step-by-step eBIRForms guide and payment channels, "mark as filed" (date, reference number, screenshot of the confirmation) and "record payment" (which also books the expense). Overdue and nil-return warnings, an "amended return may be needed" warning if the books change after filing, an on-time filing rate, a printable filing packet and a dashboard card |
 | 🤝 **Share with Lender** | **Consent-based data sharing**: the owner picks the lender, the purpose, what to share (score, statements, sales trend, BIR filing history, receivables, inventory, 90-day transactions) and for how long (7, 30 or 90 days). Produces a compressed link and QR code with a SHA-256 fingerprint for out-of-band checking, a preview of exactly what the lender will see, share history and revoke. Customer names are never shared |
 | 🏛️ **Lender Portal** | Bank side: open a shared report (or the public `#/lender?d=` page). Shows the score, statements, sales chart, filing history and **early-warning signals** (sales drop, losses, heavy debt, overdue receivables, unfiled returns, stale records), then attaches the report to a loan application in the officer queue. Expired links are refused |
 | 📒 **Bookkeeping** | **Receipt scanning**: photograph a receipt and it reads the store, date, total, VAT and receipt number on the device (self-hosted OCR, works offline after the first scan). Also quick-add (*"gastos 800 transport"*), monthly summary and CSV export |
@@ -84,13 +84,19 @@ src/lib/receiptParser.ts reads totals/VAT/dates from receipt text
 src/lib/ocr.ts           on-device OCR (tesseract.js, self-hosted in public/ocr)
 src/lib/tax.ts           BIR estimates and filing calendar
 src/lib/statements.ts    P&L, balance sheet, cash flow
-src/lib/filing.ts        BIR return schedule, due dates, filing status, compliance
+src/lib/filing.ts        return schedules (BIR + VAT/GST abroad), due dates, status, compliance
+src/lib/jurisdictions.ts country presets (authority, portal, currency, VAT/GST rules)
 src/lib/share.ts         consent snapshots, link encoding, fingerprint, lender signals
 src/pages/*              one file per module
 src/Site.tsx             public website / landing page
 src/lib/device.ts        dark mode, PWA install, offline detection
 public/icons/            app icons (SVG + PNG, maskable)
 ```
+
+## Brand
+
+Three colours only: black `#0A0A0A`, gold `#D4AF37` and white `#FFFFFF`. All other tones are mixes of these.
+The mark is a **split coin**: a coin cut on a slant with the right half lifted, meaning value that rises. It doesn't depend on the product name. A stepped **P** monogram is the alternate. The files are in `public/brand/` (gold, black and white SVGs), and the brand board is `docs/brand/brand-board.png`.
 
 ## About automatic filing and bank sharing
 

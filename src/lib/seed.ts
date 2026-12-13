@@ -86,7 +86,7 @@ export function seedState(now = new Date()): AppState {
     products,
     posSales,
     payment: { gcash: '0917 555 0199 (R. Dela Cruz)', bank: '' },
-    tax: { vatRegistered: false, incomeTaxOption: 'eight', tin: '' },
+    tax: { country: 'PH', vatRegistered: false, incomeTaxOption: 'eight', tin: '' },
     // Earlier quarters already filed (nil returns: the store's records in Puhunan start in the second half of the year).
     filings: [
       { key: `1701Q-${now.getFullYear()}-Q1`, form: '1701Q', period: `Q1 ${now.getFullYear()}`, payable: 0, lines: [{ label: 'Tax still due', amount: 0 }], filedAt: `${now.getFullYear()}-05-08`, filingRef: 'EBF-0508-21455' },

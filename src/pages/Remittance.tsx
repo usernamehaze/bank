@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { mean } from '../lib/finance';
-import { monthKey, monthLabel, php, today, uid } from '../lib/format';
+import { monthKey, monthLabel, php, today, uid, cur } from '../lib/format';
 import { BarChart, Card, Empty, Field, Progress, Stat } from '../components/ui';
 
 const SPLIT_KEYS = [
@@ -71,7 +71,7 @@ export default function Remittance() {
         <form className="form" onSubmit={addRemit}>
           <Field label="From"><input value={r.sender} onChange={(e) => setR({ ...r, sender: e.target.value })} placeholder="e.g. Carlo (Dubai)" required /></Field>
           <div className="row">
-            <Field label="Amount (₱)"><input type="number" min="1" value={r.amount} onChange={(e) => setR({ ...r, amount: e.target.value })} required /></Field>
+            <Field label={`Amount (${cur()})`}><input type="number" min="1" value={r.amount} onChange={(e) => setR({ ...r, amount: e.target.value })} required /></Field>
             <Field label="Date"><input type="date" value={r.date} onChange={(e) => setR({ ...r, date: e.target.value })} /></Field>
           </div>
           <Field label="Channel">
@@ -110,7 +110,7 @@ export default function Remittance() {
                 <Progress value={g.saved / g.target} tone={g.saved >= g.target ? 'good' : undefined} />
                 <small className="muted">{php(g.saved)} of {php(g.target)} · {left === 0 ? 'Reached!' : monthly > 0 ? `~${Math.ceil(left / monthly)} months to go` : ''}</small>
                 <div className="row">
-                  <input type="number" placeholder="₱ amount" value={contrib[g.id] ?? ''} onChange={(e) => setContrib({ ...contrib, [g.id]: e.target.value })} />
+                  <input type="number" placeholder={`${cur()} amount`} value={contrib[g.id] ?? ''} onChange={(e) => setContrib({ ...contrib, [g.id]: e.target.value })} />
                   <button className="btn ghost" onClick={() => contribute(g.id)}>Add</button>
                 </div>
               </div>
@@ -119,7 +119,7 @@ export default function Remittance() {
         </div>
         <form className="row" onSubmit={addGoal}>
           <input placeholder="New goal (e.g. Tuition)" value={goal.name} onChange={(e) => setGoal({ ...goal, name: e.target.value })} />
-          <input type="number" placeholder="Target ₱" value={goal.target} onChange={(e) => setGoal({ ...goal, target: e.target.value })} />
+          <input type="number" placeholder={`Target ${cur()}`} value={goal.target} onChange={(e) => setGoal({ ...goal, target: e.target.value })} />
           <button className="btn">Add goal</button>
         </form>
       </Card>

@@ -1,11 +1,137 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { CalendarClock, FileText, Info, Lightbulb } from 'lucide-react';
+import { CalendarClock, FileText, Globe, Info, Lightbulb } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { compareOptions, computeQuarter, quarterOf, upcomingDeadlines, VAT_THRESHOLD, type Quarter } from '../lib/tax';
 import { daysBetween } from '../lib/invoices';
-import { pct, php, php2, today, uid } from '../lib/format';
+import { cur, pct, php, php2, today, uid } from '../lib/format';
+import { CURRENCIES, FREQ_LABEL, isPH, JURISDICTIONS, jurisdictionOf, type Frequency, type IntlTax } from '../lib/jurisdictions';
+import { buildIntlSchedule, intlSettings } from '../lib/filing';
+import { go } from '../lib/nav';
 import type { TaxSettings } from '../lib/types';
 import { Badge, Card, Empty, Field, Progress, Stat } from '../components/ui';
+
+export default function Tax() {
+  const { state } = useStore();
+  return isPH(state.tax.country) ? <PhTax /> : <IntlTaxPage />;
+}
+
+/** Which country's tax rules (and currency) the business follows. */
+function CountryCard() {
+  const { state, update } = useStore();
+  const j = jurisdictionOf(state.tax.country);
+  const setCountry = (code: string) => {
+    const nj = jurisdictionOf(code);
+    update((s) => ({ ...s, tax: { ...s.tax, country: code, currency: undefined, intl: nj.preset ? { ...nj.preset } : undefined } }));
+  };
+  return (
+    <Card title={<><Globe size={18} style={{ verticalAlign: -3 }} /> Country &amp; currency</>}>
+      <div className="form">
+        <div className="row">
+          <Field label="Where your business pays tax">
+            <select value={j.code} onChange={(e) => setCountry(e.target.value)}>{JURISDICTIONS.map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}</select>
+          </Field>
+          <Field label="Currency">
+            <select value={state.tax.currency ?? j.currency} onChange={(e) => update((s) => ({ ...s, tax: { ...s.tax, currency: e.target.value === j.currency ? undefined : e.target.value } }))}>
+              {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </Field>
+        </div>
+        <p className="muted"><small>{isPH(j.code)
+          ? 'Full BIR support: 1701Q, 2551Q, 2550Q, annual 1701/1701A, the 8% option and 2307 credits.'
+          : `Returns are prepared for ${j.authority} from your books: ${j.preset?.salesTaxName ?? 'sales tax'} returns plus a yearly income tax estimate. Switching country keeps all your records.`}</small></p>
+      </div>
+    </Card>
+  );
+}
+
+function IntlTaxPage() {
+  const { state, update } = useStore();
+  const j = jurisdictionOf(state.tax.country);
+  const tx = intlSettings(state.tax);
+  const t = today();
+  const year = Number(t.slice(0, 4));
+  const set = (patch: Partial<IntlTax>) => update((s) => ({ ...s, tax: { ...s.tax, intl: { ...intlSettings(s.tax), ...patch } } }));
+  const schedule = useMemo(() => [...buildIntlSchedule(state.entries, state.tax, year), ...buildIntlSchedule(state.entries, state.tax, year + 1)], [state.entries, state.tax, year]);
+  const current = schedule.find((r) => r.from <= t && t <= r.to && r.form !== 'Income tax return');
+  const filed = (key: string) => Boolean(state.filings.find((f) => f.key === key)?.filedAt);
+  const upcoming = schedule.filter((r) => r.to < t && !filed(r.key)).concat(schedule.filter((r) => r.to >= t)).slice(0, 5);
+  const income = schedule.find((r) => r.key === `INCOME-${year}-Y`);
+  const pctIn = (v: number) => Math.round(v * 10000) / 100;
+
+  return (
+    <div className="grid">
+      <div className="note warn span-2"><Info size={16} style={{ verticalAlign: -3 }} /> These are <b>estimates</b> to help you plan. Registration thresholds, special schemes and due-date exceptions differ by country and change over time. Confirm with {j.authority} or a licensed accountant before filing.</div>
+
+      <CountryCard />
+
+      <Card title={`Your ${tx.salesTaxName} setup`}>
+        <div className="form">
+          <div className="row">
+            <Field label="Tax name"><input value={tx.salesTaxName} onChange={(e) => set({ salesTaxName: e.target.value || 'VAT' })} /></Field>
+            <Field label={`Tax ID (${j.authority})`}><input value={state.tax.tin ?? ''} onChange={(e) => update((s) => ({ ...s, tax: { ...s.tax, tin: e.target.value } }))} /></Field>
+          </div>
+          <Field label="Registration">
+            <div className="seg">
+              <button type="button" className={tx.registered ? 'on' : ''} onClick={() => set({ registered: true })}>Registered for {tx.salesTaxName}</button>
+              <button type="button" className={!tx.registered ? 'on' : ''} onClick={() => set({ registered: false })}>Not registered</button>
+            </div>
+          </Field>
+          {tx.registered && (
+            <>
+              <div className="row">
+                <Field label="Rate (%)"><input type="number" min="0" max="50" step="0.1" value={pctIn(tx.rate)} onChange={(e) => set({ rate: Number(e.target.value) / 100 })} /></Field>
+                <Field label="Filing period"><select value={tx.frequency} onChange={(e) => set({ frequency: e.target.value as Frequency })}>{(Object.keys(FREQ_LABEL) as Frequency[]).map((f) => <option key={f} value={f}>{FREQ_LABEL[f]}</option>)}</select></Field>
+              </div>
+              <div className="row">
+                <Field label="Due (months after)"><input type="number" min="0" max="12" value={tx.dueMonthsAfter} onChange={(e) => set({ dueMonthsAfter: Number(e.target.value) })} /></Field>
+                <Field label="Due day" hint="31 = month end"><input type="number" min="1" max="31" value={tx.dueDay} onChange={(e) => set({ dueDay: Number(e.target.value) })} /></Field>
+              </div>
+              <label className="check-row"><input type="checkbox" checked={tx.pricesIncludeTax} onChange={(e) => set({ pricesIncludeTax: e.target.checked })} /> My recorded sales already include {tx.salesTaxName}</label>
+            </>
+          )}
+          {j.dueNote && <p className="muted"><small>{j.dueNote}</small></p>}
+        </div>
+      </Card>
+
+      <Card title="Income tax estimate">
+        <p className="muted">Income tax depends on whether you're a sole trader or a company, and on allowances and brackets. Enter your expected <b>average rate on profit</b> to plan ahead.</p>
+        <div className="form">
+          <div className="row">
+            <Field label="Rate on profit (%)" hint="0 = off"><input type="number" min="0" max="60" step="0.5" value={pctIn(tx.incomeTaxRate)} onChange={(e) => set({ incomeTaxRate: Number(e.target.value) / 100 })} /></Field>
+            <Field label="Due (months after)"><input type="number" min="1" max="12" value={tx.annualDueMonthsAfter} onChange={(e) => set({ annualDueMonthsAfter: Number(e.target.value) })} /></Field>
+            <Field label="Due day"><input type="number" min="1" max="31" value={tx.annualDueDay} onChange={(e) => set({ annualDueDay: Number(e.target.value) })} /></Field>
+          </div>
+        </div>
+        {income ? (
+          <div className="stats">
+            <Stat label={`Taxable profit ${year} (so far)`} value={php(income.lines[2].amount)} />
+            <Stat label="Estimated income tax" value={php(income.payable)} tone={income.payable ? 'warn' : undefined} sub={`Return due ${income.dueDate}`} />
+          </div>
+        ) : <Empty>Set a rate to see your yearly estimate.</Empty>}
+      </Card>
+
+      <Card title={<><CalendarClock size={18} style={{ verticalAlign: -3 }} /> Current period &amp; deadlines</>} className="span-2" action={<button className="link" onClick={() => go('filing')}>Open Filing Center →</button>}>
+        {current ? (
+          <div className="tax-form">
+            <div className="row-between"><b><FileText size={16} style={{ verticalAlign: -3 }} /> {current.form} · {current.period} (so far)</b><b>{php2(current.payable)}</b></div>
+            <table><tbody>{current.lines.map((l) => <tr key={l.label} className={l.strong ? 'due-row' : ''}><td>{l.label}</td><td className="num">{php2(l.amount)}</td></tr>)}</tbody></table>
+          </div>
+        ) : <p className="muted">{tx.registered ? 'No open period.' : `Not registered for ${tx.salesTaxName}, so there are no ${tx.salesTaxName} returns to prepare.`}</p>}
+        <ul className="deadlines">
+          {upcoming.map((d) => {
+            const days = daysBetween(t, d.dueDate);
+            return (
+              <li key={d.key}>
+                <div className="dl-date"><b>{new Date(d.dueDate + 'T00:00:00').getDate()}</b><small>{new Date(d.dueDate + 'T00:00:00').toLocaleDateString('en', { month: 'short' })}</small></div>
+                <div><b>{d.form}</b> <span className="muted">· {d.period}</span><br /><Badge kind={days < 0 ? 'critical' : days <= 7 ? 'critical' : days <= 30 ? 'warning' : 'neutral'}>{days < 0 ? `${-days} days late` : days === 0 ? 'Today' : `in ${days} days`}</Badge></div>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+    </div>
+  );
+}
 
 const OPTION_LABEL: Record<TaxSettings['incomeTaxOption'], string> = {
   eight: '8% flat rate',
@@ -13,7 +139,7 @@ const OPTION_LABEL: Record<TaxSettings['incomeTaxOption'], string> = {
   itemized: 'Graduated + itemized expenses',
 };
 
-export default function Tax() {
+function PhTax() {
   const { state, update } = useStore();
   const t = today();
   const now = quarterOf(t);
@@ -47,6 +173,8 @@ export default function Tax() {
     <div className="grid">
       <div className="note warn span-2"><Info size={16} style={{ verticalAlign: -3 }} /> These are <b>estimates</b> to help you plan and prepare. Tax rules and forms change. Confirm amounts with the BIR (eBIRForms / eFPS) or a licensed accountant before filing.</div>
 
+      <CountryCard />
+
       <Card title={<><CalendarClock size={18} style={{ verticalAlign: -3 }} /> Upcoming deadlines</>}>
         <ul className="deadlines">
           {upcoming.map((d) => {
@@ -64,7 +192,7 @@ export default function Tax() {
       <Card title="Your tax setup">
         <div className="form">
           <div className="row">
-            <Field label="TIN"><input value={state.tax.tin ?? ''} onChange={(e) => setTax({ tin: e.target.value })} placeholder="000-000-000-000" /></Field>
+            <Field label="TIN (tax ID)"><input value={state.tax.tin ?? ''} onChange={(e) => setTax({ tin: e.target.value })} placeholder="000-000-000-000" /></Field>
             <Field label="RDO code"><input value={state.tax.rdo ?? ''} onChange={(e) => setTax({ rdo: e.target.value })} placeholder="e.g. 074" /></Field>
           </div>
           <Field label="Registration">
@@ -160,8 +288,8 @@ export default function Tax() {
         <form className="form" onSubmit={addCert} style={{ marginTop: '0.75rem' }}>
           <Field label="Customer (payor)"><input value={cert.payor} onChange={(e) => setCert({ ...cert, payor: e.target.value })} /></Field>
           <div className="row">
-            <Field label="Income paid (₱)"><input type="number" min="0" inputMode="decimal" value={cert.income} onChange={(e) => setCert({ ...cert, income: e.target.value })} /></Field>
-            <Field label="Tax withheld (₱)"><input type="number" min="0" step="0.01" inputMode="decimal" value={cert.taxWithheld} onChange={(e) => setCert({ ...cert, taxWithheld: e.target.value })} /></Field>
+            <Field label={`Income paid (${cur()})`}><input type="number" min="0" inputMode="decimal" value={cert.income} onChange={(e) => setCert({ ...cert, income: e.target.value })} /></Field>
+            <Field label={`Tax withheld (${cur()})`}><input type="number" min="0" step="0.01" inputMode="decimal" value={cert.taxWithheld} onChange={(e) => setCert({ ...cert, taxWithheld: e.target.value })} /></Field>
             <Field label="Date"><input type="date" value={cert.date} onChange={(e) => setCert({ ...cert, date: e.target.value })} /></Field>
           </div>
           <button className="btn ghost">Add 2307</button>

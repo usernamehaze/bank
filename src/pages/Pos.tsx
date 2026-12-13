@@ -123,7 +123,7 @@ export default function Pos() {
       {method === 'cash' && (
         <div className="cash-row">
           <input type="number" inputMode="decimal" placeholder="Cash received" value={tendered} onChange={(e) => setTendered(e.target.value)} />
-          {[20, 50, 100, 500, 1000].filter((b) => b >= total).slice(0, 3).map((b) => <button key={b} className="chip" onClick={() => setTendered(String(b))}>₱{b}</button>)}
+          {[20, 50, 100, 500, 1000].filter((b) => b >= total).slice(0, 3).map((b) => <button key={b} className="chip" onClick={() => setTendered(String(b))}>{php(b)}</button>)}
           {tendered && <span className={change < 0 ? 'neg' : 'change'}>Change: <b>{php(Math.max(0, change))}</b></span>}
         </div>
       )}

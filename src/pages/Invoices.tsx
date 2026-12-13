@@ -5,7 +5,7 @@ import {
   aging, customerBalances, encodePayLink, invoiceBalance, invoicePaid, invoiceStatus, invoiceTotal, nextInvoiceNumber, payLinkData, reminderText,
   type InvoiceStatus, type ReminderLang,
 } from '../lib/invoices';
-import { monthKey, php, php2, today, uid } from '../lib/format';
+import { monthKey, php, php2, today, uid, cur } from '../lib/format';
 import type { Invoice, LineItem, PayMethod } from '../lib/types';
 import { Badge, Card, Empty, Field, Stat } from '../components/ui';
 import { QrCode } from '../components/QrCode';
@@ -325,7 +325,7 @@ function PaymentSheet({ invoiceId, onClose, onSaved }: { invoiceId: string; onCl
         <p className="muted">{inv.number} · balance {php2(invoiceBalance(inv))}</p>
         <div className="form">
           <div className="row">
-            <Field label="Amount (₱)"><input autoFocus type="number" min="1" step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+            <Field label={`Amount (${cur()})`}><input autoFocus type="number" min="1" step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
             <Field label="Date"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
           </div>
           <div className="seg">{(['cash', 'ewallet', 'bank'] as PayMethod[]).map((m) => <button type="button" key={m} className={method === m ? 'on' : ''} onClick={() => setMethod(m)}>{{ cash: 'Cash', ewallet: 'E-wallet', bank: 'Bank' }[m]}</button>)}</div>

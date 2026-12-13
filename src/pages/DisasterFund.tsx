@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useStore } from '../lib/store';
 import { monthlySummaries, mean } from '../lib/finance';
-import { php, today, uid } from '../lib/format';
+import { php, today, uid, cur } from '../lib/format';
 import { Badge, Card, Empty, Field, Progress, Stat } from '../components/ui';
 import type { Claim } from '../lib/types';
 
@@ -65,7 +65,7 @@ export default function DisasterFund() {
           <input type="range" min="1" max="6" value={state.fund.monthsTarget} onChange={(e) => setFund({ monthsTarget: Number(e.target.value) })} />
         </Field>
         <form className="row" onSubmit={addContribution}>
-          <input type="number" min="1" placeholder="₱ amount" value={amt} onChange={(e) => setAmt(e.target.value)} />
+          <input type="number" min="1" placeholder={`${cur()} amount`} value={amt} onChange={(e) => setAmt(e.target.value)} />
           <button className="btn">Add to fund</button>
         </form>
         {target > total && <p className="note">Tip: saving {php((target - total) / 6)} a month reaches your goal in 6 months — before the next typhoon season.</p>}
@@ -86,7 +86,7 @@ export default function DisasterFund() {
             <select value={claim.event} onChange={(e) => setClaim({ ...claim, event: e.target.value })}>{EVENTS.map((x) => <option key={x}>{x}</option>)}</select>
           </Field>
           <Field label="Describe the damage"><textarea rows={2} value={claim.description} onChange={(e) => setClaim({ ...claim, description: e.target.value })} required /></Field>
-          <Field label="Estimated loss (₱)"><input type="number" min="1" value={claim.amount} onChange={(e) => setClaim({ ...claim, amount: e.target.value })} required /></Field>
+          <Field label={`Estimated loss (${cur()})`}><input type="number" min="1" value={claim.amount} onChange={(e) => setClaim({ ...claim, amount: e.target.value })} required /></Field>
           <button className="btn">Submit claim</button>
         </form>
         <p className="note warn">Scam alert: after disasters, fake “ayuda” and insurance agents ask for fees or your OTP. Real claims never require upfront payment.</p>

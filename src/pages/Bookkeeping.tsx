@@ -1,7 +1,9 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { isPH } from '../lib/jurisdictions';
+import { intlSettings } from '../lib/filing';
 import { useStore } from '../lib/store';
 import { monthlySummaries } from '../lib/finance';
-import { download, monthKey, monthLabel, php, toCSV, today, uid } from '../lib/format';
+import { download, monthKey, monthLabel, php, toCSV, today, uid, cur } from '../lib/format';
 import type { Entry, PayMethod } from '../lib/types';
 import { Card, Empty, Field, Stat } from '../components/ui';
 import { ReceiptScanner } from '../components/ReceiptScanner';
@@ -87,7 +89,7 @@ export default function Bookkeeping() {
               </button>
             ))}
           </div>
-          <Field label="Amount (₱)">
+          <Field label={`Amount (${cur()})`}>
             <input type="number" min="1" step="0.01" required value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
           </Field>
           <Field label="Category">
@@ -121,7 +123,11 @@ export default function Bookkeeping() {
           <Stat label="Gross sales" value={php(sel?.sales ?? 0)} />
           <Stat label="Expenses" value={php(sel?.expenses ?? 0)} />
           <Stat label="Net income" value={php(sel?.net ?? 0)} tone={(sel?.net ?? 0) >= 0 ? 'good' : 'bad'} />
-          <Stat label="Est. percentage tax (3%)" value={php((sel?.sales ?? 0) * PERCENTAGE_TAX)} sub="Estimate only — confirm with BIR / your accountant" />
+          {isPH(state.tax.country) ? (
+            <Stat label="Est. percentage tax (3%)" value={php((sel?.sales ?? 0) * PERCENTAGE_TAX)} sub="Estimate only — confirm with BIR / your accountant" />
+          ) : intlSettings(state.tax).registered && intlSettings(state.tax).rate > 0 ? (
+            <Stat label={`Est. ${intlSettings(state.tax).salesTaxName} in sales`} value={php(((sel?.sales ?? 0) * intlSettings(state.tax).rate) / (intlSettings(state.tax).pricesIncludeTax ? 1 + intlSettings(state.tax).rate : 1))} sub="Estimate only — see Tax Helper" />
+          ) : null}
         </div>
         <h4>Where the money went</h4>
         {byCategory.length === 0 && <Empty>No expenses this month.</Empty>}

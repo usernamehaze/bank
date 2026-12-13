@@ -3,7 +3,7 @@ import { Camera, FileText, Loader2, ScanLine, CheckCircle2, AlertTriangle } from
 import { useStore } from '../lib/store';
 import { parseReceipt, type ParsedReceipt } from '../lib/receiptParser';
 import { recognizeReceipt, thumbnail } from '../lib/ocr';
-import { php, today, uid } from '../lib/format';
+import { php, today, uid, cur } from '../lib/format';
 import type { PayMethod } from '../lib/types';
 import { Card, Field } from './ui';
 
@@ -100,8 +100,8 @@ export function ReceiptScanner({ categories }: { categories: string[] }) {
               <p className={`note ${confidence < 1 ? 'warn' : ''}`}>{confidence === 1 ? <><CheckCircle2 size={15} className="ico" aria-hidden /> Read everything — please double-check.</> : <><AlertTriangle size={15} className="ico" aria-hidden /> Some details were unclear. Please check and fill in.</>}</p>
               <Field label="Store / supplier"><input value={form.merchant} onChange={(e) => setForm({ ...form, merchant: e.target.value })} /></Field>
               <div className="row">
-                <Field label="Total (₱)"><input required type="number" min="0" step="0.01" inputMode="decimal" value={form.total} onChange={(e) => setForm({ ...form, total: e.target.value })} /></Field>
-                <Field label="VAT (₱)"><input type="number" min="0" step="0.01" inputMode="decimal" value={form.vat} onChange={(e) => setForm({ ...form, vat: e.target.value })} /></Field>
+                <Field label={`Total (${cur()})`}><input required type="number" min="0" step="0.01" inputMode="decimal" value={form.total} onChange={(e) => setForm({ ...form, total: e.target.value })} /></Field>
+                <Field label={`VAT (${cur()})`}><input type="number" min="0" step="0.01" inputMode="decimal" value={form.vat} onChange={(e) => setForm({ ...form, vat: e.target.value })} /></Field>
               </div>
               <div className="row">
                 <Field label="Date"><input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>

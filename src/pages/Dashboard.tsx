@@ -8,7 +8,6 @@ import { go } from '../lib/nav';
 import { Badge, BarChart, Card, Empty, Progress, Stat } from '../components/ui';
 import { aging, customerBalances } from '../lib/invoices';
 import { lowStock } from '../lib/inventory';
-import { upcomingDeadlines } from '../lib/tax';
 import { daysBetween } from '../lib/invoices';
 import { today } from '../lib/format';
 import { useFilingSchedule } from './Filing';
@@ -35,10 +34,11 @@ export default function Dashboard() {
   const ar = aging(state.invoices, today());
   const overdueOwers = customerBalances(state.customers, state.invoices, today()).filter((c) => c.daysLate > 0).length;
   const low = lowStock(state.products);
-  const nextDeadline = upcomingDeadlines(today(), state.tax, 1)[0];
   const filing = useFilingSchedule();
   const toFile = filing.rows.filter((r) => ['overdue', 'due-soon', 'ready', 'filed'].includes(r.status));
   const overdueReturns = toFile.filter((r) => r.status === 'overdue').length;
+  const nextRet = filing.rows.find((r) => r.status === 'upcoming');
+  const nextDeadline = nextRet && { form: nextRet.ret.form, date: nextRet.ret.dueDate };
 
   return (
     <div className="grid">
@@ -70,7 +70,7 @@ export default function Dashboard() {
           <span className={low.length ? 'neg' : 'muted'}>{low.length ? low.slice(0, 2).map((p) => p.name).join(', ') : 'All stocked'}</span>
         </button>
         <button className="quick" onClick={() => go('filing')}>
-          <small>BIR filing</small>
+          <small>Tax filing</small>
           {toFile.length ? (
             <>
               <b>{toFile.length} return{toFile.length > 1 ? 's' : ''} to file</b>

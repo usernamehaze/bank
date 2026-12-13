@@ -1,8 +1,25 @@
-const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 0 });
-const peso2 = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2 });
+/** Money formatting follows the business's currency (set from the tax country). Defaults to Philippine pesos. */
+export function moneyFormatters(currency = 'PHP', locale = 'en-PH') {
+  const opts = { style: 'currency', currency, currencyDisplay: 'narrowSymbol' } as const;
+  const f0 = new Intl.NumberFormat(locale, { ...opts, maximumFractionDigits: 0 });
+  const f2 = new Intl.NumberFormat(locale, { ...opts, minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const symbol = f0.formatToParts(0).find((p) => p.type === 'currency')?.value ?? currency;
+  return { m0: (n: number) => f0.format(Math.round(n) + 0), m2: (n: number) => f2.format(n + 0), symbol };
+}
 
-export const php = (n: number) => peso.format(Math.round(n));
-export const php2 = (n: number) => peso2.format(n);
+let money = moneyFormatters();
+let currentKey = 'PHP|en-PH';
+export function setCurrency(currency: string, locale: string) {
+  const key = `${currency}|${locale}`;
+  if (key === currentKey) return;
+  currentKey = key;
+  money = moneyFormatters(currency, locale);
+}
+
+/** Whole-unit amount in the current currency (name kept from the peso-only version). */
+export const php = (n: number) => money.m0(n);
+export const php2 = (n: number) => money.m2(n);
+export const cur = () => money.symbol;
 export const pct = (n: number, digits = 0) => `${(n * 100).toFixed(digits)}%`;
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);

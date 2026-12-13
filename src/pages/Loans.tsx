@@ -3,7 +3,7 @@ import { User, Landmark, AlertTriangle, CheckCircle2, CircleAlert, CalendarClock
 import { useStore } from '../lib/store';
 import { amortization, monthlyPayment } from '../lib/finance';
 import { scoreBusiness } from '../lib/creditScore';
-import { php, php2, today } from '../lib/format';
+import { php, php2, today, cur } from '../lib/format';
 import type { LoanApp, LoanStatus } from '../lib/types';
 import { Badge, Card, Empty, Field, Stat } from '../components/ui';
 
@@ -72,7 +72,7 @@ export default function Loans() {
         <>
           <Card title="Loan application">
             <form className="form" onSubmit={submit}>
-              <Field label="Amount (₱)"><input type="number" min="1000" step="500" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></Field>
+              <Field label={`Amount (${cur()})`}><input type="number" min="1000" step="500" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></Field>
               <div className="row">
                 <Field label="Term (months)">
                   <select value={form.termMonths} onChange={(e) => setForm({ ...form, termMonths: e.target.value })}>

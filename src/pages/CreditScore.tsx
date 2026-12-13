@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useStore } from '../lib/store';
 import { scoreBusiness, MAX_DEBT_SERVICE, REFERENCE_RATE, REFERENCE_TERM } from '../lib/creditScore';
-import { pct, php, today } from '../lib/format';
+import { pct, php, today, cur } from '../lib/format';
 import { go } from '../lib/nav';
 import { Card, Field, Gauge, Progress, Stat } from '../components/ui';
 import type { BusinessProfile } from '../lib/types';
@@ -61,7 +61,7 @@ export default function CreditScore() {
           <Field label="Months in operation">
             <input type="number" min="0" value={state.profile.monthsOperating} onChange={(e) => setProfile({ monthsOperating: Number(e.target.value) })} />
           </Field>
-          <Field label="Current monthly loan payments (₱)" hint="Include coop, bank, lending apps and 5-6 lenders">
+          <Field label={`Current monthly loan payments (${cur()})`} hint="Include coop, bank, lending apps and 5-6 lenders">
             <input type="number" min="0" value={state.profile.existingMonthlyDebt} onChange={(e) => setProfile({ existingMonthlyDebt: Number(e.target.value) })} />
           </Field>
           <Field label={`Bills paid on time: ${pct(state.profile.billsOnTimeRate)}`}>

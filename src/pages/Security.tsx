@@ -4,7 +4,7 @@ import { useStore, type NewAlert } from '../lib/store';
 import { analyzeMessage, type MessageResult } from '../lib/scamDetector';
 import { checkUrl, type UrlResult } from '../lib/urlChecker';
 import { checkLogin, checkTransfer, type Detection } from '../lib/monitors';
-import { php, timeAgo, uid } from '../lib/format';
+import { php, timeAgo, uid, cur } from '../lib/format';
 import type { AlertSource, GeoPoint, LoginEvent, Severity, Transfer } from '../lib/types';
 import { Badge, Card, Empty, Field, Gauge, riskColor, Stat } from '../components/ui';
 
@@ -263,7 +263,7 @@ function TransferGuard() {
             <datalist id="recipients">{recipients.map((r) => <option key={r} value={r} />)}</datalist>
           </Field>
           <div className="row">
-            <Field label="Amount (₱)"><input type="number" min="1" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} required /></Field>
+            <Field label={`Amount (${cur()})`}><input type="number" min="1" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} required /></Field>
             <Field label="Channel">
               <select value={f.channel} onChange={(e) => setF({ ...f, channel: e.target.value })}>{['InstaPay', 'PESONet', 'E-wallet', 'Bills pay'].map((c) => <option key={c}>{c}</option>)}</select>
             </Field>

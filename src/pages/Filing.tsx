@@ -1,13 +1,14 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { AlertTriangle, Camera, CheckCircle2, ClipboardCopy, ExternalLink, FileCheck2, Info, Printer, Wallet } from 'lucide-react';
 import { useStore } from '../lib/store';
-import { buildSchedule, compliance, figuresChanged, filingStatus, type FilingStatus, type ScheduledReturn } from '../lib/filing';
+import { buildSchedule, compliance, figuresChanged, filingStatus, intlSettings, type FilingStatus, type ScheduledReturn } from '../lib/filing';
 import { daysBetween } from '../lib/invoices';
 import { thumbnail } from '../lib/ocr';
-import { php2, pct, today } from '../lib/format';
+import { php2, pct, today, cur } from '../lib/format';
 import type { FilingRecord } from '../lib/types';
 import { Badge, Card, Empty, Field, Stat } from '../components/ui';
 import { go } from '../lib/nav';
+import { isPH, jurisdictionOf } from '../lib/jurisdictions';
 
 const STATUS: Record<FilingStatus, { label: string; kind: 'neutral' | 'good' | 'info' | 'warning' | 'critical' }> = {
   upcoming: { label: 'Period not over', kind: 'neutral' },
@@ -17,6 +18,14 @@ const STATUS: Record<FilingStatus, { label: string; kind: 'neutral' | 'good' | '
   filed: { label: 'Filed · not paid', kind: 'warning' },
   paid: { label: 'Done', kind: 'good' },
 };
+
+export const INTL_PAY_CHANNELS = [
+  'Online banking / bank transfer',
+  'Direct debit / GIRO',
+  "Tax authority's online payment",
+  'Card payment',
+  'Over the counter',
+];
 
 export const PAY_CHANNELS = [
   'GCash (Bills Pay → Government → BIR)',
@@ -47,6 +56,8 @@ export function useFilingSchedule() {
 
 export default function Filing() {
   const { state } = useStore();
+  const j = jurisdictionOf(state.tax.country);
+  const ph = isPH(state.tax.country);
   const { rows, comp, t } = useFilingSchedule();
   const actionable = rows.filter((r) => ['overdue', 'due-soon', 'ready', 'filed'].includes(r.status));
   const [openKey, setOpenKey] = useState<string | null>(actionable[0]?.ret.key ?? null);
@@ -57,14 +68,14 @@ export default function Filing() {
   return (
     <div className="grid">
       <div className="note span-2">
-        <Info size={16} style={{ verticalAlign: -3 }} /> Puhunan <b>prepares</b> your returns from your books. You still submit them yourself on the BIR's own system (eBIRForms) and pay through an authorized channel. Puhunan never asks for your BIR password. Check the figures, or have an accountant check them, before you file.
+        <Info size={16} style={{ verticalAlign: -3 }} /> Puhunan <b>prepares</b> your returns from your books. You still submit them yourself on {j.authority}'s own system ({j.portal}) and pay through an official channel. Puhunan never asks for your tax portal password. Check the figures, or have an accountant check them, before you file.
       </div>
 
       <div className="stats span-2">
         <Stat label="To do now" value={actionable.length} tone={rows.some((r) => r.status === 'overdue') ? 'bad' : actionable.length ? 'warn' : 'good'} sub={actionable.length ? 'returns need action' : 'nothing due'} />
         <Stat label="Filed on time" value={pct(comp.onTimeRate)} tone={comp.onTimeRate >= 0.99 ? 'good' : 'warn'} sub={`${comp.onTime} of ${comp.filed + comp.overdue} due so far`} />
         <Stat label="Next period ends" value={next ? fmtDate(next.ret.to) : '—'} sub={next ? `${next.ret.form} · due ${fmtDate(next.ret.dueDate)}` : undefined} />
-        <Stat label="Tax setup" value={state.tax.vatRegistered ? 'VAT' : state.tax.incomeTaxOption === 'eight' ? '8% option' : 'Non-VAT'} sub={<a href="#/tax">Change in Tax Helper</a>} />
+        <Stat label="Tax setup" value={ph ? (state.tax.vatRegistered ? 'VAT' : state.tax.incomeTaxOption === 'eight' ? '8% option' : 'Non-VAT') : intlSettings(state.tax).registered ? intlSettings(state.tax).salesTaxName : 'Not registered'} sub={<><span>{j.name} · </span><a href="#/tax">Change</a></>} />
       </div>
 
       <Card title={<><FileCheck2 size={18} style={{ verticalAlign: -3 }} /> Your returns</>}>
@@ -106,6 +117,8 @@ export default function Filing() {
 
 function ReturnDetail({ ret, rec, status, changed, onFiled, onPaid }: { ret: ScheduledReturn; rec?: FilingRecord; status: FilingStatus; changed: boolean; onFiled: () => void; onPaid: () => void }) {
   const { state, update, flash } = useStore();
+  const j = jurisdictionOf(state.tax.country);
+  const ph = isPH(state.tax.country);
   const copy = (label: string, n: number) => {
     navigator.clipboard?.writeText(n.toFixed(2)).catch(() => undefined);
     flash('Copied', `${label}: ${n.toFixed(2)}`, 'info');
@@ -120,10 +133,10 @@ function ReturnDetail({ ret, rec, status, changed, onFiled, onPaid }: { ret: Sch
 
       {status === 'upcoming' && <div className="note">This period ends {fmtDate(ret.to)}. Figures below are a <b>preview</b> and will change as you record more sales.</div>}
       {status === 'overdue' && (
-        <div className="note warn"><AlertTriangle size={16} style={{ verticalAlign: -3 }} /> This return is past due. File it as soon as you can, even if no tax is due. Late filing can mean a surcharge, interest and a compromise penalty. Micro and small taxpayers get reduced penalties under the Ease of Paying Taxes (EOPT) Act.</div>
+        <div className="note warn"><AlertTriangle size={16} style={{ verticalAlign: -3 }} /> This return is past due. File it as soon as you can, even if no tax is due. {ph ? 'Late filing can mean a surcharge, interest and a compromise penalty. Micro and small taxpayers get reduced penalties under the Ease of Paying Taxes (EOPT) Act.' : `Late filing or payment can lead to penalties and interest from ${j.authority}. Filing late is still better than not filing.`}</div>
       )}
       {changed && rec && (
-        <div className="note warn"><AlertTriangle size={16} style={{ verticalAlign: -3 }} /> Your books changed after you filed. You filed {php2(rec.payable)}, but your books now show {php2(ret.payable)}. You may need to file an <b>amended return</b>. Ask your RDO or an accountant.</div>
+        <div className="note warn"><AlertTriangle size={16} style={{ verticalAlign: -3 }} /> Your books changed after you filed. You filed {php2(rec.payable)}, but your books now show {php2(ret.payable)}. You may need to file an <b>amended return</b> or correct it in your next return. Ask {ph ? 'your RDO' : j.authority} or an accountant.</div>
       )}
       {ret.nilReturn && status !== 'upcoming' && <div className="note">No sales this period. You still need to file a <b>nil return</b> by the deadline.</div>}
 
@@ -153,17 +166,23 @@ function ReturnDetail({ ret, rec, status, changed, onFiled, onPaid }: { ret: Sch
       ) : (
         <>
           <h4>How to file this return</h4>
-          <ol className="howto">
+          {ph ? <ol className="howto">
             <li>Open <b>eBIRForms</b> (offline package or online) on a computer and choose <b>BIR Form {ret.form}</b>.</li>
             <li>Fill in your TIN, RDO code, name and the period: <b>{ret.period}</b>{ret.form === '1701Q' || ret.form === '1701' || ret.form === '1701A' ? <>, with tax rate <b>{state.tax.incomeTaxOption === 'eight' ? '8% on gross sales' : 'graduated rates'}</b></> : null}.</li>
             <li>Copy the amounts above into the matching lines. Use the <ClipboardCopy size={13} /> button next to each one.</li>
             <li>Click <b>Validate</b>, then <b>Final copy</b> and <b>Submit</b>. Save the confirmation email from the BIR.</li>
             {ret.payable > 0 ? <li>Pay <b>{php2(ret.payable)}</b> by {fmtDate(ret.dueDate)} through an authorized channel: {PAY_CHANNELS.slice(0, 4).join(', ')}, or your bank. Check the BIR website for the current list.</li> : <li>No payment is due. Filing is enough.</li>}
             <li>Come back here and tap <b>Mark as filed</b>. Attach a screenshot of the confirmation email.</li>
-          </ol>
+          </ol> : <ol className="howto">
+            <li>Log in to <b>{j.portal}</b> ({j.authority}) and start the <b>{ret.form}</b> for <b>{ret.period}</b>.</li>
+            <li>Copy the amounts above into the matching boxes. Use the <ClipboardCopy size={13} /> button next to each one.</li>
+            <li>Review and submit. Save the confirmation or receipt number.</li>
+            {ret.payable > 0 ? <li>Pay <b>{php2(ret.payable)}</b> by {fmtDate(ret.dueDate)} using one of {j.authority}'s payment options (bank transfer, direct debit or their online payment).</li> : <li>No payment is due. Filing is enough.</li>}
+            <li>Come back here and tap <b>Mark as filed</b>. Attach a screenshot of the confirmation.</li>
+          </ol>}
           <div className="row no-print">
             <button className="btn" disabled={!canFile} onClick={onFiled}><FileCheck2 size={16} /> Mark as filed</button>
-            <a className="btn ghost" href="https://ebirforms.bir.gov.ph/" target="_blank" rel="noreferrer"><ExternalLink size={15} /> eBIRForms</a>
+            {ph && <a className="btn ghost" href="https://ebirforms.bir.gov.ph/" target="_blank" rel="noreferrer"><ExternalLink size={15} /> eBIRForms</a>}
           </div>
         </>
       )}
@@ -198,9 +217,9 @@ function FiledSheet({ ret, onClose }: { ret: ScheduledReturn; onClose: () => voi
         <div className="form">
           <div className="row">
             <Field label="Date filed"><input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
-            <Field label="Reference no. (optional)"><input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="From the BIR confirmation email" /></Field>
+            <Field label="Reference no. (optional)"><input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="From the confirmation email" /></Field>
           </div>
-          <Field label="Proof (optional)" hint="Screenshot of the BIR confirmation email">
+          <Field label="Proof (optional)" hint="Screenshot of the filing confirmation">
             <label className="btn ghost sm" style={{ width: 'fit-content' }}>
               <Camera size={15} /> {proof ? 'Change photo' : 'Add photo'}
               <input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setProof(await thumbnail(f, 480)); }} />
@@ -217,7 +236,9 @@ function FiledSheet({ ret, onClose }: { ret: ScheduledReturn; onClose: () => voi
 function PaidSheet({ rec, onClose }: { rec: FilingRecord; onClose: () => void }) {
   const { update, flash } = useStore();
   const [date, setDate] = useState(today());
-  const [channel, setChannel] = useState(PAY_CHANNELS[0]);
+  const { state } = useStore();
+  const channels = isPH(state.tax.country) ? PAY_CHANNELS : INTL_PAY_CHANNELS;
+  const [channel, setChannel] = useState(channels[0]);
   const [ref, setRef] = useState('');
   const [amount, setAmount] = useState(rec.payable.toFixed(2));
 
@@ -228,7 +249,7 @@ function PaidSheet({ rec, onClose }: { rec: FilingRecord; onClose: () => void })
     update((s) => ({
       ...s,
       filings: s.filings.map((f) => (f.key === rec.key ? { ...f, paidAt: date, paymentChannel: channel, paymentRef: ref.trim() || undefined, amountPaid: amt } : f)),
-      entries: [...s.entries, { id: `tax-${rec.key}`, date, type: 'expense', amount: amt, category: rec.form.startsWith('1701') ? 'Income tax (BIR)' : 'Taxes & permits', method: channel.startsWith('Over') ? 'cash' : channel.startsWith('G') || channel.startsWith('Maya') ? 'ewallet' : 'bank', note: `BIR ${rec.form} ${rec.period}`, ref: ref.trim() || undefined }],
+      entries: [...s.entries, { id: `tax-${rec.key}`, date, type: 'expense', amount: amt, category: rec.form.startsWith('1701') ? 'Income tax (BIR)' : rec.form.startsWith('Income') ? 'Income tax' : 'Taxes & permits', method: channel.startsWith('Over') ? 'cash' : channel.startsWith('GCash') || channel.startsWith('Maya') ? 'ewallet' : 'bank', note: `${isPH(state.tax.country) ? 'BIR ' : ''}${rec.form} ${rec.period}`, ref: ref.trim() || undefined }],
     }));
     flash('Payment recorded', `${rec.form} ${rec.period} is complete. Also added to your expenses.`, 'info');
     onClose();
@@ -241,10 +262,10 @@ function PaidSheet({ rec, onClose }: { rec: FilingRecord; onClose: () => void })
         <h3>Record payment · {rec.form} {rec.period}</h3>
         <div className="form">
           <div className="row">
-            <Field label="Amount paid (₱)"><input type="number" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+            <Field label={`Amount paid (${cur()})`}><input type="number" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
             <Field label="Date paid"><input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></Field>
           </div>
-          <Field label="Paid through"><select value={channel} onChange={(e) => setChannel(e.target.value)}>{PAY_CHANNELS.map((c) => <option key={c}>{c}</option>)}</select></Field>
+          <Field label="Paid through"><select value={channel} onChange={(e) => setChannel(e.target.value)}>{channels.map((c) => <option key={c}>{c}</option>)}</select></Field>
           <Field label="Payment reference (optional)"><input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Transaction / confirmation no." /></Field>
           <div className="row"><button className="btn">Save payment</button><button type="button" className="btn ghost" onClick={onClose}>Cancel</button></div>
         </div>

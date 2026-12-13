@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { AlertTriangle, PackagePlus, Pencil } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { daysOfStock, inventoryValue, isLowStock, itemPerformance, lowStock, margin, retailValue } from '../lib/inventory';
-import { download, pct, php, toCSV, today, uid } from '../lib/format';
+import { download, pct, php, toCSV, today, uid, cur } from '../lib/format';
 import type { PayMethod, Product } from '../lib/types';
 import { Badge, Card, Empty, Field, Stat } from '../components/ui';
 
@@ -85,8 +85,8 @@ export default function Inventory() {
           </div>
           <datalist id="cats">{cats.map((c) => <option key={c} value={c} />)}</datalist>
           <div className="row">
-            <Field label="Cost (₱)"><input type="number" min="0" step="0.01" inputMode="decimal" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} /></Field>
-            <Field label="Selling price (₱)"><input type="number" min="0" step="0.01" inputMode="decimal" required value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></Field>
+            <Field label={`Cost (${cur()})`}><input type="number" min="0" step="0.01" inputMode="decimal" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} /></Field>
+            <Field label={`Selling price (${cur()})`}><input type="number" min="0" step="0.01" inputMode="decimal" required value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></Field>
           </div>
           <div className="row">
             <Field label="In stock"><input type="number" step="1" inputMode="numeric" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} /></Field>
@@ -156,7 +156,7 @@ export default function Inventory() {
             <div className="form" style={{ marginTop: '1rem' }}>
               <div className="row">
                 <Field label="Quantity received"><input autoFocus type="number" min="1" inputMode="numeric" required value={restock.qty} onChange={(e) => setRestock({ ...restock, qty: e.target.value })} /></Field>
-                <Field label="Cost per unit (₱)"><input type="number" min="0" step="0.01" inputMode="decimal" value={restock.cost} onChange={(e) => setRestock({ ...restock, cost: e.target.value })} /></Field>
+                <Field label={`Cost per unit (${cur()})`}><input type="number" min="0" step="0.01" inputMode="decimal" value={restock.cost} onChange={(e) => setRestock({ ...restock, cost: e.target.value })} /></Field>
               </div>
               <Field label="Paid via">
                 <select value={restock.method} onChange={(e) => setRestock({ ...restock, method: e.target.value as PayMethod })}>

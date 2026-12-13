@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, Clock, Fingerprint, Info, ShieldCheck } from 'lucide-react';
 import { analyzeSnapshot, SCOPES, type Snapshot } from '../lib/share';
-import { monthLabel, pct, php } from '../lib/format';
+import { monthLabel, moneyFormatters, pct } from '../lib/format';
+import { jurisdictionOf } from '../lib/jurisdictions';
 import { Badge, BarChart, Gauge } from './ui';
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -11,6 +12,9 @@ const STATUS_LABEL: Record<string, string> = { paid: 'Filed & paid', filed: 'Fil
 export function LenderReport({ snap, fingerprint }: { snap: Snapshot; fingerprint: string }) {
   const signals = analyzeSnapshot(snap);
   const b = snap.business;
+  // Format in the business's own currency, whatever the viewer's app is set to.
+  const j = jurisdictionOf(b.country);
+  const php = moneyFormatters(b.currency ?? j.currency, j.locale).m0;
   const notShared = SCOPES.filter((s) => !snap.scopes.includes(s.id));
 
   return (
@@ -19,7 +23,7 @@ export function LenderReport({ snap, fingerprint }: { snap: Snapshot; fingerprin
         <div>
           <small className="muted">Business data shared with consent</small>
           <h2>{b.name}</h2>
-          <p className="muted">{b.owner} · {b.type} · {b.location} · {b.monthsOperating} months operating</p>
+          <p className="muted">{b.owner} · {b.type} · {b.location} · {b.monthsOperating} months operating{b.country && b.country !== 'PH' ? ` · ${j.name}` : ''}</p>
         </div>
         <div className="lr-meta">
           <span><ShieldCheck size={14} /> For <b>{snap.lender}</b></span>
@@ -103,7 +107,7 @@ export function LenderReport({ snap, fingerprint }: { snap: Snapshot; fingerprin
 
         {snap.tax && (
           <section className="lr-section">
-            <h3>BIR filing history</h3>
+            <h3>Tax filing history</h3>
             <p><small>{snap.tax.vatRegistered ? 'VAT-registered' : 'Non-VAT'} · income tax option: {snap.tax.option === 'eight' ? '8% flat' : snap.tax.option === 'osd' ? 'graduated + OSD' : 'graduated + itemized'} · on-time rate <b>{pct(snap.tax.onTimeRate)}</b> ({snap.tax.onTime} on time, {snap.tax.late} late, {snap.tax.overdue} not filed)</small></p>
             {snap.tax.returns.length === 0 ? <p className="muted">No returns due yet.</p> : (
               <table className="figures">
@@ -117,7 +121,7 @@ export function LenderReport({ snap, fingerprint }: { snap: Snapshot; fingerprin
                 </tbody>
               </table>
             )}
-            {!b.tinOnFile && <p className="muted"><small>No TIN recorded in the app.</small></p>}
+            {!b.tinOnFile && <p className="muted"><small>No tax ID recorded in the app.</small></p>}
           </section>
         )}
 

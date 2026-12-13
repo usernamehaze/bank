@@ -15,12 +15,14 @@ import { balanceSheet, profitLoss } from './statements';
 import { aging, invoiceBalance } from './invoices';
 import { inventoryValue, lowStock, retailValue } from './inventory';
 import { buildSchedule, compliance, filingStatus } from './filing';
+import { isPH, jurisdictionOf } from './jurisdictions';
+import { moneyFormatters } from './format';
 
 export const SCOPES: { id: ShareScope; label: string; detail: string; defaultOn: boolean }[] = [
   { id: 'score', label: 'Credit score & factors', detail: 'Your Puhunan score, grade, and what drives it', defaultOn: true },
   { id: 'statements', label: 'Financial statements', detail: 'Profit & loss (last 12 months) and balance sheet', defaultOn: true },
   { id: 'sales', label: 'Monthly sales trend', detail: 'Sales, expenses and digital-payment share per month', defaultOn: true },
-  { id: 'tax', label: 'BIR filing history', detail: 'Which returns you filed and paid, and when', defaultOn: true },
+  { id: 'tax', label: 'Tax filing history', detail: 'Which returns you filed and paid, and when', defaultOn: true },
   { id: 'receivables', label: 'Receivables (utang) summary', detail: 'Totals by how late they are — no customer names', defaultOn: false },
   { id: 'inventory', label: 'Inventory summary', detail: 'Stock value and low-stock count', defaultOn: false },
   { id: 'transactions', label: 'Transactions (last 90 days)', detail: 'Every sale and expense line — most detailed, share only if asked', defaultOn: false },
@@ -51,6 +53,8 @@ export interface Snapshot {
     firstRecord?: string;
     lastRecord?: string;
     tinOnFile: boolean;
+    country?: string;
+    currency?: string;
   };
   score?: {
     score: number;
@@ -125,6 +129,8 @@ export function buildSnapshot(
       firstRecord: dates[0],
       lastRecord: dates[dates.length - 1],
       tinOnFile: Boolean(state.tax.tin?.trim()),
+      country: state.tax.country ?? 'PH',
+      currency: state.tax.currency ?? jurisdictionOf(state.tax.country).currency,
     },
   };
 
@@ -258,11 +264,12 @@ export interface Signal {
   detail: string;
 }
 
-const peso = (n: number) => `₱${Math.round(n).toLocaleString('en-PH')}`;
 
 /** Early-warning and strength signals a credit officer would look for, computed only from what was shared. */
 export function analyzeSnapshot(snap: Snapshot): Signal[] {
   const out: Signal[] = [];
+  const j = jurisdictionOf(snap.business.country);
+  const peso = moneyFormatters(snap.business.currency ?? j.currency, j.locale).m0;
   const asOf = isoDate(snap.createdAt);
   const currentMonth = asOf.slice(0, 7);
 
@@ -317,11 +324,11 @@ export function analyzeSnapshot(snap: Snapshot): Signal[] {
 
   if (snap.tax) {
     const t = snap.tax;
-    if (t.overdue > 0) out.push({ kind: 'warning', title: 'Unfiled BIR returns', detail: `${t.overdue} return(s) past due and not yet filed. Penalties may accrue.` });
+    if (t.overdue > 0) out.push({ kind: 'warning', title: 'Unfiled tax returns', detail: `${t.overdue} return(s) past due and not yet filed. Penalties may accrue.` });
     if (t.filed >= 2 && t.late === 0 && t.overdue === 0) out.push({ kind: 'positive', title: 'Files taxes on time', detail: `All ${t.filed} returns due so far were filed on or before the deadline.` });
     else if (t.late > 0) out.push({ kind: 'info', title: 'Some returns filed late', detail: `${t.late} of ${t.filed} filed returns were late.` });
   }
-  if (!snap.business.tinOnFile) out.push({ kind: 'info', title: 'No TIN recorded in the app', detail: 'Ask for the BIR Certificate of Registration (Form 2303) to confirm registration.' });
+  if (!snap.business.tinOnFile) out.push({ kind: 'info', title: 'No tax ID recorded in the app', detail: isPH(snap.business.country) ? 'Ask for the BIR Certificate of Registration (Form 2303) to confirm registration.' : `Ask for proof of registration with ${j.authority}.` });
 
   return out;
 }

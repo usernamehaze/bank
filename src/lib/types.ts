@@ -1,3 +1,5 @@
+import type { IntlTax } from './jurisdictions';
+
 export type PayMethod = 'cash' | 'ewallet' | 'bank';
 
 export interface Entry {
@@ -32,7 +34,10 @@ export interface PaymentSettings {
 }
 
 export interface TaxSettings {
-  tin?: string;
+  country?: string; // jurisdiction code, default 'PH'
+  currency?: string; // display currency; defaults to the country's
+  intl?: IntlTax; // settings for countries other than the Philippines
+  tin?: string; // tax ID (TIN, UEN, ABN, UTR, …)
   rdo?: string;
   vatRegistered: boolean;
   incomeTaxOption: 'eight' | 'osd' | 'itemized';

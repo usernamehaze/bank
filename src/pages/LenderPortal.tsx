@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Building2, ClipboardPaste, FilePlus2, Info, XCircle } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { decodeSnapshot, isExpired, tokenFromInput, type Snapshot } from '../lib/share';
-import { today } from '../lib/format';
+import { today, cur, php } from '../lib/format';
 import type { LoanApp } from '../lib/types';
 import { Card, Empty, Field } from '../components/ui';
 import { LenderReport } from '../components/LenderReport';
@@ -78,10 +78,10 @@ export default function LenderPortal() {
           <div className="form">
             <p className="muted">Creates an application for <b>{report.snap.business.name}</b> in the officer queue, with the report fingerprint saved for your audit trail.</p>
             <div className="row">
-              <Field label="Amount (₱)"><input type="number" min="1000" step="1000" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+              <Field label={`Amount (${cur()})`}><input type="number" min="1000" step="1000" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
               <Field label="Term (months)"><input type="number" min="1" max="60" value={term} onChange={(e) => setTerm(e.target.value)} /></Field>
             </div>
-            {report.snap.score && <p><small>Suggested by the score: up to <b>₱{report.snap.score.recommendedLoan.toLocaleString('en-PH')}</b></small></p>}
+            {report.snap.score && <p><small>Suggested by the score: up to <b>{php(report.snap.score.recommendedLoan)}</b></small></p>}
             <button className="btn" onClick={attach}>Add to applications</button>
           </div>
         )}
