@@ -103,7 +103,7 @@ public/icons/            app icons (SVG + PNG, maskable)
 ## Brand
 
 The app is called **Centimo** (*céntimo*: a cent, 1/100 of a peso or euro), tagline "Every centimo counts".
-Logo concepts are in `public/brand/centimo/` (each in gold, black and white, plus a 512px app-icon version) and on the board at `docs/brand/centimo-logos.png`.
+Logo concepts are in `public/brand/centimo/` (each in gold, black and white, plus a 512px app-icon version) and on the boards at `docs/brand/centimo-logos.png` (1–9) and `docs/brand/centimo-logos-2.png` (10–18).
 The app icon still uses the split-coin mark (concept 1) until a final logo is chosen.
 
 Three colours only: black `#0A0A0A`, gold `#D4AF37` and white `#FFFFFF`. All other tones are mixes of these.
