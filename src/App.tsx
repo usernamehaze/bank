@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import {
   Bell, BookOpen, Building2, FileCheck2, Share2, ChevronRight, CloudLightning, Download, FileBarChart, Globe, Home, Landmark, LayoutGrid, Moon, Package, Plane, Receipt,
-  RotateCcw, ShieldCheck, ShoppingCart, Sun, TrendingUp, Users, WifiOff, X, type LucideIcon,
-} from 'lucide-react';
+  RotateCcw, ShieldCheck, ShoppingCart, Sun, TrendingUp, Users, WifiOff, X, type LucideIcon, ShieldAlert, AlertTriangle, Info } from 'lucide-react';
 import { useStore } from './lib/store';
 import { timeAgo } from './lib/format';
 import { useInstall, useOnline, useTheme } from './lib/device';
@@ -239,7 +238,7 @@ export default function App() {
       <div className="toasts" aria-live="assertive">
         {toasts.map((t) => (
           <div key={t.id} className={`toast toast-${t.severity}`} role="alert">
-            <div className="toast-icon">{t.severity === 'critical' ? '🚨' : t.severity === 'warning' ? '⚠️' : 'ℹ️'}</div>
+            <div className="toast-icon">{t.severity === 'critical' ? <ShieldAlert size={22} /> : t.severity === 'warning' ? <AlertTriangle size={22} /> : <Info size={22} />}</div>
             <div>
               <b>{t.title}</b>
               <p>{t.detail}</p>

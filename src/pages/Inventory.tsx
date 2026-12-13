@@ -119,7 +119,7 @@ export default function Inventory() {
           <button className="btn ghost" onClick={exportCSV}>Export</button>
         </div>
       }>
-        {rows.length === 0 ? <Empty>{filter === 'low' ? 'Nothing is low. 🎉' : 'No products yet.'}</Empty> : (
+        {rows.length === 0 ? <Empty>{filter === 'low' ? 'Nothing is low.' : 'No products yet.'}</Empty> : (
           <div className="table-wrap">
             <table>
               <thead><tr><th>Product</th><th className="num">Cost</th><th className="num">Price</th><th className="num">Margin</th><th className="num">Stock</th><th>Lasts</th><th /></tr></thead>

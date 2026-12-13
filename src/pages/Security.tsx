@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Bell, MessageSquareWarning, Link2, Send, KeyRound, ClipboardList, Flag, CheckCircle2, Smartphone, Bot, LockOpen, Plane, LogOut, Lock } from 'lucide-react';
 import { useStore, type NewAlert } from '../lib/store';
 import { analyzeMessage, type MessageResult } from '../lib/scamDetector';
 import { checkUrl, type UrlResult } from '../lib/urlChecker';
@@ -49,7 +50,7 @@ export default function Security() {
       <Card title="Protection status">
         <Gauge value={safety} min={0} max={100} label={safety >= 80 ? 'Protected' : safety >= 50 ? 'At risk' : 'Action needed'} color={safety >= 80 ? 'var(--good)' : safety >= 50 ? 'var(--warn)' : 'var(--bad)'} />
         <div className="row center wrap">
-          {notifPerm === 'granted' ? <Badge kind="good">Phone/desktop alerts on</Badge> : notifPerm !== 'unsupported' && <button className="btn ghost" onClick={enableNotifications}>🔔 Turn on device alerts</button>}
+          {notifPerm === 'granted' ? <Badge kind="good">Phone/desktop alerts on</Badge> : notifPerm !== 'unsupported' && <button className="btn ghost" onClick={enableNotifications}><Bell size={16} className="ico" aria-hidden /> Turn on device alerts</button>}
         </div>
       </Card>
       <div className="stats">
@@ -61,12 +62,12 @@ export default function Security() {
 
       <div className="tabs span-2" role="tablist">
         {([
-          ['message', '💬 Scam message scanner'],
-          ['link', '🔗 Link checker'],
-          ['transfer', '💸 Transfer guard'],
-          ['login', '🔐 Login & attack monitor'],
-          ['log', `📋 Alert log (${unread.length})`],
-        ] as [Tab, string][]).map(([id, label]) => (
+          ['message', <><MessageSquareWarning size={16} className="ico" aria-hidden /> Scam message scanner</>],
+          ['link', <><Link2 size={16} className="ico" aria-hidden /> Link checker</>],
+          ['transfer', <><Send size={16} className="ico" aria-hidden /> Transfer guard</>],
+          ['login', <><KeyRound size={16} className="ico" aria-hidden /> Login &amp; attack monitor</>],
+          ['log', <><ClipboardList size={16} className="ico" aria-hidden /> Alert log ({unread.length})</>],
+        ] as [Tab, ReactNode][]).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
         ))}
       </div>
@@ -165,7 +166,7 @@ function MessageScanner({ notify }: { notify: Notify }) {
             {res.findings.length > 0 && (
               <>
                 <h4>Red flags found</h4>
-                <ul className="flags">{res.findings.map((f) => <li key={f.label}>🚩 {f.label} <small>+{f.points}</small></li>)}</ul>
+                <ul className="flags">{res.findings.map((f) => <li key={f.label}><Flag size={14} className="ico" aria-hidden /> {f.label} <small>+{f.points}</small></li>)}</ul>
               </>
             )}
             {res.links.length > 0 && (
@@ -210,7 +211,7 @@ function LinkChecker({ notify }: { notify: Notify }) {
         {!res ? <Empty>Paste a link to check for look-alike bank sites, hidden destinations and other phishing tricks.</Empty> : (
           <RiskPanel score={res.score} level={res.level} title={res.official ? 'Official website' : res.level === 'safe' ? 'No red flags' : res.level === 'dangerous' ? 'Do not open this link' : 'Be careful'}>
             <p><b>Domain:</b> <code>{res.host || '—'}</code></p>
-            <ul className="flags">{res.findings.map((f) => <li key={f.label}>{f.points > 0 ? '🚩' : '✅'} {f.label}{f.points > 0 && <small> +{f.points}</small>}</li>)}</ul>
+            <ul className="flags">{res.findings.map((f) => <li key={f.label}>{f.points > 0 ? <Flag size={14} className="ico" aria-hidden /> : <CheckCircle2 size={14} className="ico" aria-hidden />} {f.label}{f.points > 0 && <small> +{f.points}</small>}</li>)}</ul>
           </RiskPanel>
         )}
       </Card>
@@ -342,25 +343,25 @@ function LoginMonitor() {
         <p className="muted">See how Puhunan detects account takeover attempts in real time.</p>
         <div className="sim-grid">
           <button className="sim" onClick={() => simulate([{ success: true, device: state.knownDevices[0] ?? 'Android – Samsung A15', location: CITIES.iloilo }])}>
-            <b>✅ Normal login</b><small>Your phone, Iloilo City</small>
+            <b><CheckCircle2 size={16} className="ico" aria-hidden /> Normal login</b><small>Your phone, Iloilo City</small>
           </button>
           <button className="sim" onClick={() => simulate([{ success: true, device: 'iPhone 13 (unknown)', location: CITIES.bacolod }])}>
-            <b>📱 New device</b><small>Unrecognized phone in Bacolod</small>
+            <b><Smartphone size={16} className="ico" aria-hidden /> New device</b><small>Unrecognized phone in Bacolod</small>
           </button>
           <button className="sim" onClick={() => simulate(Array.from({ length: 6 }, () => ({ success: false, device: 'Linux – Python script', location: CITIES.abroad })), 8)}>
-            <b>🤖 Brute-force attack</b><small>Bot guessing passwords from abroad</small>
+            <b><Bot size={16} className="ico" aria-hidden /> Brute-force attack</b><small>Bot guessing passwords from abroad</small>
           </button>
           <button className="sim" onClick={() => simulate([...Array.from({ length: 3 }, () => ({ success: false, device: 'Windows PC – Chrome', location: CITIES.manila })), { success: true, device: 'Windows PC – Chrome', location: CITIES.manila }], 30)}>
-            <b>🔓 Password guessed</b><small>3 fails then success, Manila</small>
+            <b><LockOpen size={16} className="ico" aria-hidden /> Password guessed</b><small>3 fails then success, Manila</small>
           </button>
           <button className="sim" onClick={() => simulate([{ success: true, device: state.knownDevices[0] ?? 'Android – Samsung A15', location: CITIES.iloilo }, { success: true, device: 'Windows PC – Edge', location: CITIES.abroad }], 900)}>
-            <b>✈️ Impossible travel</b><small>Login from Nigeria minutes after Iloilo</small>
+            <b><Plane size={16} className="ico" aria-hidden /> Impossible travel</b><small>Login from Nigeria minutes after Iloilo</small>
           </button>
           <button className="sim danger" onClick={logoutOthers}>
-            <b>🚪 Log out other devices</b><small>Emergency response</small>
+            <b><LogOut size={16} className="ico" aria-hidden /> Log out other devices</b><small>Emergency response</small>
           </button>
         </div>
-        {lockedUntil && <p className="note bad">🔒 Account temporarily locked until {lockedUntil.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' })} after repeated failed logins.</p>}
+        {lockedUntil && <p className="note bad"><Lock size={15} className="ico" aria-hidden /> Account temporarily locked until {lockedUntil.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' })} after repeated failed logins.</p>}
       </Card>
 
       <Card title="Sign-in history">

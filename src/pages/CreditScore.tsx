@@ -9,7 +9,7 @@ import type { BusinessProfile } from '../lib/types';
 export default function CreditScore() {
   const { state, update } = useStore();
   const r = useMemo(() => scoreBusiness(state.profile, state.entries), [state.profile, state.entries]);
-  const color = r.score >= 670 ? 'var(--good)' : r.score >= 580 ? 'var(--warn)' : 'var(--bad)';
+  const color = 'var(--gold)';
   const setProfile = (patch: Partial<BusinessProfile>) => update((s) => ({ ...s, profile: { ...s.profile, ...patch } }));
   const weakest = [...r.factors].sort((a, b) => a.score * a.weight - b.score * b.weight).slice(0, 2);
 

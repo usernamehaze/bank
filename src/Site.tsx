@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowRight, BookOpen, Building2, FileCheck2, Check, FileBarChart, Receipt, ShoppingCart, Users, CloudLightning, Download, KeyRound, Landmark, Languages, Link2, Lock, Menu, MessageSquareWarning,
-  Moon, Plane, Send, ShieldCheck, Smartphone, Sun, TrendingUp, WifiOff, X,
-} from 'lucide-react';
+  Moon, Plane, Send, ShieldCheck, Smartphone, Sun, TrendingUp, WifiOff, X, Flag, CheckCircle2, Bell } from 'lucide-react';
 import { analyzeMessage } from './lib/scamDetector';
 import { useInstall, useTheme } from './lib/device';
 import { Badge, riskColor } from './components/ui';
@@ -138,8 +137,8 @@ export default function Site() {
                   </div>
                 </div>
                 <ul className="flags">
-                  {res.findings.slice(0, 4).map((f) => <li key={f.label}>🚩 {f.label}</li>)}
-                  {res.findings.length === 0 && <li>✅ No scam patterns found</li>}
+                  {res.findings.slice(0, 4).map((f) => <li key={f.label}><Flag size={14} className="ico" aria-hidden /> {f.label}</li>)}
+                  {res.findings.length === 0 && <li><CheckCircle2 size={14} className="ico" aria-hidden /> No scam patterns found</li>}
                 </ul>
                 <p className="demo-advice">{res.advice[0]}</p>
               </>
@@ -247,7 +246,7 @@ function PhoneMockup() {
     <div className="phone" aria-hidden>
       <div className="phone-notch" />
       <div className="phone-screen">
-        <div className="ph-top"><span>Good morning, Rosa</span><span className="ph-bell">🔔<i>1</i></span></div>
+        <div className="ph-top"><span>Good morning, Rosa</span><span className="ph-bell"><Bell size={14} /><i>1</i></span></div>
         <div className="ph-card ph-balance">
           <small>Net profit this month</small>
           <b>₱16,050</b>

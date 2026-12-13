@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { User, Landmark, AlertTriangle, CheckCircle2, CircleAlert, CalendarClock } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { amortization, monthlyPayment } from '../lib/finance';
 import { scoreBusiness } from '../lib/creditScore';
@@ -63,8 +64,8 @@ export default function Loans() {
   return (
     <div className="grid">
       <div className="seg span-2 wide">
-        <button className={view === 'apply' ? 'on' : ''} onClick={() => setView('apply')}>👤 Borrower: apply</button>
-        <button className={view === 'officer' ? 'on' : ''} onClick={() => setView('officer')}>🏦 Loan officer: review ({state.loans.filter((l) => l.status === 'submitted' || l.status === 'review').length})</button>
+        <button className={view === 'apply' ? 'on' : ''} onClick={() => setView('apply')}><User size={16} className="ico" aria-hidden /> Borrower: apply</button>
+        <button className={view === 'officer' ? 'on' : ''} onClick={() => setView('officer')}><Landmark size={16} className="ico" aria-hidden /> Loan officer: review ({state.loans.filter((l) => l.status === 'submitted' || l.status === 'review').length})</button>
       </div>
 
       {view === 'apply' && (
@@ -99,7 +100,7 @@ export default function Loans() {
               <Stat label="Total to repay" value={php(pay * term)} />
               <Stat label="Your score" value={credit.score} sub={credit.grade} />
             </div>
-            <p className="note">⚠️ Legit lenders never ask for an upfront “processing fee” before releasing your loan. Check that lenders are registered with the SEC or BSP.</p>
+            <p className="note"><AlertTriangle size={15} className="ico" aria-hidden /> Legit lenders never ask for an upfront “processing fee” before releasing your loan. Check that lenders are registered with the SEC or BSP.</p>
           </Card>
         </>
       )}
@@ -166,7 +167,7 @@ function LoanDetail({ loan, onChange }: { loan: LoanApp; onChange: (p: Partial<L
         </div>
         {loan.status === 'disbursed' && (
           <p className={`note ${overdue ? 'bad' : ''}`}>
-            {loan.paymentsMade >= loan.termMonths ? '✅ Fully paid' : `${overdue ? '🔴 Overdue' : '📅 Next payment'}: ${php2(pay)} due ${nextDue} · SMS reminder ${overdue ? 'sent' : 'scheduled 3 days before'}`}
+            {loan.paymentsMade >= loan.termMonths ? <><CheckCircle2 size={15} className="ico" aria-hidden /> Fully paid</> : <>{overdue ? <CircleAlert size={15} className="ico" aria-hidden /> : <CalendarClock size={15} className="ico" aria-hidden />} {`${overdue ? 'Overdue' : 'Next payment'}: ${php2(pay)} due ${nextDue} · SMS reminder ${overdue ? 'sent' : 'scheduled 3 days before'}`}</>}
           </p>
         )}
       </Card>

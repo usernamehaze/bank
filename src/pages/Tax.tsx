@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { CalendarClock, FileText, Info } from 'lucide-react';
+import { CalendarClock, FileText, Info, Lightbulb } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { compareOptions, computeQuarter, quarterOf, upcomingDeadlines, VAT_THRESHOLD, type Quarter } from '../lib/tax';
 import { daysBetween } from '../lib/invoices';
@@ -142,7 +142,7 @@ export default function Tax() {
             {k === best && <Badge kind="good">Lowest</Badge>}
           </div>
         ))}
-        {best !== state.tax.incomeTaxOption && <p className="note">💡 Based on your records, <b>{OPTION_LABEL[best]}</b> could save about {php(options[state.tax.incomeTaxOption] - options[best])} a year. Ask your accountant before switching.</p>}
+        {best !== state.tax.incomeTaxOption && <p className="note"><Lightbulb size={15} className="ico" aria-hidden /> Based on your records, <b>{OPTION_LABEL[best]}</b> could save about {php(options[state.tax.incomeTaxOption] - options[best])} a year. Ask your accountant before switching.</p>}
       </Card>
 
       <Card title="Taxes withheld by your customers (BIR 2307)">

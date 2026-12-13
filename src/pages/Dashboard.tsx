@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { ShieldAlert, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { monthlySummaries } from '../lib/finance';
 import { scoreBusiness } from '../lib/creditScore';
@@ -42,7 +43,7 @@ export default function Dashboard() {
   return (
     <div className="grid">
       <div className={`banner ${criticals ? 'banner-bad' : unread.length ? 'banner-warn' : 'banner-good'}`}>
-        <span className="banner-icon">{criticals ? '🚨' : unread.length ? '⚠️' : '🛡️'}</span>
+        <span className="banner-icon">{criticals ? <ShieldAlert size={30} /> : unread.length ? <AlertTriangle size={30} /> : <ShieldCheck size={30} />}</span>
         <div>
           <b>{criticals ? `${criticals} critical security alert${criticals > 1 ? 's' : ''} need your attention` : unread.length ? `${unread.length} security alert${unread.length > 1 ? 's' : ''} to review` : 'Your account looks safe'}</b>
           <p>Banks and e-wallets will never ask for your OTP, PIN or password through text, call or chat.</p>
@@ -95,7 +96,7 @@ export default function Dashboard() {
           data={months.map((m) => ({
             label: monthLabel(m.month),
             values: [
-              { name: 'Sales', value: m.sales, color: 'var(--brand)' },
+              { name: 'Sales', value: m.sales, color: 'var(--gold)' },
               { name: 'Expenses', value: m.expenses, color: 'var(--accent)' },
             ],
           }))}

@@ -141,7 +141,7 @@ function ReturnDetail({ ret, rec, status, changed, onFiled, onPaid }: { ret: Sch
 
       {rec?.filedAt ? (
         <div className="proof">
-          <h4><CheckCircle2 size={16} style={{ verticalAlign: -3, color: 'var(--good)' }} /> Filed {fmtDate(rec.filedAt)}{rec.filingRef && <> · ref {rec.filingRef}</>}</h4>
+          <h4><CheckCircle2 size={16} style={{ verticalAlign: -3, color: 'var(--gold)' }} /> Filed {fmtDate(rec.filedAt)}{rec.filingRef && <> · ref {rec.filingRef}</>}</h4>
           {rec.paidAt ? <p>Paid {php2(rec.amountPaid ?? rec.payable)} on {fmtDate(rec.paidAt)} via {rec.paymentChannel}{rec.paymentRef && <> · ref {rec.paymentRef}</>}</p>
             : rec.payable > 0 ? <p className="bad-text">Not yet paid: {php2(rec.payable)}</p> : <p className="muted">No payment needed.</p>}
           {rec.proof && <img src={rec.proof} alt="Filing confirmation" className="proof-img" />}

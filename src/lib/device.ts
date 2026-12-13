@@ -10,7 +10,7 @@ const defaultTheme = (): Theme => 'dark';
 
 export function applyTheme(t: Theme) {
   document.documentElement.dataset.theme = t;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#070707' : '#0a0a0a');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0a0a0a' : '#0a0a0a');
 }
 
 export function useTheme(): [Theme, () => void] {

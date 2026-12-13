@@ -1,13 +1,14 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { mean } from '../lib/finance';
 import { monthKey, monthLabel, php, today, uid } from '../lib/format';
 import { BarChart, Card, Empty, Field, Progress, Stat } from '../components/ui';
 
 const SPLIT_KEYS = [
-  { key: 'needs', label: 'Household needs', color: 'var(--brand)' },
-  { key: 'savings', label: 'Savings goals', color: 'var(--good)' },
-  { key: 'emergency', label: 'Emergency fund', color: 'var(--warn)' },
+  { key: 'needs', label: 'Household needs', color: 'var(--gold)' },
+  { key: 'savings', label: 'Savings goals', color: 'var(--ink)' },
+  { key: 'emergency', label: 'Emergency fund', color: 'color-mix(in srgb, var(--gold) 45%, var(--card))' },
   { key: 'business', label: 'Business / puhunan', color: 'var(--accent)' },
 ] as const;
 type SplitKey = (typeof SPLIT_KEYS)[number]['key'];
@@ -62,7 +63,7 @@ export default function Remittance() {
 
       <Card title="Remittances received" className="span-2">
         {byMonth.length ? (
-          <BarChart format={php} data={byMonth.map(([m, v]) => ({ label: monthLabel(m), values: [{ name: 'Received', value: v, color: 'var(--brand)' }] }))} />
+          <BarChart format={php} data={byMonth.map(([m, v]) => ({ label: monthLabel(m), values: [{ name: 'Received', value: v, color: 'var(--gold)' }] }))} />
         ) : <Empty>No remittances yet.</Empty>}
       </Card>
 
@@ -80,7 +81,7 @@ export default function Remittance() {
           </Field>
           <button className="btn">Add</button>
         </form>
-        <p className="note">⚠️ Never share your remittance pick-up / reference code with anyone who calls or texts you — scammers use it to claim your money first.</p>
+        <p className="note"><AlertTriangle size={15} className="ico" aria-hidden /> Never share your remittance pick-up / reference code with anyone who calls or texts you — scammers use it to claim your money first.</p>
       </Card>
 
       <Card title="Budget plan for each padala">
@@ -107,7 +108,7 @@ export default function Remittance() {
               <div key={g.id} className="goal">
                 <div className="row-between"><b>{g.name}</b><button className="link danger" onClick={() => update((s) => ({ ...s, goals: s.goals.filter((x) => x.id !== g.id) }))} aria-label="Delete goal">✕</button></div>
                 <Progress value={g.saved / g.target} tone={g.saved >= g.target ? 'good' : undefined} />
-                <small className="muted">{php(g.saved)} of {php(g.target)} · {left === 0 ? '🎉 Reached!' : monthly > 0 ? `~${Math.ceil(left / monthly)} months to go` : ''}</small>
+                <small className="muted">{php(g.saved)} of {php(g.target)} · {left === 0 ? 'Reached!' : monthly > 0 ? `~${Math.ceil(left / monthly)} months to go` : ''}</small>
                 <div className="row">
                   <input type="number" placeholder="₱ amount" value={contrib[g.id] ?? ''} onChange={(e) => setContrib({ ...contrib, [g.id]: e.target.value })} />
                   <button className="btn ghost" onClick={() => contribute(g.id)}>Add</button>

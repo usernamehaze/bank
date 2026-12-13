@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Camera, FileText, Loader2, ScanLine } from 'lucide-react';
+import { Camera, FileText, Loader2, ScanLine, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { parseReceipt, type ParsedReceipt } from '../lib/receiptParser';
 import { recognizeReceipt, thumbnail } from '../lib/ocr';
@@ -97,7 +97,7 @@ export function ReceiptScanner({ categories }: { categories: string[] }) {
           {!busy && !form && <p className="muted">Snap a photo of any receipt or bill. Puhunan reads the store, date, total and VAT, then saves it as an expense.</p>}
           {form && (
             <form className="form" onSubmit={save}>
-              <p className={`note ${confidence < 1 ? 'warn' : ''}`}>{confidence === 1 ? '✅ Read everything — please double-check.' : '⚠️ Some details were unclear. Please check and fill in.'}</p>
+              <p className={`note ${confidence < 1 ? 'warn' : ''}`}>{confidence === 1 ? <><CheckCircle2 size={15} className="ico" aria-hidden /> Read everything — please double-check.</> : <><AlertTriangle size={15} className="ico" aria-hidden /> Some details were unclear. Please check and fill in.</>}</p>
               <Field label="Store / supplier"><input value={form.merchant} onChange={(e) => setForm({ ...form, merchant: e.target.value })} /></Field>
               <div className="row">
                 <Field label="Total (₱)"><input required type="number" min="0" step="0.01" inputMode="decimal" value={form.total} onChange={(e) => setForm({ ...form, total: e.target.value })} /></Field>

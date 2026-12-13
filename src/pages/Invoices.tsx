@@ -54,12 +54,12 @@ export default function Invoices() {
       {ag.total > 0 && (
         <Card title="Who owes how long (aging)" className="span-2">
           <div className="aging-bar">
-            {([['Not yet due', ag.current, 'var(--brand)'], ['1–30 days late', ag.d1_30, 'var(--warn)'], ['31–60 days', ag.d31_60, '#ea580c'], ['60+ days', ag.d60plus, 'var(--bad)']] as const).map(([label, v, color]) =>
+            {([['Not yet due', ag.current, 'var(--accent)'], ['1–30 days late', ag.d1_30, 'color-mix(in srgb, var(--gold) 40%, var(--card))'], ['31–60 days', ag.d31_60, 'color-mix(in srgb, var(--gold) 70%, var(--card))'], ['60+ days', ag.d60plus, 'var(--gold)']] as const).map(([label, v, color]) =>
               v > 0 ? <i key={label} style={{ width: `${(v / ag.total) * 100}%`, background: color }} title={`${label}: ${php(v)}`} /> : null,
             )}
           </div>
           <div className="aging-legend">
-            {([['Not yet due', ag.current, 'var(--brand)'], ['1–30 days late', ag.d1_30, 'var(--warn)'], ['31–60 days', ag.d31_60, '#ea580c'], ['60+ days', ag.d60plus, 'var(--bad)']] as const).map(([label, v, color]) => (
+            {([['Not yet due', ag.current, 'var(--accent)'], ['1–30 days late', ag.d1_30, 'color-mix(in srgb, var(--gold) 40%, var(--card))'], ['31–60 days', ag.d31_60, 'color-mix(in srgb, var(--gold) 70%, var(--card))'], ['60+ days', ag.d60plus, 'var(--gold)']] as const).map(([label, v, color]) => (
               <span key={label}><i style={{ background: color }} />{label} <b>{php(v)}</b></span>
             ))}
           </div>
@@ -74,7 +74,7 @@ export default function Invoices() {
 
       {tab === 'utang' && (
         <Card title="Customers who owe you" className="span-2">
-          {balances.length === 0 ? <Empty>Walang utang! Nobody owes you money right now. 🎉</Empty> : (
+          {balances.length === 0 ? <Empty>Walang utang! Nobody owes you money right now.</Empty> : (
             <ul className="utang-list">
               {balances.map((b) => {
                 const open = state.invoices.filter((i) => i.customerId === b.customer.id && invoiceBalance(i) > 0).sort((x, y) => x.dueDate.localeCompare(y.dueDate));

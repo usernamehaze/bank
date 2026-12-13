@@ -49,7 +49,7 @@ export function LenderReport({ snap, fingerprint }: { snap: Snapshot; fingerprin
           <section className="lr-section">
             <h3>Puhunan credit score</h3>
             <div className="lr-score">
-              <Gauge value={snap.score.score} min={300} max={850} label={snap.score.grade} color={snap.score.score >= 670 ? 'var(--good)' : snap.score.score >= 580 ? 'var(--warn)' : 'var(--bad)'} />
+              <Gauge value={snap.score.score} min={300} max={850} label={snap.score.grade} color="var(--gold)" />
               <div>
                 <b>{snap.score.grade}</b>
                 <p className="muted"><small>{snap.score.monthsOfRecords} months of records · avg sales {php(snap.score.avgMonthlySales)}/mo · avg net {php(snap.score.avgMonthlyNet)}/mo</small></p>
@@ -93,7 +93,7 @@ export function LenderReport({ snap, fingerprint }: { snap: Snapshot; fingerprin
             <BarChart
               format={php}
               data={snap.sales.map((m) => ({ label: monthLabel(m.month), values: [
-                { name: 'Sales', value: m.sales, color: 'var(--brand)' },
+                { name: 'Sales', value: m.sales, color: 'var(--gold)' },
                 { name: 'Expenses', value: m.expenses, color: 'var(--accent)' },
               ] }))}
             />
