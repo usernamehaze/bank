@@ -5,6 +5,11 @@ import { scoreBusiness } from '../lib/creditScore';
 import { monthLabel, php, timeAgo } from '../lib/format';
 import { go } from '../lib/nav';
 import { Badge, BarChart, Card, Empty, Progress, Stat } from '../components/ui';
+import { aging, customerBalances } from '../lib/invoices';
+import { lowStock } from '../lib/inventory';
+import { upcomingDeadlines } from '../lib/tax';
+import { daysBetween } from '../lib/invoices';
+import { today } from '../lib/format';
 
 export default function Dashboard() {
   const { state } = useStore();
@@ -25,6 +30,10 @@ export default function Dashboard() {
   const avgExpenses = months.length ? months.reduce((a, m) => a + m.expenses, 0) / months.length : 0;
   const fundTarget = avgExpenses * state.fund.monthsTarget;
   const activeLoans = state.loans.filter((l) => l.status === 'disbursed');
+  const ar = aging(state.invoices, today());
+  const overdueOwers = customerBalances(state.customers, state.invoices, today()).filter((c) => c.daysLate > 0).length;
+  const low = lowStock(state.products);
+  const nextDeadline = upcomingDeadlines(today(), state.tax, 1)[0];
 
   return (
     <div className="grid">
@@ -42,6 +51,29 @@ export default function Dashboard() {
         <Stat label="Expenses this month" value={php(cur?.expenses ?? 0)} />
         <Stat label="Net profit this month" value={php(cur?.net ?? 0)} tone={(cur?.net ?? 0) >= 0 ? 'good' : 'bad'} />
         <Stat label="Credit score" value={credit.score} sub={credit.grade} tone={credit.score >= 670 ? 'good' : credit.score >= 580 ? 'warn' : 'bad'} />
+      </div>
+
+      <div className="quick-cards span-2">
+        <button className="quick" onClick={() => go('invoices')}>
+          <small>Utang to collect</small>
+          <b>{php(ar.total)}</b>
+          <span className={overdueOwers ? 'neg' : 'muted'}>{overdueOwers ? `${overdueOwers} customer(s) overdue` : 'Nothing overdue'}</span>
+        </button>
+        <button className="quick" onClick={() => go('inventory')}>
+          <small>Low stock</small>
+          <b>{low.length} item(s)</b>
+          <span className={low.length ? 'neg' : 'muted'}>{low.length ? low.slice(0, 2).map((p) => p.name).join(', ') : 'All stocked'}</span>
+        </button>
+        <button className="quick" onClick={() => go('tax')}>
+          <small>Next BIR deadline</small>
+          <b>{nextDeadline ? nextDeadline.form : '—'}</b>
+          <span className="muted">{nextDeadline ? `${nextDeadline.date} · in ${daysBetween(today(), nextDeadline.date)} days` : ''}</span>
+        </button>
+        <button className="quick accent" onClick={() => go('pos')}>
+          <small>Ready to sell?</small>
+          <b>Open Sell</b>
+          <span>Tap items, take payment</span>
+        </button>
       </div>
 
       <Card title="Sales vs expenses" className="span-2" action={<button className="link" onClick={() => go('books')}>Open books →</button>}>

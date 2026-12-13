@@ -70,7 +70,7 @@ export default function CreditScore() {
         </div>
       </Card>
 
-      <div className="print-only span-2">
+      <div className="print-only print-target span-2">
         <h2>Lender Report — {state.profile.businessName}</h2>
         <p>Owner: {state.profile.owner} · {state.profile.location} · Generated {today()}</p>
         <p>Score: <b>{r.score}</b> ({r.grade}) · Suggested loan: {php(r.recommendedLoan)} · Comfortable payment {php(r.affordableMonthlyPayment)}/mo</p>

@@ -12,7 +12,7 @@ describe('loan math', () => {
 });
 
 describe('scoreBusiness', () => {
-  const profile: BusinessProfile = { businessName: 'X', owner: 'Y', businessType: 'Sari-sari', location: 'Iloilo', monthsOperating: 30, existingMonthlyDebt: 0, billsOnTimeRate: 0.95 };
+  const profile: BusinessProfile = { businessName: 'X', owner: 'Y', businessType: 'Sari-sari', location: 'Iloilo', monthsOperating: 30, existingMonthlyDebt: 0, billsOnTimeRate: 0.95, equipmentValue: 0, cashOnHand: 0 };
   const make = (salesPerMonth: number[], margin: number, digital = 0.5): Entry[] =>
     salesPerMonth.flatMap((s, i) => {
       const d = `2026-${String(i + 1).padStart(2, '0')}-10`;

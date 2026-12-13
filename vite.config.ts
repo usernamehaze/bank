@@ -30,7 +30,12 @@ export default defineConfig({
           { name: 'Add a sale or expense', short_name: 'Add entry', url: './#/books', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: ['ocr/**'],
+        // The OCR engine (~7 MB) is downloaded on first scan, then cached for offline use.
+        runtimeCaching: [{ urlPattern: /\/ocr\//, handler: 'CacheFirst', options: { cacheName: 'ocr-assets', expiration: { maxEntries: 10 } } }],
+      },
     }),
   ],
   base: './',

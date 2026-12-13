@@ -8,7 +8,12 @@ const KEY = 'puhunan.state.v1';
 function load(): AppState {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as AppState;
+    if (raw) {
+      // Fill in anything added in newer versions (e.g. invoices, products) with demo defaults.
+      const saved = JSON.parse(raw) as Partial<AppState>;
+      const seed = seedState();
+      return { ...seed, ...saved, profile: { ...seed.profile, ...saved.profile } } as AppState;
+    }
   } catch {
     /* corrupted storage → fall back to demo data */
   }
@@ -34,6 +39,8 @@ interface Store {
   notify: (source: AlertSource, alerts: NewAlert[]) => void;
   toasts: Toast[];
   dismissToast: (id: string) => void;
+  /** Show a short pop-up without adding it to the security alert log. */
+  flash: (title: string, detail?: string, severity?: Severity) => void;
   reset: () => void;
 }
 
@@ -72,9 +79,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [dismissToast],
   );
 
+  const flash = useCallback(
+    (title: string, detail = '', severity: Severity = 'info') => {
+      const id = uid();
+      setToasts((t) => [{ id, severity, title, detail }, ...t].slice(0, 4));
+      timers.current.push(window.setTimeout(() => dismissToast(id), 4000));
+    },
+    [dismissToast],
+  );
+
   const reset = useCallback(() => setState(seedState()), []);
 
-  return <Ctx.Provider value={{ state, update, notify, toasts, dismissToast, reset }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ state, update, notify, toasts, dismissToast, flash, reset }}>{children}</Ctx.Provider>;
 }
 
 export function useStore() {

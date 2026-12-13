@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  ArrowRight, BookOpen, Check, CloudLightning, Download, KeyRound, Landmark, Languages, Link2, Lock, Menu, MessageSquareWarning,
+  ArrowRight, BookOpen, Check, FileBarChart, Receipt, ShoppingCart, Users, CloudLightning, Download, KeyRound, Landmark, Languages, Link2, Lock, Menu, MessageSquareWarning,
   Moon, Plane, Send, ShieldCheck, Smartphone, Sun, TrendingUp, WifiOff, X,
 } from 'lucide-react';
 import { analyzeMessage } from './lib/scamDetector';
@@ -9,7 +9,11 @@ import { Badge, riskColor } from './components/ui';
 import { InstallHelp } from './components/InstallHelp';
 
 const FEATURES = [
-  { icon: BookOpen, title: 'Bookkeeping in seconds', text: 'Type “gastos 800 transport” or “sale 1500 gcash”. Monthly totals, expense breakdown and CSV export, done for you.' },
+  { icon: ShoppingCart, title: 'Sell & track stock', text: 'A tap-to-sell point of sale with cash, e-wallet and utang. Stock updates itself and warns you when items are “ubos na”.' },
+  { icon: Users, title: 'Invoices & utang list', text: 'Know who owes you and how late. Send polite reminders in Hiligaynon, Tagalog or English, plus a pay link with your GCash details.' },
+  { icon: BookOpen, title: 'Bookkeeping + receipt scanning', text: 'Snap a receipt and it reads the store, total and VAT for you. Or type “gastos 800 transport”.' },
+  { icon: Receipt, title: 'BIR tax helper', text: 'Quarterly estimates for 1701Q, 2551Q and 2550Q, the 8% vs graduated comparison, 2307 credits and deadline reminders.' },
+  { icon: FileBarChart, title: 'Bank-ready financial statements', text: 'Profit & loss, balance sheet and cash flow, printable as PDF for your loan application.' },
   { icon: TrendingUp, title: 'Credit score without a credit history', text: 'A 300–850 score built from your own sales, digital payments and bills — with every point explained.' },
   { icon: Landmark, title: 'Loans, start to finish', text: 'Apply from your phone. Lenders review, approve and track repayments in one dashboard.' },
   { icon: Plane, title: 'OFW remittance planner', text: 'Split every padala into needs, savings, emergency and puhunan. Track goals like tuition and roof repairs.' },
@@ -93,7 +97,7 @@ export default function Site() {
         <div className="section-head">
           <span className="eyebrow">Everything in one app</span>
           <h2>From sari-sari store to loan approval</h2>
-          <p>Six tools that work together, so your daily records become your path to capital.</p>
+          <p>Everything a small Filipino business needs, working together, so your daily records become your path to capital.</p>
         </div>
         <div className="feature-grid">
           {FEATURES.map(({ icon: Icon, title, text }) => (

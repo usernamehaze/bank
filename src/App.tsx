@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import {
-  Bell, BookOpen, ChevronRight, CloudLightning, Download, Globe, Home, Landmark, LayoutGrid, Moon, Plane, RotateCcw, ShieldCheck,
-  Sun, TrendingUp, WifiOff, X, type LucideIcon,
+  Bell, BookOpen, ChevronRight, CloudLightning, Download, FileBarChart, Globe, Home, Landmark, LayoutGrid, Moon, Package, Plane, Receipt,
+  RotateCcw, ShieldCheck, ShoppingCart, Sun, TrendingUp, Users, WifiOff, X, type LucideIcon,
 } from 'lucide-react';
 import { useStore } from './lib/store';
 import { timeAgo } from './lib/format';
@@ -15,6 +15,11 @@ import Loans from './pages/Loans';
 import Remittance from './pages/Remittance';
 import DisasterFund from './pages/DisasterFund';
 import Security from './pages/Security';
+import Pos from './pages/Pos';
+import Inventory from './pages/Inventory';
+import Invoices from './pages/Invoices';
+import Tax from './pages/Tax';
+import Reports from './pages/Reports';
 import { go, type RouteId } from './lib/nav';
 
 interface Route {
@@ -24,19 +29,27 @@ interface Route {
   icon: LucideIcon;
   Page: ComponentType;
   blurb: string;
+  group: 'Negosyo' | 'Finance' | 'Pamilya' | 'Bantay';
 }
 
 const ROUTES: Route[] = [
-  { id: 'dashboard', label: 'Dashboard', short: 'Home', icon: Home, Page: Dashboard, blurb: 'Your business at a glance' },
-  { id: 'books', label: 'Bookkeeping', short: 'Books', icon: BookOpen, Page: Bookkeeping, blurb: 'Sales, expenses & reports' },
-  { id: 'credit', label: 'Credit Score', short: 'Score', icon: TrendingUp, Page: CreditScore, blurb: 'Your score and how to raise it' },
-  { id: 'loans', label: 'Loans', short: 'Loans', icon: Landmark, Page: Loans, blurb: 'Apply, review & repay' },
-  { id: 'remit', label: 'OFW Remittance', short: 'Padala', icon: Plane, Page: Remittance, blurb: 'Budget and savings goals' },
-  { id: 'fund', label: 'Disaster Fund', short: 'Fund', icon: CloudLightning, Page: DisasterFund, blurb: 'Typhoon fund & claims' },
-  { id: 'security', label: 'Security Center', short: 'Bantay', icon: ShieldCheck, Page: Security, blurb: 'Scam & attack protection' },
+  { id: 'dashboard', label: 'Dashboard', short: 'Home', icon: Home, Page: Dashboard, blurb: 'Your business at a glance', group: 'Negosyo' },
+  { id: 'pos', label: 'Sell', short: 'Sell', icon: ShoppingCart, Page: Pos, blurb: 'Point of sale', group: 'Negosyo' },
+  { id: 'inventory', label: 'Inventory', short: 'Stock', icon: Package, Page: Inventory, blurb: 'Products & low-stock alerts', group: 'Negosyo' },
+  { id: 'invoices', label: 'Invoices & Utang', short: 'Utang', icon: Users, Page: Invoices, blurb: 'Who owes you, reminders', group: 'Negosyo' },
+  { id: 'books', label: 'Bookkeeping', short: 'Books', icon: BookOpen, Page: Bookkeeping, blurb: 'Sales, expenses, receipts', group: 'Negosyo' },
+  { id: 'reports', label: 'Financial Reports', short: 'Reports', icon: FileBarChart, Page: Reports, blurb: 'P&L, balance sheet, cash flow', group: 'Finance' },
+  { id: 'tax', label: 'BIR Tax Helper', short: 'Tax', icon: Receipt, Page: Tax, blurb: 'Quarterly estimates & deadlines', group: 'Finance' },
+  { id: 'credit', label: 'Credit Score', short: 'Score', icon: TrendingUp, Page: CreditScore, blurb: 'Your score and how to raise it', group: 'Finance' },
+  { id: 'loans', label: 'Loans', short: 'Loans', icon: Landmark, Page: Loans, blurb: 'Apply, review & repay', group: 'Finance' },
+  { id: 'remit', label: 'OFW Remittance', short: 'Padala', icon: Plane, Page: Remittance, blurb: 'Budget and savings goals', group: 'Pamilya' },
+  { id: 'fund', label: 'Disaster Fund', short: 'Fund', icon: CloudLightning, Page: DisasterFund, blurb: 'Typhoon fund & claims', group: 'Pamilya' },
+  { id: 'security', label: 'Security Center', short: 'Bantay', icon: ShieldCheck, Page: Security, blurb: 'Scam & attack protection', group: 'Bantay' },
 ];
 
-const TABS: RouteId[] = ['dashboard', 'books', 'security', 'loans'];
+const GROUPS = ['Negosyo', 'Finance', 'Pamilya', 'Bantay'] as const;
+
+const TABS: RouteId[] = ['dashboard', 'pos', 'books', 'security'];
 
 const routeFromHash = (): RouteId => {
   const h = window.location.hash.replace('#/', '') as RouteId;
@@ -105,11 +118,16 @@ export default function App() {
           </div>
         </a>
         <nav aria-label="Main">
-          {ROUTES.map((r) => (
-            <a key={r.id} href={`#/${r.id}`} className={r.id === route ? 'active' : ''} aria-current={r.id === route ? 'page' : undefined}>
-              <r.icon size={19} strokeWidth={2} /> {r.label}
-              {r.id === 'security' && unread.length > 0 && <em className={`nav-count ${critical ? 'crit' : ''}`}>{unread.length}</em>}
-            </a>
+          {GROUPS.map((g) => (
+            <div key={g} className="nav-group">
+              <span className="nav-heading">{g}</span>
+              {ROUTES.filter((r) => r.group === g).map((r) => (
+                <a key={r.id} href={`#/${r.id}`} className={r.id === route ? 'active' : ''} aria-current={r.id === route ? 'page' : undefined}>
+                  <r.icon size={18} strokeWidth={2} /> {r.label}
+                  {r.id === 'security' && unread.length > 0 && <em className={`nav-count ${critical ? 'crit' : ''}`}>{unread.length}</em>}
+                </a>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="sidebar-foot">

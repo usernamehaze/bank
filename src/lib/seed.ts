@@ -1,4 +1,4 @@
-import type { AppState, Entry } from './types';
+import type { AppState, Entry, Invoice, PosSale, Product } from './types';
 
 /** Small deterministic PRNG so demo data looks the same every reset. */
 function rng(seed: number) {
@@ -38,7 +38,56 @@ export function seedState(now = new Date()): AppState {
   };
   const day = (daysAgo: number) => iso(daysAgo).slice(0, 10);
 
+  const products: Product[] = [
+    { id: 'p1', name: 'Pancit canton (instant)', category: 'Noodles', unit: 'pack', cost: 14, price: 18, stock: 64, reorderLevel: 24 },
+    { id: 'p2', name: 'Coffee 3-in-1 sachet', category: 'Drinks', unit: 'sachet', cost: 8, price: 11, stock: 120, reorderLevel: 40 },
+    { id: 'p3', name: 'Canned sardines', category: 'Canned goods', unit: 'can', cost: 21, price: 27, stock: 9, reorderLevel: 18 },
+    { id: 'p4', name: 'Rice (per kilo)', category: 'Rice', unit: 'kg', cost: 46, price: 54, stock: 38, reorderLevel: 25 },
+    { id: 'p5', name: 'Cooking oil 1L', category: 'Cooking', unit: 'bottle', cost: 88, price: 105, stock: 7, reorderLevel: 6 },
+    { id: 'p6', name: 'Soft drink 1.5L', category: 'Drinks', unit: 'bottle', cost: 62, price: 75, stock: 18, reorderLevel: 12 },
+    { id: 'p7', name: 'Pandesal (pack of 10)', category: 'Bread', unit: 'pack', cost: 30, price: 40, stock: 12, reorderLevel: 10 },
+    { id: 'p8', name: 'Eggs', category: 'Fresh', unit: 'pc', cost: 7.5, price: 9, stock: 4, reorderLevel: 30 },
+    { id: 'p9', name: 'Shampoo sachet', category: 'Toiletries', unit: 'sachet', cost: 6, price: 8, stock: 85, reorderLevel: 30 },
+    { id: 'p10', name: 'Laundry soap bar', category: 'Toiletries', unit: 'bar', cost: 22, price: 28, stock: 26, reorderLevel: 12 },
+    { id: 'p11', name: 'Puto (kakanin)', category: 'Kakanin', unit: 'pc', cost: 4, price: 8, stock: 60, reorderLevel: 20 },
+    { id: 'p12', name: 'Biko slice (kakanin)', category: 'Kakanin', unit: 'slice', cost: 9, price: 20, stock: 24, reorderLevel: 10 },
+  ];
+
+  // Recent POS history (last 14 days) for "best sellers" and days-of-stock estimates.
+  const posSales: PosSale[] = [];
+  for (let dAgo = 14; dAgo >= 1; dAgo--) {
+    for (let k = 0; k < 6; k++) {
+      const items = products
+        .filter(() => rand() < 0.35)
+        .slice(0, 3)
+        .map((p) => ({ productId: p.id, name: p.name, qty: 1 + Math.floor(rand() * 3), price: p.price, cost: p.cost }));
+      if (items.length) posSales.push({ id: `s${dAgo}-${k}`, time: iso(dAgo, 7 + k * 2, Math.floor(rand() * 59)), items, method: rand() < 0.45 ? 'ewallet' : 'cash' });
+    }
+  }
+
+  const invoices: Invoice[] = [
+    { id: 'i1', number: 'INV-0001', kind: 'invoice', customerId: 'c3', date: day(40), dueDate: day(10), items: [{ description: 'Pancit bilao (large)', qty: 3, price: 650 }, { description: 'Puto (100 pcs)', qty: 2, price: 650 }], payments: [{ id: 'pp1', date: day(20), amount: 1500, method: 'ewallet' }], notes: 'Barangay assembly catering' },
+    { id: 'i2', number: 'INV-0002', kind: 'invoice', customerId: 'c4', date: day(12), dueDate: day(-18), items: [{ description: 'Biko trays for school event', qty: 4, price: 480 }], payments: [] },
+    { id: 'i3', number: 'INV-0003', kind: 'invoice', customerId: 'c3', date: day(70), dueDate: day(55), items: [{ description: 'Kakanin assortment', qty: 1, price: 2200 }], payments: [{ id: 'pp2', date: day(52), amount: 2200, method: 'bank' }] },
+    { id: 'i4', number: 'UT-0001', kind: 'utang', customerId: 'c1', date: day(19), dueDate: day(4), items: [{ description: 'Rice (per kilo)', qty: 5, price: 54, productId: 'p4' }, { description: 'Canned sardines', qty: 4, price: 27, productId: 'p3' }], payments: [{ id: 'pp3', date: day(9), amount: 150, method: 'cash' }] },
+    { id: 'i5', number: 'UT-0002', kind: 'utang', customerId: 'c2', date: day(6), dueDate: day(-9), items: [{ description: 'Cooking oil 1L', qty: 1, price: 105, productId: 'p5' }, { description: 'Pancit canton (instant)', qty: 10, price: 18, productId: 'p1' }], payments: [] },
+    { id: 'i6', number: 'UT-0003', kind: 'utang', customerId: 'c5', date: day(48), dueDate: day(33), items: [{ description: 'Groceries (assorted)', qty: 1, price: 860 }], payments: [] },
+  ];
+
   return {
+    customers: [
+      { id: 'c1', name: 'Manang Nena', phone: '0917 555 0101', address: 'Purok 2, Jaro' },
+      { id: 'c2', name: 'Dodong Ramos', phone: '0918 555 0102', address: 'Purok 3, Jaro' },
+      { id: 'c3', name: 'Brgy. Tabuc Suba Council', phone: '033 555 0103', address: 'Barangay Hall, Jaro' },
+      { id: 'c4', name: 'Jaro Elementary PTA', phone: '0919 555 0104' },
+      { id: 'c5', name: 'Tiyo Berto', phone: '0920 555 0105', address: 'Purok 1, Jaro' },
+    ],
+    invoices,
+    products,
+    posSales,
+    payment: { gcash: '0917 555 0199 (R. Dela Cruz)', bank: '' },
+    tax: { vatRegistered: false, incomeTaxOption: 'eight', tin: '' },
+    certificates: [{ id: 'w1', date: day(25), payor: 'Brgy. Tabuc Suba Council', income: 1500, taxWithheld: 15 }],
     profile: {
       businessName: "Inday Rosa's Sari-Sari & Kakanin",
       owner: 'Rosa Dela Cruz',
@@ -47,6 +96,8 @@ export function seedState(now = new Date()): AppState {
       monthsOperating: 28,
       existingMonthlyDebt: 1500,
       billsOnTimeRate: 0.92,
+      equipmentValue: 38000,
+      cashOnHand: 6500,
     },
     entries,
     loans: [

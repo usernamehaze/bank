@@ -17,8 +17,13 @@ Many sari-sari stores, carinderias and small shops can't get a bank loan because
 
 | Module | What it does |
 |---|---|
-| 🏠 **Dashboard** | Sales, expenses, profit, credit score, loans, savings and security status at a glance |
-| 📒 **Bookkeeping** | Log sales and expenses in seconds, including a quick-add that understands *"gastos 800 transport"* or *"sale 1500 gcash"*. Monthly summary, expense breakdown, estimated percentage tax, CSV export |
+| 🏠 **Dashboard** | Sales, expenses, profit, utang to collect, low stock, next BIR deadline, credit score and security status at a glance |
+| 🛒 **Sell (POS)** | Tap-to-sell product grid, cart, cash and change, e-wallet, bank or **utang** (store credit). Every sale updates stock and the books automatically |
+| 📦 **Inventory** | Products with cost, price, margin and stock. "Ubos na" low-stock alerts, days-of-stock estimate, best sellers, restocking (recorded as an expense), CSV export |
+| 👥 **Invoices & Utang** | Invoices and utang with an aging report (how late each balance is) and a per-customer utang list. Payment recording, link-free reminders in Hiligaynon/Tagalog/English (SMS, copy, share), a shareable pay link with a QR code, your own QR Ph image on invoices, print/PDF |
+| 📄 **Financial Reports** | Profit & loss, balance sheet and cash flow statement for any period. Printable / save as PDF with a signature line, for loan applications |
+| 🧾 **BIR Tax Helper** | Quarterly estimates for 1701Q (8%, graduated + OSD, or itemized), 2551Q percentage tax and 2550Q VAT, 2307 credits, an 8%-vs-graduated comparison, ₱3M VAT threshold tracker, and a filing deadline calendar |
+| 📒 **Bookkeeping** | **Receipt scanning**: photograph a receipt and it reads the store, date, total, VAT and receipt number on the device (self-hosted OCR, works offline after the first scan). Also quick-add (*"gastos 800 transport"*), monthly summary and CSV export |
 | 📈 **Credit Score** | Alternative-data credit score (300–850) built from bookkeeping, digital payments, bills and debt. Every point is explained, with tips to improve it, a suggested loan amount and a printable lender report |
 | 🏦 **Loans** | Borrower side: application, document checklist, payment preview with an affordability check. Loan officer side: review pipeline (submitted → review → approved → disbursed), risk badge, amortization schedule, repayment tracking and overdue flags |
 | ✈️ **OFW Remittance** | Track padala received, plan how each remittance is split (needs / savings / emergency / business), set savings goals with an estimated time to finish |
@@ -40,7 +45,7 @@ All detection is rule-based and explainable: every warning says *why*. That matt
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 25 unit tests for scoring + detection engines
+npm test           # 38 unit tests for scoring + detection engines
 npm run build      # static site in dist/ (deploy to Vercel, Netlify, GitHub Pages)
 ```
 
@@ -70,6 +75,12 @@ src/lib/scamDetector.ts  SMS/chat scam detection (EN/TL/HIL)
 src/lib/urlChecker.ts    phishing link analysis
 src/lib/monitors.ts      transfer + login anomaly detection
 src/lib/finance.ts       monthly summaries, amortization
+src/lib/invoices.ts      invoice status, aging, utang list, pay links, reminders
+src/lib/inventory.ts     stock alerts, item profit, days of stock
+src/lib/receiptParser.ts reads totals/VAT/dates from receipt text
+src/lib/ocr.ts           on-device OCR (tesseract.js, self-hosted in public/ocr)
+src/lib/tax.ts           BIR estimates and filing calendar
+src/lib/statements.ts    P&L, balance sheet, cash flow
 src/pages/*              one file per module
 src/Site.tsx             public website / landing page
 src/lib/device.ts        dark mode, PWA install, offline detection
@@ -85,4 +96,4 @@ public/icons/            app icons (SVG + PNG, maskable)
 - Shared scam-report database so one report protects everyone
 - Compliance work: Data Privacy Act (RA 10173), BSP rules on consumer protection and IT risk
 
-> Estimates (tax, credit score, loan amount) are for guidance only and are not financial, tax or legal advice.
+> Estimates (tax, credit score, loan amount) are for guidance only and are not financial, tax or legal advice. Tax rates follow the TRAIN law schedule effective 2023 (graduated rates, 8% option, 3% percentage tax, 12% VAT, ₱3M threshold). Verify against current BIR rules before filing.

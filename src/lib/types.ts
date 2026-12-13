@@ -8,6 +8,8 @@ export interface Entry {
   category: string;
   method: PayMethod;
   note?: string;
+  vat?: number; // input VAT shown on a supplier receipt (from receipt scan)
+  ref?: string; // receipt / invoice number, or link to an invoice / POS sale
 }
 
 export interface BusinessProfile {
@@ -18,6 +20,85 @@ export interface BusinessProfile {
   monthsOperating: number;
   existingMonthlyDebt: number; // total monthly loan payments already owed
   billsOnTimeRate: number; // 0..1, share of utility/supplier bills paid on time
+  equipmentValue: number; // freezer, shelves, etc. (for the balance sheet)
+  cashOnHand: number; // cash drawer (bank balance is tracked separately)
+}
+
+export interface PaymentSettings {
+  gcash?: string;
+  maya?: string;
+  bank?: string; // e.g. "Landbank 1234-5678-90 (Rosa Dela Cruz)"
+  qrImage?: string; // data URL of the store's static QR Ph code
+}
+
+export interface TaxSettings {
+  tin?: string;
+  rdo?: string;
+  vatRegistered: boolean;
+  incomeTaxOption: 'eight' | 'osd' | 'itemized';
+}
+
+export interface Certificate2307 {
+  id: string;
+  date: string;
+  payor: string;
+  income: number; // income payment covered
+  taxWithheld: number;
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  phone?: string;
+  address?: string;
+}
+
+export interface LineItem {
+  description: string;
+  qty: number;
+  price: number;
+  productId?: string;
+}
+
+export interface InvoicePayment {
+  id: string;
+  date: string;
+  amount: number;
+  method: PayMethod;
+}
+
+export interface Invoice {
+  id: string;
+  number: string;
+  kind: 'invoice' | 'utang';
+  customerId: string;
+  date: string;
+  dueDate: string;
+  items: LineItem[];
+  payments: InvoicePayment[];
+  notes?: string;
+  voided?: boolean;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  category: string;
+  unit: string;
+  cost: number;
+  price: number;
+  stock: number;
+  reorderLevel: number;
+  sku?: string;
+}
+
+export interface PosSale {
+  id: string;
+  time: string; // ISO
+  items: { productId: string; name: string; qty: number; price: number; cost: number }[];
+  method: PayMethod | 'utang';
+  customerId?: string;
+  invoiceId?: string;
 }
 
 export type LoanStatus = 'submitted' | 'review' | 'approved' | 'rejected' | 'disbursed';
@@ -118,4 +199,11 @@ export interface AppState {
   logins: LoginEvent[];
   knownDevices: string[];
   accountBalance: number;
+  customers: Customer[];
+  invoices: Invoice[];
+  products: Product[];
+  posSales: PosSale[];
+  payment: PaymentSettings;
+  tax: TaxSettings;
+  certificates: Certificate2307[];
 }
