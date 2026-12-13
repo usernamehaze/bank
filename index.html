@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0f766e" />
+    <meta name="theme-color" content="#0a0a0a" />
     <meta name="description" content="Puhunan helps Filipino small businesses keep books, build credit, get loans and stop scams — in English, Tagalog and Hiligaynon." />
     <meta property="og:title" content="Puhunan — Grow your negosyo. Guard your pera." />
     <meta property="og:description" content="Bookkeeping, credit scoring, loans and scam protection for Filipino MSMEs." />
@@ -17,7 +17,7 @@
     <script>
       // Apply saved theme before first paint to avoid a flash.
       (function () {
-        var t = localStorage.getItem('puhunan.theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        var t = localStorage.getItem('puhunan.theme') || 'dark';
         document.documentElement.dataset.theme = t;
       })();
     </script>

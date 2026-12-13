@@ -5,15 +5,16 @@ import { useEffect, useState } from 'react';
 export type Theme = 'light' | 'dark';
 const THEME_KEY = 'puhunan.theme';
 
-const systemTheme = (): Theme => (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+// Black & gold looks best on black, so dark is the default until the user picks light.
+const defaultTheme = (): Theme => 'dark';
 
 export function applyTheme(t: Theme) {
   document.documentElement.dataset.theme = t;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0b1412' : '#0f766e');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#070707' : '#0a0a0a');
 }
 
 export function useTheme(): [Theme, () => void] {
-  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem(THEME_KEY) as Theme | null) ?? systemTheme());
+  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem(THEME_KEY) as Theme | null) ?? defaultTheme());
   useEffect(() => applyTheme(theme), [theme]);
   const toggle = () =>
     setTheme((t) => {
