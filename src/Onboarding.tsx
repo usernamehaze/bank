@@ -39,7 +39,7 @@ export function Stepper({ step }: { step: number }) {
 export default function Onboarding() {
   const { state, replace } = useStore();
   const hasPin = !!state.account.pinHash;
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(() => (hasPin && window.location.hash.includes('from=signup') ? 1 : 0));
   const [mode, setMode] = useState<'register' | 'login'>(hasPin ? 'login' : 'register');
   const [tried, setTried] = useState(false);
 

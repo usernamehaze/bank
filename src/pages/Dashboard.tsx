@@ -91,9 +91,9 @@ export default function Dashboard() {
   }, [state.entries, cur]);
   const cashNow = state.accountBalance + state.profile.cashOnHand;
   const within = (d: string, from: number, to: number) => { const n = daysBetween(d, t); return n >= from && n < to; };
-  const netIn = (from: number, to: number) => state.entries.filter((e) => within(e.date, from, to)).reduce((a, e) => a + (e.type === 'sale' ? e.amount : -e.amount), 0);
-  const net30 = netIn(0, 30);
-  const cashChange = cashNow - net30 > 0 ? net30 / (cashNow - net30) : 0;
+  const moneyIn = (from: number, to: number) => state.entries.filter((e) => e.type === 'sale' && within(e.date, from, to)).reduce((a, e) => a + e.amount, 0);
+  const in30 = moneyIn(0, 30), inPrev30 = moneyIn(30, 60);
+  const cashChange = inPrev30 > 0 ? (in30 - inPrev30) / inPrev30 : 0;
   const prevNetSameDays = prev ? state.entries.filter((e) => e.date.startsWith(prev.month) && Number(e.date.slice(8, 10)) <= dayOfMonth).reduce((a, e) => a + (e.type === 'sale' ? e.amount : -e.amount), 0) : 0;
   const profitChange = prevNetSameDays > 0 && cur ? (cur.net - prevNetSameDays) / prevNetSameDays : null;
   const budgets = budgetStatus(state.budgets, state.entries, t);
@@ -250,7 +250,7 @@ export default function Dashboard() {
         <div className="kpi kpi-hero">
           <div className="kpi-top"><span>Total cash</span><Delta value={cashChange} /></div>
           <p className="kpi-val">{A(cashNow)}</p>
-          <small>Bank, e-wallet and cash drawer · vs 30 days ago</small>
+          <small>Bank, e-wallet and cash drawer · money in vs the 30 days before</small>
           <a className="kpi-foot" href="#/banking">See details <ChevronRight size={15} /></a>
         </div>
         <div className="kpi">

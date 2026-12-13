@@ -116,6 +116,10 @@ The app icon still uses the split-coin mark (concept 1) until a final logo is ch
 
 **App shell motion.** The sidebar's active item is a **sliding pill**: the edge in the direction of travel moves first and the other edge catches up, so it stretches toward the new page and settles. Pages fade and rise in, and every page has breadcrumbs (Centimo › group › page) with back and forward buttons.
 
+**Screenshots.** `docs/screens/centimo/` has every screen at 2× (desktop and iPhone): `00-overview.png` puts them all on one sheet; `01–09` the website; `10–12` sign up; `13–19` onboarding; `20–30` dashboards (Home, cash flow, activity, budgets, profile, reports, security, slide-to-pay); `31–35` lock screen and sign in (dark and light); `40–47` mobile; `50–52` animation frame strips (logo intro, sliding pill, count-up).
+
+**Sign in / sign up.** `#/login` and `#/signup` are a split page: the brand side (animated logo, a floating balance card with growing bars, a blocked-scam card) and a form with **Sign in** (PIN, show/hide, forgot PIN) and **Sign up** (name, mobile or email, PIN with a strength meter, a no-OTP promise), which continues into onboarding at the business step.
+
 **User flow.** `docs/brand/centimo-user-flow.png` maps the whole journey: open → splash → landing → log in or register → business → identity → funding → Home and every branch, through to log out and the lock screen. Regenerate it with `node scripts/brand/render-flow.cjs` (source: `scripts/brand/user-flow.html`).
 
 **Landing page.** Navigation, hero, a recognition strip (3rd place at an inter-university hackathon in Iloilo City), features, security (with how accounts are protected), four-step how it works, "by the numbers" (product facts only, no made-up user statistics), lenders, platforms, integrations (bank/e-wallet CSV, PDF, SMS/chat reminders, tax forms; no implied partnerships), pricing (free during the pilot; paid plans marked as planned), FAQ and a final call to action.

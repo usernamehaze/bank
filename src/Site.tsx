@@ -62,7 +62,7 @@ const INTEGRATIONS = [
 ];
 
 const PLANS = [
-  { name: 'Free', price: '₱0', per: 'during the pilot', tag: 'Available now', points: ['Sell, stock, invoices & utang', 'Bookkeeping & receipt scanning', 'Tax helper & Filing Center', 'Scam & attack protection', 'Budgets & spending insights'], cta: 'Start free', href: '#/setup', featured: true },
+  { name: 'Free', price: '₱0', per: 'during the pilot', tag: 'Available now', points: ['Sell, stock, invoices & utang', 'Bookkeeping & receipt scanning', 'Tax helper & Filing Center', 'Scam & attack protection', 'Budgets & spending insights'], cta: 'Start free', href: '#/signup', featured: true },
   { name: 'Negosyo Plus', price: 'Planned', per: 'for growing businesses', tag: 'Coming later', points: ['Everything in Free', 'Several users and roles', 'Cloud backup across devices', 'Payroll helper', 'Priority help'], cta: 'Try the demo', href: '#/dashboard' },
   { name: 'For lenders', price: 'Planned', per: 'cooperatives & rural banks', tag: 'Pilot partners', points: ['Lender portal & shared reports', 'Explainable risk scores', 'Loan pipeline & repayments', 'Member scam protection'], cta: 'See the lender view', href: '#/loans' },
 ];
@@ -106,8 +106,8 @@ export default function Site() {
           <a href="#how" onClick={(e) => { e.preventDefault(); document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' }); }}>How it works</a>
           <a href="#pricing" onClick={(e) => { e.preventDefault(); document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' }); }}>Pricing</a>
           <a href="#faq" onClick={(e) => { e.preventDefault(); document.getElementById('faq')?.scrollIntoView({ behavior: 'smooth' }); }}>FAQ</a>
-          <a href="#/dashboard" className="nav-login">Log in</a>
-          <a href="#/setup" className="btn">Get started</a>
+          <a href="#/login" className="nav-login">Log in</a>
+          <a href="#/signup" className="btn">Get started</a>
         </nav>
         <div className="site-nav-actions">
           <button className="icon-btn" onClick={toggleTheme} aria-label="Toggle dark mode">{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
@@ -223,7 +223,7 @@ export default function Site() {
             <li key={title}><b>{i + 1}</b><Icon size={22} className="step-icon" /><h3>{title}</h3><p>{text}</p></li>
           ))}
         </ol>
-        <div className="hero-cta center"><a href="#/setup" className="btn lg">Create my account <ArrowRight size={18} /></a></div>
+        <div className="hero-cta center"><a href="#/signup" className="btn lg">Create my account <ArrowRight size={18} /></a></div>
       </section>
 
       <section className="section results">
@@ -327,7 +327,7 @@ export default function Site() {
         <h2>Start making every centimo count</h2>
         <p>Set up in a few minutes, or look around the demo store first. No sign-up needed to explore.</p>
         <div className="hero-cta">
-          <a href="#/setup" className="btn lg light">Set up my business <ArrowRight size={18} /></a>
+          <a href="#/signup" className="btn lg light">Set up my business <ArrowRight size={18} /></a>
           <a href="#/dashboard" className="btn lg ghost">Explore the demo</a>
         </div>
       </section>
