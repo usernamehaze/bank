@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react';
-import { Camera, FileText, Loader2, ScanLine, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Camera, FileText, ImageUp, Loader2, ScanLine, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { parseReceipt, type ParsedReceipt } from '../lib/receiptParser';
-import { recognizeReceipt, thumbnail } from '../lib/ocr';
+import { recognizeReceipt, thumbnail, UnreadableImage } from '../lib/ocr';
 import { php, today, uid, cur } from '../lib/format';
 import type { PayMethod } from '../lib/types';
 import { Card, Field } from './ui';
@@ -23,6 +23,14 @@ export function ReceiptScanner({ categories }: { categories: string[] }) {
   const [showText, setShowText] = useState(false);
   const [form, setForm] = useState<{ merchant: string; date: string; total: string; vat: string; category: string; method: PayMethod; receiptNo: string } | null>(null);
   const [confidence, setConfidence] = useState(0);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  // "Scan a receipt" from the + menu opens #/books?scan: bring the scanner into view.
+  useEffect(() => {
+    if (!window.location.hash.includes('scan')) return;
+    cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    history.replaceState(null, '', '#/books');
+  }, []);
 
   const fill = (r: ParsedReceipt) => {
     setConfidence(r.confidence);
@@ -40,14 +48,15 @@ export function ReceiptScanner({ categories }: { categories: string[] }) {
   const onFile = async (file?: File) => {
     if (!file) return;
     setForm(null);
-    setPreview(await thumbnail(file));
     setBusy({ status: 'Starting scanner', progress: 0 });
     try {
+      setPreview(await thumbnail(file));
       const text = await recognizeReceipt(file, (p) => setBusy({ status: p.status, progress: p.progress }));
       setRawText(text);
       fill(parseReceipt(text));
     } catch (err) {
-      flash('Could not read the receipt', 'Try a clearer, well-lit photo, or type the details.', 'warning');
+      if (err instanceof UnreadableImage) flash('Could not open that photo', 'Take the photo with the camera button, or save it as JPG or PNG first.', 'warning');
+      else flash('Could not read the receipt', 'Try a clearer, well-lit photo, or type the details.', 'warning');
       setForm({ merchant: '', date: today(), total: '', vat: '', category: 'Other', method: 'cash', receiptNo: '' });
       console.error(err);
     } finally {
@@ -77,13 +86,19 @@ export function ReceiptScanner({ categories }: { categories: string[] }) {
 
   return (
     <Card title={<><ScanLine size={18} style={{ verticalAlign: -3 }} /> Scan a receipt</>} className="span-2">
-      <div className="scan">
+      <div className="scan" ref={cardRef} id="scan">
         <div className="scan-drop">
           {preview ? <img src={preview} alt="Receipt preview" /> : <Camera size={36} />}
-          <label className="btn">
-            <Camera size={16} /> {preview ? 'Scan another' : 'Take photo / upload'}
-            <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => onFile(e.target.files?.[0])} />
-          </label>
+          <div className="scan-btns">
+            <label className={`btn ${busy ? 'disabled' : ''}`}>
+              <Camera size={16} /> {preview ? 'Scan another' : 'Take photo'}
+              <input type="file" accept="image/*" capture="environment" hidden disabled={!!busy} onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
+            </label>
+            <label className={`btn ghost ${busy ? 'disabled' : ''}`}>
+              <ImageUp size={16} /> Choose photo
+              <input type="file" accept="image/*" hidden disabled={!!busy} onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
+            </label>
+          </div>
           <button type="button" className="link" onClick={() => { setPreview(''); setRawText(SAMPLE); fill(parseReceipt(SAMPLE)); }}>Try a sample receipt</button>
           <small className="muted">Read on your device. The photo is never uploaded.</small>
         </div>

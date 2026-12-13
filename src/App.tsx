@@ -78,7 +78,7 @@ const NEW_MENU: { title: string; items: { label: string; icon: LucideIcon; href:
   ] },
   { title: 'Suppliers', items: [
     { label: 'Bill', icon: Truck, href: '#/bills' }, { label: 'Expense', icon: Receipt, href: '#/books' },
-    { label: 'Scan a receipt', icon: ScanLine, href: '#/books' }, { label: 'Pay a bill', icon: HandCoins, href: '#/bills' },
+    { label: 'Scan a receipt', icon: ScanLine, href: '#/books?scan' }, { label: 'Pay a bill', icon: HandCoins, href: '#/bills' },
   ] },
   { title: 'Other', items: [
     { label: 'Import bank statement', icon: Upload, href: '#/banking' }, { label: 'Recurring transaction', icon: Repeat, href: '#/recurring' },
@@ -90,7 +90,7 @@ const NEW_MENU: { title: string; items: { label: string; icon: LucideIcon; href:
 const TABS: RouteId[] = ['dashboard', 'pos', 'security'];
 
 const routeFromHash = (): RouteId => {
-  const h = window.location.hash.replace('#/', '') as RouteId;
+  const h = window.location.hash.replace('#/', '').split('?')[0] as RouteId;
   return ROUTES.some((r) => r.id === h) ? h : 'dashboard';
 };
 

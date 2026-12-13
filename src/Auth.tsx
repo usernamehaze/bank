@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft, BadgeCheck, Building2, Eye, EyeOff, Landmark, Languages, Lock, ShieldCheck, Sparkles, Store, WifiOff } from 'lucide-react';
 import { useStore } from './lib/store';
+import { seedState } from './lib/seed';
+import { seedBank } from './lib/bank';
+import { today } from './lib/format';
 import { useBank } from './lib/bankStore';
 import { hashPin, makeSalt, pinProblem, verifyPin } from './lib/account';
 
@@ -9,6 +12,12 @@ type Mode = 'in' | 'up';
 
 const query = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '');
 const norm = (s = '') => (/@/.test(s) ? s.trim().toLowerCase() : s.replace(/\D/g, '').replace(/^63/, '0'));
+
+/** Shared demo logins, shown on the sign-in card, so anyone can try both sides without owning a business or a bank. */
+export const DEMO_LOGIN = {
+  business: { contact: 'demo@centimo.app', pin: '4826', name: 'Rosa Dela Cruz' },
+  bank: { contact: 'officer@centimo.app', pin: '4826', name: 'Demo Officer' },
+} as const;
 
 const COPY = {
   business: {
@@ -34,7 +43,7 @@ const COPY = {
  * Switching between them runs a diagonal curtain: the dark panel sweeps across the card, then lifts on the other side.
  */
 export default function Auth({ initialRole, initialMode }: { initialRole?: Role; initialMode?: Mode } = {}) {
-  const { state, update, reset } = useStore();
+  const { state, update, reset, replace } = useStore();
   const { bank, setBank } = useBank();
   const [role, setRole] = useState<Role>(() => initialRole ?? (query().get('as') === 'bank' ? 'bank' : 'business'));
   const [mode, setMode] = useState<Mode>(() => initialMode ?? (window.location.hash.startsWith('#/signup') ? 'up' : 'in'));
@@ -67,6 +76,8 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
   const signIn = async (e: FormEvent) => {
     e.preventDefault();
     setErr('');
+    const d = DEMO_LOGIN[role];
+    if (norm(who) === norm(d.contact) && pin === d.pin) return demoSignIn();
     if (!saved.hash) return fail(role === 'bank' ? 'There is no staff account on this device yet. Register, or explore the demo workspace.' : 'There is no business account on this device yet. Create one, or explore the demo.');
     if (!who.trim()) return fail(`Enter your ${c.contactLabel.toLowerCase()}.`);
     if (saved.contact && norm(who) !== norm(saved.contact)) return fail('That doesn’t match the account on this device.');
@@ -78,6 +89,25 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
     if (role === 'bank') { setBank((s) => ({ ...s, locked: false })); window.location.hash = bank.setup ? '#/bank/portfolio' : '#/bank/setup'; }
     else { update((s) => ({ ...s, ui: { ...s.ui, locked: false } })); window.location.hash = '#/dashboard'; }
   };
+  /** Demo login: loads fresh sample data on this device with the demo PIN, then signs in. */
+  const demoSignIn = async () => {
+    const d = DEMO_LOGIN[role];
+    const own = role === 'bank' ? bank.pinHash && norm(bank.contact) !== norm(d.contact) : state.account.pinHash && norm(state.account.contact) !== norm(d.contact);
+    if (own && !confirm('Signing in to the demo replaces the account saved on this device with sample data. Continue?')) return;
+    setBusy(true);
+    const salt = makeSalt();
+    const hash = await hashPin(d.pin, salt);
+    setBusy(false);
+    if (role === 'bank') {
+      setBank(() => ({ ...seedBank(today()), officer: d.name, contact: d.contact, pinSalt: salt, pinHash: hash, setup: true, locked: false, branch: 'Iloilo City main', instType: 'Rural bank', reminderLang: 'hil' }));
+      window.location.hash = '#/bank/portfolio';
+      return;
+    }
+    const s = seedState();
+    replace({ ...s, account: { ...s.account, name: d.name, contact: d.contact, pinSalt: salt, pinHash: hash }, ui: { ...s.ui, locked: false } });
+    window.location.hash = '#/dashboard';
+  };
+  const fillDemo = () => { const d = DEMO_LOGIN[role]; setWho(d.contact); setPin(d.pin); setErr(''); };
   const forgot = () => {
     if (!confirm('Forgot your PIN? For your safety, the only way back in is to erase what is saved on this device. Erase it now?')) return;
     if (role === 'bank') setBank((s) => ({ ...s, pinHash: undefined, pinSalt: undefined, contact: undefined, setup: false, locked: false }));
@@ -150,6 +180,10 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
               <button type="button" className="link" onClick={demo}><Sparkles size={14} /> {role === 'bank' ? 'Explore the demo workspace' : 'Explore the demo'}</button>
             </div>
             <p className="switch-row">Don’t have an account? <button type="button" className="switch-btn" onClick={() => switchTo('up')}>Sign up</button></p>
+            <div className="demo-login">
+              <span><b>Demo login</b> {DEMO_LOGIN[role].contact} · PIN {DEMO_LOGIN[role].pin}</span>
+              <button type="button" className="link" onClick={fillDemo}>Fill in</button>
+            </div>
           </form>
         </section>
 

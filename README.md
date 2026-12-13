@@ -42,6 +42,16 @@ Many sari-sari stores, carinderias and small shops can't get a bank loan because
 
 ## 🔐 Sign in, sign up and onboarding
 
+**Demo logins** (shown on the sign-in card, with a *Fill in* button). Each loads fresh sample data on the device you sign in on:
+
+| | Login | PIN |
+|---|---|---|
+| Business | `demo@centimo.app` | `4826` |
+| Bank / lender | `officer@centimo.app` | `4826` |
+
+**Receipt scanning on phones.** Books → *Scan a receipt* (or **+** → *Scan a receipt*) has *Take photo* (opens the camera) and *Choose photo* (gallery). The text is read on the phone itself; the first scan downloads the reader (~7 MB), then it works offline.
+
+
 `#/login` and `#/signup` are one card. Sign in sits on one side, with a welcome panel on the other. Pressing **Sign up** runs a diagonal curtain transition: the panel sweeps across the card, then lifts on the opposite side to show the sign-up form. On phones the panel sits on top and a gold wipe plays instead.
 
 Both forms start with a **Business / Bank or lender** switch, so each kind of user gets their own setup and dashboard:
@@ -154,7 +164,7 @@ The app icon still uses the split-coin mark (concept 1) until a final logo is ch
 
 **Walkthrough video.** `docs/video/centimo-onboarding-to-dashboard.mp4` (2:40, 1440×900) goes from the website through sign-up and every onboarding step to the dashboard, then clicks each sidebar page and topbar button so the animations show. Re-record with `node scripts/brand/record-walkthrough.cjs` against `npx vite preview --port 4173`, then encode the frames with the ffmpeg concat list it writes.
 
-**Screenshots.** `docs/screens/centimo/` has every screen at 2× (desktop and iPhone): `00-overview.png` puts them all on one sheet; `01–09` the website; `20–30` dashboards (Home, cash flow, activity, budgets, profile, reports, security, slide-to-pay); `31, 32, 34` lock screen and light mode; `40–47` mobile; `50–52` animation frame strips (logo intro, sliding pill, count-up); `80–103` the curtain sign-in / sign-up card (business and bank, dark and light, phone), both 4-step onboardings and where they land; `60–77` the bank workspace (setup, portfolio, applications, borrower, collections, payment, reminder, warnings, member protection, shared reports, settings, light mode, sign in, mobile).
+**Screenshots.** `docs/screens/centimo/` has every screen at 2× (desktop and iPhone): `00-overview.png` puts them all on one sheet; `01–09` the website; `20–30` dashboards (Home, cash flow, activity, budgets, profile, reports, security, slide-to-pay); `31, 32, 34` lock screen and light mode; `40–47` mobile; `50–52` animation frame strips (logo intro, sliding pill, count-up); `80–109` the curtain sign-in, demo logins and phone receipt scanning; the curtain sign-in / sign-up card (business and bank, dark and light, phone), both 4-step onboardings and where they land; `60–77` the bank workspace (setup, portfolio, applications, borrower, collections, payment, reminder, warnings, member protection, shared reports, settings, light mode, sign in, mobile).
 
 **Sign in / sign up.** `#/login` and `#/signup` are a split page: the brand side (animated logo, a floating balance card with growing bars, a blocked-scam card) and a form with **Sign in** (PIN, show/hide, forgot PIN) and **Sign up** (name, mobile or email, PIN with a strength meter, a no-OTP promise), which continues into onboarding at the business step.
 
