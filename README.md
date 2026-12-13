@@ -136,6 +136,8 @@ The app icon still uses the split-coin mark (concept 1) until a final logo is ch
 
 **App shell motion.** The sidebar's active item is a **sliding pill**: the edge in the direction of travel moves first and the other edge catches up, so it stretches toward the new page and settles. Pages fade and rise in, and every page has breadcrumbs (Centimo › group › page) with back and forward buttons.
 
+**Walkthrough video.** `docs/video/centimo-onboarding-to-dashboard.mp4` (2:40, 1440×900) goes from the website through sign-up and every onboarding step to the dashboard, then clicks each sidebar page and topbar button so the animations show. Re-record with `node scripts/brand/record-walkthrough.cjs` against `npx vite preview --port 4173`, then encode the frames with the ffmpeg concat list it writes.
+
 **Screenshots.** `docs/screens/centimo/` has every screen at 2× (desktop and iPhone): `00-overview.png` puts them all on one sheet; `01–09` the website; `10–12` sign up; `13–19` onboarding; `20–30` dashboards (Home, cash flow, activity, budgets, profile, reports, security, slide-to-pay); `31–35` lock screen and sign in (dark and light); `40–47` mobile; `50–52` animation frame strips (logo intro, sliding pill, count-up); `60–77` the bank workspace (setup, portfolio, applications, borrower, collections, payment, reminder, warnings, member protection, shared reports, settings, light mode, sign in, mobile).
 
 **Sign in / sign up.** `#/login` and `#/signup` are a split page: the brand side (animated logo, a floating balance card with growing bars, a blocked-scam card) and a form with **Sign in** (PIN, show/hide, forgot PIN) and **Sign up** (name, mobile or email, PIN with a strength meter, a no-OTP promise), which continues into onboarding at the business step.
