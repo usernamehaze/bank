@@ -34,6 +34,11 @@ describe('analyzeMessage', () => {
     expect(r.level).toBe('dangerous');
     expect(r.category).toBe('Credential phishing');
   });
+  it('names the scam type rather than just the link', () => {
+    const r = analyzeMessage('GCash: Your account will be SUSPENDED in 24 hours. Verify now at gcash-verify-ph.top/login and enter your OTP.');
+    expect(r.category).toBe('Credential phishing');
+    expect(r.findings.some((f) => f.label.includes('urgency'))).toBe(true);
+  });
   it('detects Tagalog prize scam', () => {
     const r = analyzeMessage('Congrats! Nanalo ka ng P50,000 sa raffle. Magpadala ng P500 processing fee sa GCash para ma-claim.');
     expect(r.level).toBe('dangerous');

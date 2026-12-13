@@ -48,7 +48,7 @@ const RULES: Rule[] = [
     label: 'Creates urgency or a deadline',
     points: 15,
     patterns: [
-      /\b(urgent|immediately|right away|asap|act now|within \d+ ?(hours?|hrs?|mins?|minutes?)|today only|final (notice|warning)|last chance)\b/i,
+      /\b(urgent|immediately|right away|asap|act now|(with)?in \d+ ?(hours?|hrs?|mins?|minutes?)|today only|final (notice|warning)|last chance)\b/i,
       /\b(agad|ngayon din|ngayon na|madalian|dali|dalian|karon dayon|subong dayon|bago mag)\b/i,
     ],
   },
@@ -190,7 +190,10 @@ export function analyzeMessage(text: string, sender = ''): MessageResult {
   // Category: whichever category contributed the most points.
   const byCat = new Map<ScamCategory, number>();
   findings.forEach((f) => byCat.set(f.category, (byCat.get(f.category) ?? 0) + f.points));
-  const category = level === 'safe' ? 'None' : [...byCat.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'None';
+  // A link is how a scam is delivered, not what kind of scam it is: prefer any other category.
+  const ranked = [...byCat.entries()].sort((a, b) => b[1] - a[1]);
+  const top = ranked.find(([c]) => c !== 'Suspicious link') ?? ranked[0];
+  const category = level === 'safe' ? 'None' : top?.[0] ?? 'None';
 
   return { score, level, category, findings, links, advice: adviceFor(category, level) };
 }

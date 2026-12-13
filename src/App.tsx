@@ -1,7 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
+import {
+  Bell, BookOpen, ChevronRight, CloudLightning, Download, Globe, Home, Landmark, LayoutGrid, Moon, Plane, RotateCcw, ShieldCheck,
+  Sun, TrendingUp, WifiOff, X, type LucideIcon,
+} from 'lucide-react';
 import { useStore } from './lib/store';
 import { timeAgo } from './lib/format';
+import { useInstall, useOnline, useTheme } from './lib/device';
 import { Badge } from './components/ui';
+import { InstallHelp } from './components/InstallHelp';
 import Dashboard from './pages/Dashboard';
 import Bookkeeping from './pages/Bookkeeping';
 import CreditScore from './pages/CreditScore';
@@ -11,31 +17,53 @@ import DisasterFund from './pages/DisasterFund';
 import Security from './pages/Security';
 import { go, type RouteId } from './lib/nav';
 
-const ROUTES: { id: RouteId; label: string; icon: string; Page: () => JSX.Element }[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: '🏠', Page: Dashboard },
-  { id: 'books', label: 'Bookkeeping', icon: '📒', Page: Bookkeeping },
-  { id: 'credit', label: 'Credit Score', icon: '📈', Page: CreditScore },
-  { id: 'loans', label: 'Loans', icon: '🏦', Page: Loans },
-  { id: 'remit', label: 'OFW Remittance', icon: '✈️', Page: Remittance },
-  { id: 'fund', label: 'Disaster Fund', icon: '🌀', Page: DisasterFund },
-  { id: 'security', label: 'Security Center', icon: '🛡️', Page: Security },
+interface Route {
+  id: RouteId;
+  label: string;
+  short: string;
+  icon: LucideIcon;
+  Page: ComponentType;
+  blurb: string;
+}
+
+const ROUTES: Route[] = [
+  { id: 'dashboard', label: 'Dashboard', short: 'Home', icon: Home, Page: Dashboard, blurb: 'Your business at a glance' },
+  { id: 'books', label: 'Bookkeeping', short: 'Books', icon: BookOpen, Page: Bookkeeping, blurb: 'Sales, expenses & reports' },
+  { id: 'credit', label: 'Credit Score', short: 'Score', icon: TrendingUp, Page: CreditScore, blurb: 'Your score and how to raise it' },
+  { id: 'loans', label: 'Loans', short: 'Loans', icon: Landmark, Page: Loans, blurb: 'Apply, review & repay' },
+  { id: 'remit', label: 'OFW Remittance', short: 'Padala', icon: Plane, Page: Remittance, blurb: 'Budget and savings goals' },
+  { id: 'fund', label: 'Disaster Fund', short: 'Fund', icon: CloudLightning, Page: DisasterFund, blurb: 'Typhoon fund & claims' },
+  { id: 'security', label: 'Security Center', short: 'Bantay', icon: ShieldCheck, Page: Security, blurb: 'Scam & attack protection' },
 ];
+
+const TABS: RouteId[] = ['dashboard', 'books', 'security', 'loans'];
 
 const routeFromHash = (): RouteId => {
   const h = window.location.hash.replace('#/', '') as RouteId;
   return ROUTES.some((r) => r.id === h) ? h : 'dashboard';
 };
 
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? 'Maayong aga' : h < 18 ? 'Maayong hapon' : 'Maayong gab-i';
+};
+
 export default function App() {
   const { state, update, toasts, dismissToast, reset } = useStore();
   const [route, setRoute] = useState<RouteId>(routeFromHash);
   const [bellOpen, setBellOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [installHelp, setInstallHelp] = useState(false);
+  const [theme, toggleTheme] = useTheme();
+  const { mode, install } = useInstall();
+  const online = useOnline();
   const bellRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const on = () => {
       setRoute(routeFromHash());
       setBellOpen(false);
+      setMoreOpen(false);
       window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', on);
@@ -55,70 +83,134 @@ export default function App() {
   const critical = unread.some((a) => a.severity === 'critical');
   const current = ROUTES.find((r) => r.id === route)!;
   const Page = current.Page;
+  const firstName = state.profile.owner.split(' ')[0];
 
   const markAllRead = () => update((s) => ({ ...s, alerts: s.alerts.map((a) => ({ ...a, read: true })) }));
+  const onInstall = async () => {
+    if (mode === 'prompt') await install();
+    else setInstallHelp(true);
+  };
+  const onReset = () => {
+    if (confirm('Reset all data back to the demo store?')) reset();
+  };
 
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand">
-          <span className="logo">₱</span>
+        <a href="#/" className="brand" title="Back to website">
+          <img src="icons/icon.svg" alt="" width={40} height={40} />
           <div>
             <strong>Puhunan</strong>
             <small>Negosyo + Bantay</small>
           </div>
-        </div>
-        <nav>
+        </a>
+        <nav aria-label="Main">
           {ROUTES.map((r) => (
-            <a key={r.id} href={`#/${r.id}`} className={r.id === route ? 'active' : ''}>
-              <span aria-hidden>{r.icon}</span> {r.label}
+            <a key={r.id} href={`#/${r.id}`} className={r.id === route ? 'active' : ''} aria-current={r.id === route ? 'page' : undefined}>
+              <r.icon size={19} strokeWidth={2} /> {r.label}
               {r.id === 'security' && unread.length > 0 && <em className={`nav-count ${critical ? 'crit' : ''}`}>{unread.length}</em>}
             </a>
           ))}
         </nav>
         <div className="sidebar-foot">
-          Demo data stays in this browser only.
-          <button onClick={() => { if (confirm('Reset all data back to the demo store?')) reset(); }}>Reset demo data</button>
+          {mode !== 'installed' && <button onClick={onInstall}><Download size={16} /> Install app</button>}
+          <button onClick={toggleTheme}>{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
+          <button onClick={onReset}><RotateCcw size={16} /> Reset demo data</button>
+          <a href="#/"><Globe size={16} /> Website</a>
         </div>
       </aside>
 
       <div className="main">
         <header className="topbar">
-          <div>
-            <h1>{current.label}</h1>
-            <small>{state.profile.businessName} · {state.profile.location}</small>
+          <div className="topbar-title">
+            <span className="mobile-logo"><img src="icons/icon.svg" alt="" width={32} height={32} /></span>
+            <div>
+              <small className="mobile-only">{route === 'dashboard' ? `${greeting()}, ${firstName}!` : current.blurb}</small>
+              <h1>{route === 'dashboard' ? <><span className="desktop-only">Dashboard</span><span className="mobile-only">{state.profile.businessName.split("'")[0]}’s</span></> : current.label}</h1>
+              <small className="desktop-only">{state.profile.businessName} · {state.profile.location}</small>
+            </div>
           </div>
-          <div className="bell-wrap" ref={bellRef}>
-            <button className={`bell ${critical ? 'crit' : ''}`} onClick={() => setBellOpen((o) => !o)} aria-label={`${unread.length} unread security alerts`}>
-              🔔{unread.length > 0 && <span className="bell-count">{unread.length}</span>}
-            </button>
-            {bellOpen && (
-              <div className="bell-menu">
-                <div className="bell-head">
-                  <strong>Security alerts</strong>
-                  <button className="link" onClick={markAllRead}>Mark all read</button>
-                </div>
-                {state.alerts.slice(0, 8).map((a) => (
-                  <div key={a.id} className={`bell-item ${a.read ? '' : 'unread'}`}>
-                    <Badge kind={a.severity} />
-                    <div>
-                      <b>{a.title}</b>
-                      <p>{a.detail}</p>
-                      <small>{timeAgo(a.time)} · {a.source}</small>
-                    </div>
+          <div className="topbar-actions">
+            <button className="icon-btn desktop-only" onClick={toggleTheme} aria-label="Toggle dark mode">{theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}</button>
+            <div className="bell-wrap" ref={bellRef}>
+              <button className={`bell ${critical ? 'crit' : ''}`} onClick={() => setBellOpen((o) => !o)} aria-label={`${unread.length} unread security alerts`}>
+                <Bell size={20} />{unread.length > 0 && <span className="bell-count">{unread.length}</span>}
+              </button>
+              {bellOpen && (
+                <div className="bell-menu">
+                  <div className="bell-head">
+                    <strong>Security alerts</strong>
+                    <button className="link" onClick={markAllRead}>Mark all read</button>
                   </div>
-                ))}
-                {state.alerts.length === 0 && <p className="empty">No alerts. You're safe for now.</p>}
-                <button className="btn block" onClick={() => { setBellOpen(false); go('security'); }}>Open Security Center</button>
-              </div>
-            )}
+                  {state.alerts.slice(0, 8).map((a) => (
+                    <div key={a.id} className={`bell-item ${a.read ? '' : 'unread'}`}>
+                      <Badge kind={a.severity} />
+                      <div>
+                        <b>{a.title}</b>
+                        <p>{a.detail}</p>
+                        <small>{timeAgo(a.time)} · {a.source}</small>
+                      </div>
+                    </div>
+                  ))}
+                  {state.alerts.length === 0 && <p className="empty">No alerts. You're safe for now.</p>}
+                  <button className="btn block" onClick={() => { setBellOpen(false); go('security'); }}>Open Security Center</button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
-        <main className="content">
+        {!online && <div className="offline-bar"><WifiOff size={16} /> You’re offline — everything still works and saves on this device.</div>}
+
+        <main className="content" key={route}>
           <Page />
         </main>
       </div>
+
+      {/* Mobile bottom tab bar */}
+      <nav className="tabbar" aria-label="Main">
+        {TABS.map((id) => {
+          const r = ROUTES.find((x) => x.id === id)!;
+          return (
+            <a key={id} href={`#/${id}`} className={route === id ? 'on' : ''} aria-current={route === id ? 'page' : undefined}>
+              <span className="tab-icon"><r.icon size={22} />{id === 'security' && unread.length > 0 && <i className={critical ? 'crit' : ''}>{unread.length}</i>}</span>
+              {r.short}
+            </a>
+          );
+        })}
+        <button className={moreOpen || !TABS.includes(route) ? 'on' : ''} onClick={() => setMoreOpen(true)}>
+          <span className="tab-icon"><LayoutGrid size={22} /></span>More
+        </button>
+      </nav>
+
+      {moreOpen && (
+        <div className="sheet-backdrop" onClick={() => setMoreOpen(false)}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="More" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-grip" />
+            <div className="row-between">
+              <h3>More</h3>
+              <button className="icon-btn" onClick={() => setMoreOpen(false)} aria-label="Close"><X size={18} /></button>
+            </div>
+            <div className="sheet-grid">
+              {ROUTES.filter((r) => !TABS.includes(r.id)).map((r) => (
+                <a key={r.id} href={`#/${r.id}`} className={route === r.id ? 'on' : ''}>
+                  <span className="sheet-icon"><r.icon size={22} /></span>
+                  <b>{r.label}</b>
+                  <small>{r.blurb}</small>
+                </a>
+              ))}
+            </div>
+            <div className="sheet-list">
+              {mode !== 'installed' && <button onClick={onInstall}><Download size={18} /> Install app on this phone <ChevronRight size={16} /></button>}
+              <button onClick={toggleTheme}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />} {theme === 'dark' ? 'Light mode' : 'Dark mode'} <ChevronRight size={16} /></button>
+              <button onClick={onReset}><RotateCcw size={18} /> Reset demo data <ChevronRight size={16} /></button>
+              <a href="#/"><Globe size={18} /> Visit website <ChevronRight size={16} /></a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {installHelp && <InstallHelp onClose={() => setInstallHelp(false)} />}
 
       <div className="toasts" aria-live="assertive">
         {toasts.map((t) => (

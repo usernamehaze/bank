@@ -5,6 +5,14 @@ Built in Iloilo 🇵🇭
 
 Many sari-sari stores, carinderias and small shops can't get a bank loan because they have no formal credit history. Many of the same owners also get hit by GCash/bank phishing, fake raffles and "Ma, bago kong number" scams. Puhunan tackles both problems in one app.
 
+## One codebase, three ways to use it
+
+| | What you get |
+|---|---|
+| 🌐 **Website** | A public landing page (`#/`) with features, an interactive "is this a scam?" demo, a section for lenders, FAQ and install buttons |
+| 💻 **Web app** | The full app (`#/dashboard`) with sidebar navigation, light/dark mode, notification bell and toasts |
+| 📱 **Mobile app** | Installable on Android and iPhone home screens (PWA). It works offline, has a native-style bottom tab bar and bottom sheets, supports notched screens, and adds home-screen shortcuts for "Scam check" and "Add entry". It can also be packaged for the Google Play and Apple App Store with Capacitor |
+
 ## Modules
 
 | Module | What it does |
@@ -32,9 +40,25 @@ All detection is rule-based and explainable: every warning says *why*. That matt
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 24 unit tests for scoring + detection engines
+npm test           # 25 unit tests for scoring + detection engines
 npm run build      # static site in dist/ (deploy to Vercel, Netlify, GitHub Pages)
 ```
+
+### Install on a phone (PWA)
+
+Deploy `dist/` to any HTTPS host (Vercel, Netlify, GitHub Pages), open it on your phone, then:
+- **Android (Chrome):** tap **Install the app** on the website, or ⋮ menu → *Install app*
+- **iPhone (Safari):** Share → *Add to Home Screen*
+
+### Build native Android / iOS apps (app stores)
+
+```bash
+npm run cap:add    # one time: creates android/ and ios/ projects
+npm run android    # builds, syncs and opens Android Studio → Run or Build APK/AAB
+npm run ios        # builds, syncs and opens Xcode (macOS only)
+```
+
+You need Android Studio for Android, and a Mac with Xcode for iOS. Change `appId` in `capacitor.config.ts` to a domain you own before publishing.
 
 The app ships with a demo store ("Inday Rosa's Sari-Sari & Kakanin", Jaro, Iloilo City) so every screen has data. Use **Reset demo data** in the sidebar to start a presentation fresh. Data is stored only in the browser (localStorage).
 
@@ -47,6 +71,9 @@ src/lib/urlChecker.ts    phishing link analysis
 src/lib/monitors.ts      transfer + login anomaly detection
 src/lib/finance.ts       monthly summaries, amortization
 src/pages/*              one file per module
+src/Site.tsx             public website / landing page
+src/lib/device.ts        dark mode, PWA install, offline detection
+public/icons/            app icons (SVG + PNG, maskable)
 ```
 
 ## Roadmap ideas

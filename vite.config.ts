@@ -1,8 +1,38 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png'],
+      manifest: {
+        name: 'Puhunan — Negosyo + Bantay',
+        short_name: 'Puhunan',
+        description: 'Bookkeeping, credit scoring, loans and scam protection for Filipino small businesses.',
+        lang: 'en-PH',
+        start_url: './#/dashboard',
+        scope: './',
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#f5f7f6',
+        theme_color: '#0f766e',
+        categories: ['finance', 'business', 'security'],
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+        shortcuts: [
+          { name: 'Scan a message for scams', short_name: 'Scam check', url: './#/security', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] },
+          { name: 'Add a sale or expense', short_name: 'Add entry', url: './#/books', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] },
+        ],
+      },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+    }),
+  ],
   base: './',
   test: { globals: true, environment: 'node' },
 });
