@@ -24,6 +24,10 @@ export interface BusinessProfile {
   billsOnTimeRate: number; // 0..1, share of utility/supplier bills paid on time
   equipmentValue: number; // freezer, shelves, etc. (for the balance sheet)
   cashOnHand: number; // cash drawer (bank balance is tracked separately)
+  industry?: string;
+  legalType?: string; // sole proprietor, partnership, corporation, …
+  role?: string;
+  employees?: string;
 }
 
 export interface PaymentSettings {
@@ -104,6 +108,65 @@ export interface PosSale {
   method: PayMethod | 'utang';
   customerId?: string;
   invoiceId?: string;
+}
+
+export interface Supplier {
+  id: string;
+  name: string;
+  phone?: string;
+  email?: string;
+  terms?: number; // payment terms in days
+}
+
+export interface Bill {
+  id: string;
+  number: string; // supplier's invoice number
+  supplierId: string;
+  date: string;
+  dueDate: string;
+  category: string;
+  items: LineItem[];
+  payments: InvoicePayment[];
+  notes?: string;
+}
+
+export type RecurringFrequency = 'weekly' | 'monthly' | 'quarterly' | 'yearly';
+
+export interface RecurringTxn {
+  id: string;
+  name: string;
+  type: 'sale' | 'expense';
+  amount: number;
+  category: string;
+  method: PayMethod;
+  frequency: RecurringFrequency;
+  nextDate: string;
+  active: boolean;
+}
+
+export interface BankRule {
+  id: string;
+  contains: string; // description contains (case-insensitive)
+  direction: 'in' | 'out' | 'any';
+  category: string;
+}
+
+export interface BankTxn {
+  id: string;
+  date: string;
+  description: string;
+  amount: number; // + money in, − money out
+  account: 'bank' | 'ewallet';
+  status: 'review' | 'added' | 'excluded';
+  category?: string;
+  entryId?: string;
+}
+
+export interface UiPrefs {
+  bookmarks: string[];
+  hiddenWidgets: string[];
+  privacy: boolean;
+  sidebarCollapsed: boolean;
 }
 
 export interface FilingRecord {
@@ -242,4 +305,10 @@ export interface AppState {
   certificates: Certificate2307[];
   filings: FilingRecord[];
   consents: Consent[];
+  suppliers: Supplier[];
+  bills: Bill[];
+  recurring: RecurringTxn[];
+  bankRules: BankRule[];
+  bankFeed: BankTxn[];
+  ui: UiPrefs;
 }

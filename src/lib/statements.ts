@@ -82,7 +82,11 @@ export function balanceSheet(state: AppState): BalanceSheet {
     { label: 'Inventory (at cost)', amount: inventory },
     { label: 'Equipment', amount: state.profile.equipmentValue },
   ];
-  const liabilities: Line[] = [{ label: 'Loans payable', amount: loansPayable(state) }];
+  const payable = state.bills.reduce((a, b) => a + Math.max(0, b.items.reduce((x, i) => x + i.qty * i.price, 0) - b.payments.reduce((x, p) => x + p.amount, 0)), 0);
+  const liabilities: Line[] = [
+    { label: 'Accounts payable (supplier bills)', amount: payable },
+    { label: 'Loans payable', amount: loansPayable(state) },
+  ];
   const totalAssets = assets.reduce((a, l) => a + l.amount, 0);
   const totalLiabilities = liabilities.reduce((a, l) => a + l.amount, 0);
   return { assets, totalAssets, liabilities, totalLiabilities, equity: totalAssets - totalLiabilities };

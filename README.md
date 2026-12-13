@@ -10,14 +10,19 @@ Many sari-sari stores, carinderias and small shops can't get a bank loan because
 | | What you get |
 |---|---|
 | 🌐 **Website** | A public landing page (`#/`) with features, an interactive "is this a scam?" demo, a section for lenders, FAQ and install buttons |
-| 💻 **Web app** | The full app (`#/dashboard`) with sidebar navigation, light/dark mode, notification bell and toasts |
+| 💻 **Web app** | The full app (`#/dashboard`), laid out like a full accounting suite: a **+ New** menu for every transaction type, Home, **Bookmarks**, Reports, and expandable **Apps** groups (Accounting, Expenses & Bills, Sales & Get Paid, Tax, Lending, Family & Resilience), a collapsible sidebar, **global search** (press `/`), a **Tasks** panel with a setup checklist and ongoing to-dos, a settings menu, light/dark mode, the security bell and toasts. First-time setup lives at `#/setup` |
 | 📱 **Mobile app** | Installable on Android and iPhone home screens (PWA). It works offline, has a native-style bottom tab bar and bottom sheets, supports notched screens, and adds home-screen shortcuts for "Scam check" and "Add entry". It can also be packaged for the Google Play and Apple App Store with Capacitor |
 
 ## Modules
 
 | Module | What it does |
 |---|---|
-| 🏠 **Dashboard** | Sales, expenses, profit, utang to collect, low stock, next BIR deadline, credit score and security status at a glance |
+| 🏠 **Home** | "Good morning" header with **Create actions** (invoice, expense, bill, sale, and more under Show all), **Customise** (choose which widgets show) and **Privacy** (hide every amount and blur charts when someone's looking over your shoulder). **Business at a glance** widgets: Needs attention, Bank accounts, Profit & loss, Expenses donut, Cash flow, Sales, Invoices, Bills to pay, Tax filing, Loan readiness, Security and Disaster fund |
+| 🚀 **Onboarding** | "Here's what we have so far" form (business name, industry, business type, role, employees, country) with required-field checks, then a choice between keeping your data, exploring with sample data, or starting fresh, then a "Getting everything ready" checklist and **Let's go** |
+| 🏦 **Bank transactions** | Bank and e-wallet lines **for review**, with a category picked by your **bank rules** ("description contains … → category", money in/out). Add one or add all, exclude personal or duplicate lines, undo, and **import a CSV statement** (amount or debit/credit columns, ISO or MM/DD/YYYY dates) |
+| 📚 **Chart of accounts** | Assets, liabilities, equity, income, cost of sales and expense accounts with codes and live balances, filled in from your sales, bills, invoices, stock and loans. Filter and export to CSV |
+| 🔁 **Recurring transactions** | Templates for rent, utilities, salaries or regular income (weekly, monthly, quarterly, yearly). They post to the books on their date, including any missed while the app was closed. Post now, pause or delete |
+| 🚚 **Bills & Suppliers** | Accounts payable: record supplier bills with line items and due dates (from the supplier's payment terms), see unpaid, overdue and due-in-7-days totals, pay in full or in part (which books the expense), and keep a supplier list with what you owe each. Unpaid bills show on the balance sheet |
 | 🛒 **Sell (POS)** | Tap-to-sell product grid, cart, cash and change, e-wallet, bank or **utang** (store credit). Every sale updates stock and the books automatically |
 | 📦 **Inventory** | Products with cost, price, margin and stock. "Ubos na" low-stock alerts, days-of-stock estimate, best sellers, restocking (recorded as an expense), CSV export |
 | 👥 **Invoices & Utang** | Invoices and utang with an aging report (how late each balance is) and a per-customer utang list. Payment recording, link-free reminders in Hiligaynon/Tagalog/English (SMS, copy, share), a shareable pay link with a QR code, your own QR Ph image on invoices, print/PDF |
@@ -87,6 +92,8 @@ src/lib/statements.ts    P&L, balance sheet, cash flow
 src/lib/filing.ts        return schedules (BIR + VAT/GST abroad), due dates, status, compliance
 src/lib/jurisdictions.ts country presets (authority, portal, currency, VAT/GST rules)
 src/lib/share.ts         consent snapshots, link encoding, fingerprint, lender signals
+src/lib/accounting.ts    bills, recurring posting, bank rules + CSV import, chart of accounts, search, setup tasks
+src/Onboarding.tsx       first-time setup (#/setup)
 src/pages/*              one file per module
 src/Site.tsx             public website / landing page
 src/lib/device.ts        dark mode, PWA install, offline detection

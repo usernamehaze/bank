@@ -13,7 +13,7 @@ function load(): AppState {
       // Fill in anything added in newer versions (e.g. invoices, products) with demo defaults.
       const saved = JSON.parse(raw) as Partial<AppState>;
       const seed = seedState();
-      return { ...seed, ...saved, profile: { ...seed.profile, ...saved.profile } } as AppState;
+      return { ...seed, ...saved, profile: { ...seed.profile, ...saved.profile }, ui: { ...seed.ui, ...saved.ui } } as AppState;
     }
   } catch {
     /* corrupted storage → fall back to demo data */
@@ -43,6 +43,8 @@ interface Store {
   /** Show a short pop-up without adding it to the security alert log. */
   flash: (title: string, detail?: string, severity?: Severity) => void;
   reset: () => void;
+  /** Replace all data (used by onboarding to start fresh or load the demo). */
+  replace: (next: AppState) => void;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -93,8 +95,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const reset = useCallback(() => setState(seedState()), []);
+  const replace = useCallback((next: AppState) => setState(next), []);
 
-  return <Ctx.Provider value={{ state, update, notify, toasts, dismissToast, flash, reset }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ state, update, notify, toasts, dismissToast, flash, reset, replace }}>{children}</Ctx.Provider>;
 }
 
 export function useStore() {

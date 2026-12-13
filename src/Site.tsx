@@ -12,6 +12,7 @@ const FEATURES = [
   { icon: Users, title: 'Invoices & utang list', text: 'Know who owes you and how late. Send polite reminders in Hiligaynon, Tagalog or English, plus a pay link with your GCash details.' },
   { icon: BookOpen, title: 'Bookkeeping + receipt scanning', text: 'Snap a receipt and it reads the store, total and VAT for you. Or type “gastos 800 transport”.' },
   { icon: Receipt, title: 'Tax helper, at home and abroad', text: 'Full BIR support in the Philippines (1701Q, 2551Q, 2550Q, the 8% option, 2307 credits), plus VAT/GST and income tax estimates for Singapore, Australia, the UK, New Zealand, Canada or any country you set up.' },
+  { icon: Landmark, title: 'Full accounting, made simple', text: 'Bank and e-wallet transactions with smart rules, supplier bills, recurring rent and utilities, and a chart of accounts that fills itself in. Everything a full accounting suite does, in plain words.' },
   { icon: FileBarChart, title: 'Bank-ready financial statements', text: 'Profit & loss, balance sheet and cash flow, printable as PDF for your loan application.' },
   { icon: FileCheck2, title: 'Filing Center', text: 'Your tax returns are prepared for you when each period ends. Follow the step-by-step file-and-pay guide, keep the proof, and get warned before deadlines and when your books change after filing.' },
   { icon: Building2, title: 'Share with your bank, on your terms', text: 'Choose exactly what a lender sees and for how long. They get a verified report with your score, statements, filing history and early-warning signals.' },
@@ -227,7 +228,10 @@ export default function Site() {
       <section className="cta-band">
         <h2>Start protecting your negosyo today</h2>
         <p>Free to try. No sign-up needed for the demo.</p>
-        <a href="#/dashboard" className="btn lg light">Open Puhunan <ArrowRight size={18} /></a>
+        <div className="hero-cta">
+          <a href="#/setup" className="btn lg light">Set up my business <ArrowRight size={18} /></a>
+          <a href="#/dashboard" className="btn lg ghost">Explore the demo</a>
+        </div>
       </section>
 
       <footer className="site-foot">

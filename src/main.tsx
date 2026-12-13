@@ -4,6 +4,7 @@ import App from './App';
 import Site from './Site';
 import PayPage from './PayPage';
 import LenderPage from './LenderPage';
+import Onboarding from './Onboarding';
 import { StoreProvider } from './lib/store';
 import { isStandalone } from './lib/device';
 import './styles.css';
@@ -16,16 +17,19 @@ const isSiteRoute = () => {
 
 const isPayRoute = () => window.location.hash.startsWith('#/pay');
 const isLenderRoute = () => window.location.hash.startsWith('#/lender?');
+const isSetupRoute = () => window.location.hash.startsWith('#/setup');
 
 function Root() {
   const [site, setSite] = useState(isSiteRoute);
   const [pay, setPay] = useState(isPayRoute);
   const [lender, setLender] = useState(isLenderRoute);
+  const [setup, setSetup] = useState(isSetupRoute);
   useEffect(() => {
     const on = () => {
       setSite(isSiteRoute());
       setPay(isPayRoute());
       setLender(isLenderRoute());
+      setSetup(isSetupRoute());
       if (!window.location.hash.startsWith('#/') || window.location.hash === '#/') window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', on);
@@ -33,6 +37,7 @@ function Root() {
   }, []);
   if (pay) return <PayPage />;
   if (lender) return <LenderPage />;
+  if (setup) return <Onboarding />;
   return site ? <Site /> : <App />;
 }
 

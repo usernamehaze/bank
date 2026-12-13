@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { isPH } from '../lib/jurisdictions';
 import { intlSettings } from '../lib/filing';
+import { EXPENSE_CATS, SALE_CATS } from '../lib/categories';
 import { useStore } from '../lib/store';
 import { monthlySummaries } from '../lib/finance';
 import { download, monthKey, monthLabel, php, toCSV, today, uid, cur } from '../lib/format';
@@ -8,8 +9,6 @@ import type { Entry, PayMethod } from '../lib/types';
 import { Card, Empty, Field, Stat } from '../components/ui';
 import { ReceiptScanner } from '../components/ReceiptScanner';
 
-const SALE_CATS = ['Store sales', 'Food / kakanin', 'Services', 'Online orders', 'Invoice payments', 'Utang collections', 'Other income'];
-const EXPENSE_CATS = ['Inventory / restock', 'Rent', 'Electricity', 'Water', 'Salaries', 'Transport', 'Supplies', 'Equipment', 'Loan payment', 'Taxes & permits', 'Income tax (BIR)', 'Other'];
 const PERCENTAGE_TAX = 0.03; // non-VAT percentage tax rate (estimate only)
 
 /** Quick-entry parser: "sale 1500 gcash" / "expense 800 transport". */

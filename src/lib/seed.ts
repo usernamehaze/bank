@@ -1,3 +1,4 @@
+import { JURISDICTIONS } from './jurisdictions';
 import type { AppState, Entry, Invoice, PosSale, Product } from './types';
 
 /** Small deterministic PRNG so demo data looks the same every reset. */
@@ -7,6 +8,13 @@ function rng(seed: number) {
     return seed / 4294967296;
   };
 }
+
+/** Next date (YYYY-MM-DD) with the given day of month, after today. */
+const nextDayOfMonth = (now: Date, dom: number) => {
+  const d = new Date(now.getFullYear(), now.getMonth(), dom);
+  if (d <= now) d.setMonth(d.getMonth() + 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 const ILOILO = { city: 'Iloilo City', lat: 10.7202, lon: 122.5621 };
 
@@ -88,6 +96,38 @@ export function seedState(now = new Date()): AppState {
     payment: { gcash: '0917 555 0199 (R. Dela Cruz)', bank: '' },
     tax: { country: 'PH', vatRegistered: false, incomeTaxOption: 'eight', tin: '' },
     // Earlier quarters already filed (nil returns: the store's records in Puhunan start in the second half of the year).
+    suppliers: [
+      { id: 'v1', name: 'Panay Wholesale Trading', phone: '033 555 0201', terms: 15 },
+      { id: 'v2', name: 'Jaro Rice Dealer', phone: '0917 555 0202', terms: 7 },
+      { id: 'v3', name: 'Molo Kakanin Supplies', phone: '0918 555 0203', terms: 30 },
+      { id: 'v4', name: 'Iloilo Ice & Water Co.', phone: '033 555 0204', terms: 0 },
+    ],
+    bills: [
+      { id: 'b1', number: 'PWT-88213', supplierId: 'v1', date: day(20), dueDate: day(5), category: 'Inventory / restock', items: [{ description: 'Canned goods & noodles (assorted)', qty: 1, price: 6850 }], payments: [] },
+      { id: 'b2', number: 'JRD-1142', supplierId: 'v2', date: day(6), dueDate: day(-1), category: 'Inventory / restock', items: [{ description: 'Rice, 2 sacks (50 kg)', qty: 2, price: 2350 }], payments: [] },
+      { id: 'b3', number: 'MKS-0091', supplierId: 'v3', date: day(10), dueDate: day(-20), category: 'Supplies', items: [{ description: 'Banana leaves & glutinous rice', qty: 1, price: 1980 }], payments: [{ id: 'bp1', date: day(4), amount: 1000, method: 'cash' }] },
+      { id: 'b4', number: 'IIW-5521', supplierId: 'v4', date: day(30), dueDate: day(30), category: 'Supplies', items: [{ description: 'Ice and purified water', qty: 1, price: 720 }], payments: [{ id: 'bp2', date: day(29), amount: 720, method: 'ewallet' }] },
+    ],
+    recurring: [
+      { id: 'r1', name: 'Store rent', type: 'expense', amount: 3000, category: 'Rent', method: 'cash', frequency: 'monthly', nextDate: nextDayOfMonth(now, 15), active: true },
+      { id: 'r2', name: 'Water bill', type: 'expense', amount: 450, category: 'Water', method: 'ewallet', frequency: 'monthly', nextDate: nextDayOfMonth(now, 8), active: true },
+      { id: 'r3', name: 'Barangay catering contract', type: 'sale', amount: 2500, category: 'Services', method: 'bank', frequency: 'monthly', nextDate: nextDayOfMonth(now, 28), active: false },
+    ],
+    bankRules: [
+      { id: 'rl1', contains: 'PANAY WHOLESALE', direction: 'out', category: 'Inventory / restock' },
+      { id: 'rl2', contains: 'GCASH IN', direction: 'in', category: 'Store sales' },
+      { id: 'rl3', contains: 'POWER', direction: 'out', category: 'Electricity' },
+    ],
+    bankFeed: [
+      { id: 'bf1', date: day(1), description: 'GCASH IN - J. SANTOS', amount: 640, account: 'ewallet', status: 'review' },
+      { id: 'bf2', date: day(1), description: 'INSTAPAY TO PANAY WHOLESALE TRADING', amount: -4280, account: 'bank', status: 'review' },
+      { id: 'bf3', date: day(2), description: 'GCASH IN - M. REYES', amount: 315, account: 'ewallet', status: 'review' },
+      { id: 'bf4', date: day(3), description: 'BILLS PAY - CITY POWER CO-OP', amount: -2610, account: 'ewallet', status: 'review' },
+      { id: 'bf5', date: day(3), description: 'TRANSFER TO 0919***4471', amount: -1500, account: 'ewallet', status: 'review' },
+      { id: 'bf6', date: day(4), description: 'BANK INTEREST', amount: 12.4, account: 'bank', status: 'review' },
+      { id: 'bf7', date: day(5), description: 'POS PURCHASE - HARDWARE DEPOT', amount: -865, account: 'bank', status: 'review' },
+    ],
+    ui: { bookmarks: ['pos', 'invoices'], hiddenWidgets: [], privacy: false, sidebarCollapsed: false },
     filings: [
       { key: `1701Q-${now.getFullYear()}-Q1`, form: '1701Q', period: `Q1 ${now.getFullYear()}`, payable: 0, lines: [{ label: 'Tax still due', amount: 0 }], filedAt: `${now.getFullYear()}-05-08`, filingRef: 'EBF-0508-21455' },
       { key: `1701Q-${now.getFullYear()}-Q2`, form: '1701Q', period: `Q2 ${now.getFullYear()}`, payable: 0, lines: [{ label: 'Tax still due', amount: 0 }], filedAt: `${now.getFullYear()}-08-11`, filingRef: 'EBF-0811-38820' },
@@ -104,6 +144,10 @@ export function seedState(now = new Date()): AppState {
       billsOnTimeRate: 0.92,
       equipmentValue: 38000,
       cashOnHand: 6500,
+      industry: 'Retail & food',
+      legalType: 'Sole proprietor',
+      role: 'Owner',
+      employees: 'Just the owner',
     },
     entries,
     loans: [
@@ -152,5 +196,22 @@ export function seedState(now = new Date()): AppState {
     ],
     knownDevices: ['Android – Samsung A15'],
     accountBalance: 48500,
+  };
+}
+
+/** A clean slate for a real business: same structure, no demo records. */
+export function emptyState(profile: Partial<AppState['profile']>, country = 'PH', now = new Date()): AppState {
+  const s = seedState(now);
+  return {
+    ...s,
+    profile: {
+      ...s.profile, businessName: '', owner: '', businessType: '', location: '', monthsOperating: 0, existingMonthlyDebt: 0,
+      billsOnTimeRate: 1, equipmentValue: 0, cashOnHand: 0, industry: undefined, legalType: undefined, role: undefined, employees: undefined, ...profile,
+    },
+    entries: [], loans: [], remittances: [], goals: [], fund: { ...s.fund, contributions: [], checklist: {} }, claims: [],
+    alerts: [], transfers: [], logins: [], knownDevices: s.knownDevices.slice(0, 1), accountBalance: 0,
+    customers: [], invoices: [], products: [], posSales: [], payment: {}, certificates: [], filings: [], consents: [],
+    tax: { ...s.tax, country, tin: '', intl: JURISDICTIONS.find((j) => j.code === country)?.preset }, suppliers: [], bills: [], recurring: [], bankRules: [], bankFeed: [],
+    ui: { ...s.ui, bookmarks: [] },
   };
 }

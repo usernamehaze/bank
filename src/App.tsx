@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentType, type RefObject } from 'react';
 import {
-  Bell, BookOpen, Building2, FileCheck2, Share2, ChevronRight, CloudLightning, Download, FileBarChart, Globe, Home, Landmark, LayoutGrid, Moon, Package, Plane, Receipt,
-  RotateCcw, ShieldCheck, ShoppingCart, Sun, TrendingUp, Users, WifiOff, X, type LucideIcon, ShieldAlert, AlertTriangle, Info } from 'lucide-react';
+  AlertTriangle, Bell, BookOpen, Bookmark, BookmarkPlus, Building2, ChevronDown, ChevronRight, ClipboardCheck, CloudLightning, Download, FileBarChart, FileCheck2,
+  FilePlus2, Globe, HandCoins, Home, Info, Landmark, LayoutGrid, Library, ListChecks, Moon, Package, PanelLeftClose, Plane, Plus, Receipt, Repeat, RotateCcw,
+  ScanLine, Search, Settings, Share2, ShieldAlert, ShieldCheck, ShoppingCart, Star, Sun, TrendingUp, Truck, Upload, Users, Wallet, WifiOff, X, type LucideIcon,
+} from 'lucide-react';
 import { useStore } from './lib/store';
-import { timeAgo } from './lib/format';
+import { timeAgo, today } from './lib/format';
 import { useInstall, useOnline, useTheme } from './lib/device';
-import { Badge } from './components/ui';
+import { ongoingTasks, postDueRecurring, searchAll, setupTasks, type SearchResult } from './lib/accounting';
+import { Badge, Progress } from './components/ui';
 import { InstallHelp } from './components/InstallHelp';
 import Dashboard from './pages/Dashboard';
 import Bookkeeping from './pages/Bookkeeping';
@@ -19,127 +22,220 @@ import Inventory from './pages/Inventory';
 import Invoices from './pages/Invoices';
 import Tax from './pages/Tax';
 import Reports from './pages/Reports';
-import Filing from './pages/Filing';
+import Filing, { useFilingSchedule } from './pages/Filing';
 import Share from './pages/Share';
 import LenderPortal from './pages/LenderPortal';
+import Bills from './pages/Bills';
+import Banking from './pages/Banking';
+import Accounts from './pages/Accounts';
+import Recurring from './pages/Recurring';
 import { go, type RouteId } from './lib/nav';
 
-interface Route {
-  id: RouteId;
-  label: string;
-  short: string;
-  icon: LucideIcon;
-  Page: ComponentType;
-  blurb: string;
-  group: 'Negosyo' | 'Finance' | 'Pamilya' | 'Bantay';
-}
+interface Route { id: RouteId; label: string; short: string; icon: LucideIcon; Page: ComponentType; blurb: string }
 
 const ROUTES: Route[] = [
-  { id: 'dashboard', label: 'Dashboard', short: 'Home', icon: Home, Page: Dashboard, blurb: 'Your business at a glance', group: 'Negosyo' },
-  { id: 'pos', label: 'Sell', short: 'Sell', icon: ShoppingCart, Page: Pos, blurb: 'Point of sale', group: 'Negosyo' },
-  { id: 'inventory', label: 'Inventory', short: 'Stock', icon: Package, Page: Inventory, blurb: 'Products & low-stock alerts', group: 'Negosyo' },
-  { id: 'invoices', label: 'Invoices & Utang', short: 'Utang', icon: Users, Page: Invoices, blurb: 'Who owes you, reminders', group: 'Negosyo' },
-  { id: 'books', label: 'Bookkeeping', short: 'Books', icon: BookOpen, Page: Bookkeeping, blurb: 'Sales, expenses, receipts', group: 'Negosyo' },
-  { id: 'reports', label: 'Financial Reports', short: 'Reports', icon: FileBarChart, Page: Reports, blurb: 'P&L, balance sheet, cash flow', group: 'Finance' },
-  { id: 'tax', label: 'Tax Helper', short: 'Tax', icon: Receipt, Page: Tax, blurb: 'Estimates & deadlines, PH and abroad', group: 'Finance' },
-  { id: 'filing', label: 'Filing Center', short: 'Filing', icon: FileCheck2, Page: Filing, blurb: 'Auto-prepared tax returns, file & pay', group: 'Finance' },
-  { id: 'share', label: 'Share with Lender', short: 'Share', icon: Share2, Page: Share, blurb: 'You choose what a bank sees', group: 'Finance' },
-  { id: 'credit', label: 'Credit Score', short: 'Score', icon: TrendingUp, Page: CreditScore, blurb: 'Your score and how to raise it', group: 'Finance' },
-  { id: 'loans', label: 'Loans', short: 'Loans', icon: Landmark, Page: Loans, blurb: 'Apply, review & repay', group: 'Finance' },
-  { id: 'lender', label: 'Lender Portal', short: 'Lender', icon: Building2, Page: LenderPortal, blurb: 'For banks: open shared reports', group: 'Finance' },
-  { id: 'remit', label: 'OFW Remittance', short: 'Padala', icon: Plane, Page: Remittance, blurb: 'Budget and savings goals', group: 'Pamilya' },
-  { id: 'fund', label: 'Disaster Fund', short: 'Fund', icon: CloudLightning, Page: DisasterFund, blurb: 'Typhoon fund & claims', group: 'Pamilya' },
-  { id: 'security', label: 'Security Center', short: 'Bantay', icon: ShieldCheck, Page: Security, blurb: 'Scam & attack protection', group: 'Bantay' },
+  { id: 'dashboard', label: 'Home', short: 'Home', icon: Home, Page: Dashboard, blurb: 'Your business at a glance' },
+  { id: 'reports', label: 'Reports', short: 'Reports', icon: FileBarChart, Page: Reports, blurb: 'P&L, balance sheet, cash flow' },
+  { id: 'banking', label: 'Bank transactions', short: 'Bank', icon: Landmark, Page: Banking, blurb: 'Review, categorise, bank rules' },
+  { id: 'accounts', label: 'Chart of accounts', short: 'Accounts', icon: Library, Page: Accounts, blurb: 'Every account and balance' },
+  { id: 'recurring', label: 'Recurring transactions', short: 'Recurring', icon: Repeat, Page: Recurring, blurb: 'Rent, bills and income that repeat' },
+  { id: 'books', label: 'Bookkeeping', short: 'Books', icon: BookOpen, Page: Bookkeeping, blurb: 'Sales, expenses, receipts' },
+  { id: 'bills', label: 'Bills & Suppliers', short: 'Bills', icon: Truck, Page: Bills, blurb: 'What you owe and when' },
+  { id: 'invoices', label: 'Invoices & Utang', short: 'Utang', icon: Users, Page: Invoices, blurb: 'Who owes you, reminders' },
+  { id: 'pos', label: 'Sell', short: 'Sell', icon: ShoppingCart, Page: Pos, blurb: 'Point of sale' },
+  { id: 'inventory', label: 'Products & Inventory', short: 'Stock', icon: Package, Page: Inventory, blurb: 'Products & low-stock alerts' },
+  { id: 'tax', label: 'Tax Helper', short: 'Tax', icon: Receipt, Page: Tax, blurb: 'Estimates & deadlines, PH and abroad' },
+  { id: 'filing', label: 'Filing Center', short: 'Filing', icon: FileCheck2, Page: Filing, blurb: 'Auto-prepared tax returns, file & pay' },
+  { id: 'credit', label: 'Credit Score', short: 'Score', icon: TrendingUp, Page: CreditScore, blurb: 'Your score and how to raise it' },
+  { id: 'loans', label: 'Loans', short: 'Loans', icon: HandCoins, Page: Loans, blurb: 'Apply, review & repay' },
+  { id: 'share', label: 'Share with Lender', short: 'Share', icon: Share2, Page: Share, blurb: 'You choose what a bank sees' },
+  { id: 'lender', label: 'Lender Portal', short: 'Lender', icon: Building2, Page: LenderPortal, blurb: 'For banks: open shared reports' },
+  { id: 'security', label: 'Security Center', short: 'Bantay', icon: ShieldCheck, Page: Security, blurb: 'Scam & attack protection' },
+  { id: 'remit', label: 'OFW Remittance', short: 'Padala', icon: Plane, Page: Remittance, blurb: 'Budget and savings goals' },
+  { id: 'fund', label: 'Disaster Fund', short: 'Fund', icon: CloudLightning, Page: DisasterFund, blurb: 'Typhoon fund & claims' },
+];
+const R = (id: RouteId) => ROUTES.find((r) => r.id === id)!;
+
+const APPS: { id: string; label: string; icon: LucideIcon; items: RouteId[] }[] = [
+  { id: 'accounting', label: 'Accounting', icon: BookOpen, items: ['banking', 'books', 'accounts', 'recurring'] },
+  { id: 'expenses', label: 'Expenses & Bills', icon: Wallet, items: ['bills'] },
+  { id: 'sales', label: 'Sales & Get Paid', icon: ShoppingCart, items: ['invoices', 'pos', 'inventory'] },
+  { id: 'tax', label: 'Tax', icon: Receipt, items: ['tax', 'filing'] },
+  { id: 'lending', label: 'Lending', icon: Landmark, items: ['credit', 'loans', 'share', 'lender'] },
+  { id: 'family', label: 'Family & Resilience', icon: Plane, items: ['remit', 'fund'] },
 ];
 
-const GROUPS = ['Negosyo', 'Finance', 'Pamilya', 'Bantay'] as const;
+const NEW_MENU: { title: string; items: { label: string; icon: LucideIcon; href: string }[] }[] = [
+  { title: 'Customers', items: [
+    { label: 'Invoice', icon: FilePlus2, href: '#/invoices' }, { label: 'Utang (credit sale)', icon: Users, href: '#/invoices' },
+    { label: 'Sale (POS)', icon: ShoppingCart, href: '#/pos' }, { label: 'Receive payment', icon: Wallet, href: '#/invoices' },
+  ] },
+  { title: 'Suppliers', items: [
+    { label: 'Bill', icon: Truck, href: '#/bills' }, { label: 'Expense', icon: Receipt, href: '#/books' },
+    { label: 'Scan a receipt', icon: ScanLine, href: '#/books' }, { label: 'Pay a bill', icon: HandCoins, href: '#/bills' },
+  ] },
+  { title: 'Other', items: [
+    { label: 'Import bank statement', icon: Upload, href: '#/banking' }, { label: 'Recurring transaction', icon: Repeat, href: '#/recurring' },
+    { label: 'Product', icon: Package, href: '#/inventory' }, { label: 'Tax return', icon: FileCheck2, href: '#/filing' },
+    { label: 'Loan application', icon: Landmark, href: '#/loans' }, { label: 'Check a link or text', icon: ShieldCheck, href: '#/security' },
+  ] },
+];
 
-const TABS: RouteId[] = ['dashboard', 'pos', 'books', 'security'];
+const TABS: RouteId[] = ['dashboard', 'pos', 'security'];
 
 const routeFromHash = (): RouteId => {
   const h = window.location.hash.replace('#/', '') as RouteId;
   return ROUTES.some((r) => r.id === h) ? h : 'dashboard';
 };
 
-const greeting = () => {
-  const h = new Date().getHours();
-  return h < 12 ? 'Maayong aga' : h < 18 ? 'Maayong hapon' : 'Maayong gab-i';
-};
+function useClickAway(open: boolean, close: () => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const on = (e: MouseEvent) => { if ((e.target as Element).closest?.('.mobile-sheet')) return; if (ref.current && !ref.current.contains(e.target as Node)) close(); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('mousedown', on);
+    document.addEventListener('keydown', key);
+    return () => { document.removeEventListener('mousedown', on); document.removeEventListener('keydown', key); };
+  }, [open, close]);
+  return ref;
+}
 
 export default function App() {
-  const { state, update, toasts, dismissToast, reset } = useStore();
+  const { state, update, toasts, dismissToast, reset, flash } = useStore();
   const [route, setRoute] = useState<RouteId>(routeFromHash);
-  const [bellOpen, setBellOpen] = useState(false);
+  const [menu, setMenu] = useState<null | 'bell' | 'new' | 'settings' | 'search'>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [tasksOpen, setTasksOpen] = useState(false);
   const [installHelp, setInstallHelp] = useState(false);
   const [theme, toggleTheme] = useTheme();
   const { mode, install } = useInstall();
   const online = useOnline();
-  const bellRef = useRef<HTMLDivElement>(null);
+  const current = R(route);
+  const [openApps, setOpenApps] = useState<string[]>(() => APPS.filter((a) => a.items.includes(routeFromHash())).map((a) => a.id));
+  const [bookmarksOpen, setBookmarksOpen] = useState(true);
+  const close = useRef(() => setMenu(null)).current;
+  const bellRef = useClickAway(menu === 'bell', close);
+  const newRef = useClickAway(menu === 'new', close);
+  const settingsRef = useClickAway(menu === 'settings', close);
+  const searchRef = useClickAway(menu === 'search', close);
+  const collapsed = state.ui.sidebarCollapsed;
 
   useEffect(() => {
     const on = () => {
-      setRoute(routeFromHash());
-      setBellOpen(false);
+      const r = routeFromHash();
+      setRoute(r);
+      setMenu(null);
       setMoreOpen(false);
+      setTasksOpen(false);
+      const app = APPS.find((a) => a.items.includes(r));
+      if (app) setOpenApps((o) => (o.includes(app.id) ? o : [...o, app.id]));
       window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
 
+  // Post recurring transactions that came due since the app was last opened.
   useEffect(() => {
-    if (!bellOpen) return;
-    const close = (e: MouseEvent) => {
-      if (bellRef.current && !bellRef.current.contains(e.target as Node)) setBellOpen(false);
+    const { entries, templates } = postDueRecurring(state.recurring, today());
+    if (!entries.length) return;
+    update((s) => ({ ...s, recurring: templates, entries: [...s.entries, ...entries.filter((e) => !s.entries.some((x) => x.id === e.id))] }));
+    flash(`${entries.length} recurring transaction(s) posted`, entries.map((e) => e.note).slice(0, 3).join(', '));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // "/" focuses search.
+  const searchInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName;
+      if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) { e.preventDefault(); searchInput.current?.focus(); }
     };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, [bellOpen]);
+    document.addEventListener('keydown', on);
+    return () => document.removeEventListener('keydown', on);
+  }, []);
 
   const unread = state.alerts.filter((a) => !a.read);
   const critical = unread.some((a) => a.severity === 'critical');
-  const current = ROUTES.find((r) => r.id === route)!;
   const Page = current.Page;
-  const firstName = state.profile.owner.split(' ')[0];
 
-  const markAllRead = () => update((s) => ({ ...s, alerts: s.alerts.map((a) => ({ ...a, read: true })) }));
-  const onInstall = async () => {
-    if (mode === 'prompt') await install();
-    else setInstallHelp(true);
+  const filing = useFilingSchedule();
+  const toFile = filing.rows.filter((r) => ['overdue', 'due-soon', 'ready'].includes(r.status));
+  const overdueReturns = toFile.filter((r) => r.status === 'overdue').length;
+  const groups = useMemo(() => setupTasks(state), [state]);
+  const allTasks = groups.flatMap((g) => g.tasks);
+  const setupPct = allTasks.filter((t) => t.done).length / allTasks.length;
+  const ongoing = useMemo(() => ongoingTasks(state, today(), toFile.length, overdueReturns), [state, toFile.length, overdueReturns]);
+
+  const bookmarked = state.ui.bookmarks.includes(route);
+  const toggleBookmark = (id: RouteId = route) => {
+    const on = state.ui.bookmarks.includes(id);
+    update((s) => ({ ...s, ui: { ...s.ui, bookmarks: on ? s.ui.bookmarks.filter((b) => b !== id) : [...s.ui.bookmarks, id] } }));
+    flash(on ? 'Bookmark removed' : 'Bookmarked', `${R(id).label} ${on ? 'removed from' : 'added to'} your bookmarks.`);
   };
-  const onReset = () => {
-    if (confirm('Reset all data back to the demo store?')) reset();
+  const markAllRead = () => update((s) => ({ ...s, alerts: s.alerts.map((a) => ({ ...a, read: true })) }));
+  const onInstall = async () => { if (mode === 'prompt') await install(); else setInstallHelp(true); };
+  const onReset = () => { if (confirm('Reset all data back to the demo store?')) reset(); };
+  const reviewCount = state.bankFeed.filter((t) => t.status === 'review').length;
+  const navLink = (id: RouteId, sub = false) => {
+    const r = R(id);
+    return (
+      <a key={id} href={`#/${id}`} className={`${id === route ? 'active' : ''} ${sub ? 'sub' : ''}`} aria-current={id === route ? 'page' : undefined} title={collapsed ? r.label : undefined}>
+        <r.icon size={sub ? 16 : 18} strokeWidth={2} /> <span className="nav-label">{r.label}</span>
+        {id === 'security' && unread.length > 0 && <em className={`nav-count ${critical ? 'crit' : ''}`}>{unread.length}</em>}
+        {id === 'banking' && reviewCount > 0 && <em className="nav-count">{reviewCount}</em>}
+      </a>
+    );
   };
 
   return (
-    <div className="shell">
+    <div className={`shell ${collapsed ? 'collapsed' : ''}`}>
       <aside className="sidebar">
         <a href="#/" className="brand" title="Back to website">
-          <img src="icons/icon.svg" alt="" width={40} height={40} />
-          <div>
-            <strong>Puhunan</strong>
-            <small>Negosyo + Bantay</small>
-          </div>
+          <img src="icons/icon.svg" alt="" width={36} height={36} />
+          <div className="nav-label"><strong>Puhunan</strong><small>Negosyo + Bantay</small></div>
         </a>
+        <div className="new-wrap" ref={newRef}>
+          <button className="new-btn" onClick={() => setMenu(menu === 'new' ? null : 'new')} aria-expanded={menu === 'new'} aria-haspopup="menu">
+            <Plus size={18} /> <span className="nav-label">New</span>
+          </button>
+          {menu === 'new' && <div className="desktop-only"><NewMenu onClose={close} /></div>}
+        </div>
         <nav aria-label="Main">
-          {GROUPS.map((g) => (
-            <div key={g} className="nav-group">
-              <span className="nav-heading">{g}</span>
-              {ROUTES.filter((r) => r.group === g).map((r) => (
-                <a key={r.id} href={`#/${r.id}`} className={r.id === route ? 'active' : ''} aria-current={r.id === route ? 'page' : undefined}>
-                  <r.icon size={18} strokeWidth={2} /> {r.label}
-                  {r.id === 'security' && unread.length > 0 && <em className={`nav-count ${critical ? 'crit' : ''}`}>{unread.length}</em>}
-                </a>
-              ))}
-            </div>
-          ))}
+          {navLink('dashboard')}
+          <div className="nav-group">
+            <button className="nav-toggle" onClick={() => setBookmarksOpen((o) => !o)} aria-expanded={bookmarksOpen} title={collapsed ? 'Bookmarks' : undefined}>
+              <Bookmark size={18} /> <span className="nav-label">Bookmarks</span> <ChevronDown size={15} className={`chev ${bookmarksOpen ? 'open' : ''}`} />
+            </button>
+            {bookmarksOpen && !collapsed && (
+              <div className="nav-sub">
+                {state.ui.bookmarks.filter((b) => ROUTES.some((r) => r.id === b)).map((b) => navLink(b as RouteId, true))}
+                {!bookmarked && <button className="nav-add" onClick={() => toggleBookmark()}><BookmarkPlus size={15} /> Add this page</button>}
+              </div>
+            )}
+          </div>
+          {navLink('reports')}
+          <span className="nav-heading">Apps</span>
+          {APPS.map((a) => {
+            const open = openApps.includes(a.id);
+            const here = a.items.includes(route);
+            return (
+              <div key={a.id} className="nav-group">
+                <button className={`nav-toggle ${here ? 'here' : ''}`} onClick={() => (collapsed ? go(a.items[0]) : setOpenApps((o) => (open ? o.filter((x) => x !== a.id) : [...o, a.id])))} aria-expanded={open} title={collapsed ? a.label : undefined}>
+                  <a.icon size={18} /> <span className="nav-label">{a.label}</span> <ChevronDown size={15} className={`chev ${open ? 'open' : ''}`} />
+                </button>
+                {open && !collapsed && <div className="nav-sub">{a.items.map((id) => navLink(id, true))}</div>}
+              </div>
+            );
+          })}
+          <span className="nav-heading">Protection</span>
+          {navLink('security')}
         </nav>
         <div className="sidebar-foot">
-          {mode !== 'installed' && <button onClick={onInstall}><Download size={16} /> Install app</button>}
-          <button onClick={toggleTheme}>{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
-          <button onClick={onReset}><RotateCcw size={16} /> Reset demo data</button>
-          <a href="#/"><Globe size={16} /> Website</a>
+          <button onClick={() => update((s) => ({ ...s, ui: { ...s.ui, sidebarCollapsed: !s.ui.sidebarCollapsed } }))} title={collapsed ? 'Expand menu' : 'Collapse menu'} aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}>
+            <PanelLeftClose size={16} className={collapsed ? 'flip' : ''} /> <span className="nav-label">Collapse menu</span>
+          </button>
         </div>
       </aside>
 
@@ -147,36 +243,53 @@ export default function App() {
         <header className="topbar">
           <div className="topbar-title">
             <span className="mobile-logo"><img src="icons/icon.svg" alt="" width={32} height={32} /></span>
-            <div>
-              <small className="mobile-only">{route === 'dashboard' ? `${greeting()}, ${firstName}!` : current.blurb}</small>
-              <h1>{route === 'dashboard' ? <><span className="desktop-only">Dashboard</span><span className="mobile-only">{state.profile.businessName.split("'")[0]}’s</span></> : current.label}</h1>
-              <small className="desktop-only">{state.profile.businessName} · {state.profile.location}</small>
+            <div className="biz">
+              <b>{state.profile.businessName || 'Your business'}</b>
+              <small>{current.label}</small>
             </div>
           </div>
+
+          <div className="search" ref={searchRef}>
+            <SearchBox inputRef={searchInput} open={menu === 'search'} setOpen={(o) => setMenu(o ? 'search' : null)} />
+          </div>
+
           <div className="topbar-actions">
-            <button className="icon-btn desktop-only" onClick={toggleTheme} aria-label="Toggle dark mode">{theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}</button>
+            <button className={`icon-btn desktop-only ${bookmarked ? 'on' : ''}`} onClick={() => toggleBookmark()} aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark this page'} title={bookmarked ? 'Remove bookmark' : 'Bookmark this page'}>
+              <Star size={18} fill={bookmarked ? 'currentColor' : 'none'} />
+            </button>
+            <button className="tasks-btn" onClick={() => setTasksOpen(true)} aria-label="Tasks">
+              <ListChecks size={18} /> <span className="desktop-only">Tasks</span>
+              {ongoing.length > 0 && <span className="bell-count">{ongoing.length}</span>}
+            </button>
             <div className="bell-wrap" ref={bellRef}>
-              <button className={`bell ${critical ? 'crit' : ''}`} onClick={() => setBellOpen((o) => !o)} aria-label={`${unread.length} unread security alerts`}>
+              <button className={`bell ${critical ? 'crit' : ''}`} onClick={() => setMenu(menu === 'bell' ? null : 'bell')} aria-label={`${unread.length} unread security alerts`}>
                 <Bell size={20} />{unread.length > 0 && <span className="bell-count">{unread.length}</span>}
               </button>
-              {bellOpen && (
+              {menu === 'bell' && (
                 <div className="bell-menu">
-                  <div className="bell-head">
-                    <strong>Security alerts</strong>
-                    <button className="link" onClick={markAllRead}>Mark all read</button>
-                  </div>
+                  <div className="bell-head"><strong>Security alerts</strong><button className="link" onClick={markAllRead}>Mark all read</button></div>
                   {state.alerts.slice(0, 8).map((a) => (
                     <div key={a.id} className={`bell-item ${a.read ? '' : 'unread'}`}>
                       <Badge kind={a.severity} />
-                      <div>
-                        <b>{a.title}</b>
-                        <p>{a.detail}</p>
-                        <small>{timeAgo(a.time)} · {a.source}</small>
-                      </div>
+                      <div><b>{a.title}</b><p>{a.detail}</p><small>{timeAgo(a.time)} · {a.source}</small></div>
                     </div>
                   ))}
                   {state.alerts.length === 0 && <p className="empty">No alerts. You're safe for now.</p>}
-                  <button className="btn block" onClick={() => { setBellOpen(false); go('security'); }}>Open Security Center</button>
+                  <button className="btn block" onClick={() => { close(); go('security'); }}>Open Security Center</button>
+                </div>
+              )}
+            </div>
+            <div className="bell-wrap desktop-only" ref={settingsRef}>
+              <button className="icon-btn" onClick={() => setMenu(menu === 'settings' ? null : 'settings')} aria-label="Settings" aria-expanded={menu === 'settings'}><Settings size={19} /></button>
+              {menu === 'settings' && (
+                <div className="bell-menu settings-menu" role="menu">
+                  <strong>{state.profile.businessName}</strong>
+                  <small className="muted">{state.profile.owner} · {state.profile.role ?? 'Owner'}</small>
+                  <a href="#/setup"><ClipboardCheck size={16} /> Business setup</a>
+                  <button onClick={toggleTheme}>{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
+                  {mode !== 'installed' && <button onClick={onInstall}><Download size={16} /> Install app</button>}
+                  <button onClick={onReset}><RotateCcw size={16} /> Reset demo data</button>
+                  <a href="#/"><Globe size={16} /> Website</a>
                 </div>
               )}
             </div>
@@ -186,44 +299,54 @@ export default function App() {
         {!online && <div className="offline-bar"><WifiOff size={16} /> You’re offline — everything still works and saves on this device.</div>}
 
         <main className="content" key={route}>
+          {route !== 'dashboard' && (
+            <div className="page-head"><h1>{current.label}</h1><small className="muted">{current.blurb}</small></div>
+          )}
           <Page />
         </main>
       </div>
 
       {/* Mobile bottom tab bar */}
       <nav className="tabbar" aria-label="Main">
-        {TABS.map((id) => {
-          const r = ROUTES.find((x) => x.id === id)!;
-          return (
-            <a key={id} href={`#/${id}`} className={route === id ? 'on' : ''} aria-current={route === id ? 'page' : undefined}>
-              <span className="tab-icon"><r.icon size={22} />{id === 'security' && unread.length > 0 && <i className={critical ? 'crit' : ''}>{unread.length}</i>}</span>
-              {r.short}
-            </a>
-          );
-        })}
+        {TABS.slice(0, 2).map((id) => <TabLink key={id} id={id} route={route} />)}
+        <button className="tab-new" onClick={() => setMenu('new')} aria-label="New"><span><Plus size={26} /></span></button>
+        <TabLink id="security" route={route} badge={unread.length} crit={critical} />
         <button className={moreOpen || !TABS.includes(route) ? 'on' : ''} onClick={() => setMoreOpen(true)}>
           <span className="tab-icon"><LayoutGrid size={22} /></span>More
         </button>
       </nav>
+      {menu === 'new' && (
+        <div className="sheet-backdrop mobile-sheet" onClick={close}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="New" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-grip" />
+            <NewMenu onClose={close} inline />
+          </div>
+        </div>
+      )}
 
       {moreOpen && (
         <div className="sheet-backdrop" onClick={() => setMoreOpen(false)}>
           <div className="sheet" role="dialog" aria-modal="true" aria-label="More" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-grip" />
-            <div className="row-between">
-              <h3>More</h3>
-              <button className="icon-btn" onClick={() => setMoreOpen(false)} aria-label="Close"><X size={18} /></button>
-            </div>
-            <div className="sheet-grid">
-              {ROUTES.filter((r) => !TABS.includes(r.id)).map((r) => (
-                <a key={r.id} href={`#/${r.id}`} className={route === r.id ? 'on' : ''}>
-                  <span className="sheet-icon"><r.icon size={22} /></span>
-                  <b>{r.label}</b>
-                  <small>{r.blurb}</small>
-                </a>
-              ))}
-            </div>
+            <div className="row-between"><h3>More</h3><button className="icon-btn" onClick={() => setMoreOpen(false)} aria-label="Close"><X size={18} /></button></div>
+            {[{ id: 'main', label: 'Main', items: ['reports'] as RouteId[] }, ...APPS].map((a) => (
+              <div key={a.id}>
+                <span className="sheet-heading">{a.label}</span>
+                <div className="sheet-grid">
+                  {a.items.map((id) => {
+                    const r = R(id);
+                    return (
+                      <a key={id} href={`#/${id}`} className={route === id ? 'on' : ''}>
+                        <span className="sheet-icon"><r.icon size={22} /></span><b>{r.label}</b><small>{r.blurb}</small>
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
             <div className="sheet-list">
+              <button onClick={() => { setMoreOpen(false); setTasksOpen(true); }}><ListChecks size={18} /> Tasks & setup <ChevronRight size={16} /></button>
+              <a href="#/setup"><ClipboardCheck size={18} /> Business setup <ChevronRight size={16} /></a>
               {mode !== 'installed' && <button onClick={onInstall}><Download size={18} /> Install app on this phone <ChevronRight size={16} /></button>}
               <button onClick={toggleTheme}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />} {theme === 'dark' ? 'Light mode' : 'Dark mode'} <ChevronRight size={16} /></button>
               <button onClick={onReset}><RotateCcw size={18} /> Reset demo data <ChevronRight size={16} /></button>
@@ -233,20 +356,166 @@ export default function App() {
         </div>
       )}
 
+      {tasksOpen && (
+        <div className="drawer-backdrop" onClick={() => setTasksOpen(false)}>
+          <aside className="drawer" role="dialog" aria-modal="true" aria-label="Tasks" onClick={(e) => e.stopPropagation()}>
+            <TasksPanel groups={groups} pct={setupPct} ongoing={ongoing} onClose={() => setTasksOpen(false)} />
+          </aside>
+        </div>
+      )}
+
       {installHelp && <InstallHelp onClose={() => setInstallHelp(false)} />}
 
       <div className="toasts" aria-live="assertive">
         {toasts.map((t) => (
           <div key={t.id} className={`toast toast-${t.severity}`} role="alert">
             <div className="toast-icon">{t.severity === 'critical' ? <ShieldAlert size={22} /> : t.severity === 'warning' ? <AlertTriangle size={22} /> : <Info size={22} />}</div>
-            <div>
-              <b>{t.title}</b>
-              <p>{t.detail}</p>
-            </div>
+            <div><b>{t.title}</b><p>{t.detail}</p></div>
             <button onClick={() => dismissToast(t.id)} aria-label="Dismiss">×</button>
           </div>
         ))}
       </div>
     </div>
+  );
+}
+
+function TabLink({ id, route, badge = 0, crit = false }: { id: RouteId; route: RouteId; badge?: number; crit?: boolean }) {
+  const r = R(id);
+  return (
+    <a href={`#/${id}`} className={route === id ? 'on' : ''} aria-current={route === id ? 'page' : undefined}>
+      <span className="tab-icon"><r.icon size={22} />{badge > 0 && <i className={crit ? 'crit' : ''}>{badge}</i>}</span>
+      {r.short}
+    </a>
+  );
+}
+
+function NewMenu({ onClose, inline = false }: { onClose: () => void; inline?: boolean }) {
+  return (
+    <div className={inline ? 'new-menu inline' : 'new-menu'} role="menu">
+      {NEW_MENU.map((col) => (
+        <div key={col.title}>
+          <span className="new-heading">{col.title}</span>
+          {col.items.map((it) => (
+            <a key={it.label} href={it.href} role="menuitem" onClick={onClose}><it.icon size={16} /> {it.label}</a>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SearchBox({ inputRef, open, setOpen }: { inputRef: RefObject<HTMLInputElement>; open: boolean; setOpen: (o: boolean) => void }) {
+  const { state } = useStore();
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState(0);
+  const results: SearchResult[] = useMemo(() => searchAll(state, q, ROUTES.map((r) => ({ id: r.id, label: r.label, blurb: r.blurb }))), [state, q]);
+  const pick = (r?: SearchResult) => {
+    if (!r) return;
+    window.location.hash = r.href.slice(1);
+    setQ('');
+    setOpen(false);
+    inputRef.current?.blur();
+  };
+  return (
+    <>
+      <label className="search-box">
+        <Search size={17} />
+        <input
+          ref={inputRef} value={q} placeholder="Navigate or find transactions, customers, suppliers, reports" aria-label="Search"
+          onFocus={() => setOpen(true)}
+          onChange={(e) => { setQ(e.target.value); setSel(0); setOpen(true); }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(results.length - 1, s + 1)); }
+            if (e.key === 'ArrowUp') { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
+            if (e.key === 'Enter') pick(results[sel]);
+            if (e.key === 'Escape') { setOpen(false); inputRef.current?.blur(); }
+          }}
+        />
+        <kbd className="desktop-only">/</kbd>
+      </label>
+      {open && (
+        <div className="search-results" role="listbox">
+          {!q.trim() && (
+            <>
+              <span className="new-heading">Jump to</span>
+              {(['banking', 'bills', 'invoices', 'reports', 'filing', 'security'] as RouteId[]).map((id) => {
+                const r = R(id);
+                return <button key={id} onMouseDown={(e) => e.preventDefault()} onClick={() => pick({ kind: 'Page', label: r.label, sub: r.blurb, href: `#/${id}` })}><r.icon size={15} /> {r.label}</button>;
+              })}
+            </>
+          )}
+          {q.trim() && results.length === 0 && <p className="empty">No matches for “{q}”.</p>}
+          {results.map((r, i) => (
+            <button key={r.kind + r.label + i} className={i === sel ? 'sel' : ''} role="option" aria-selected={i === sel} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(r)} onMouseEnter={() => setSel(i)}>
+              <span className="kind">{r.kind}</span>
+              <span><b>{r.label}</b><small>{r.sub}</small></span>
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function TasksPanel({ groups, pct, ongoing, onClose }: { groups: ReturnType<typeof setupTasks>; pct: number; ongoing: ReturnType<typeof ongoingTasks>; onClose: () => void }) {
+  const [tab, setTab] = useState<'setup' | 'ongoing'>(pct >= 1 ? 'ongoing' : 'setup');
+  const [open, setOpen] = useState<string | null>(groups.find((g) => g.tasks.some((t) => !t.done))?.id ?? null);
+  return (
+    <>
+      <div className="row-between drawer-head">
+        <h3>Tasks</h3>
+        <button className="icon-btn" onClick={onClose} aria-label="Close"><X size={18} /></button>
+      </div>
+      <div className="seg">
+        <button className={tab === 'setup' ? 'on' : ''} onClick={() => setTab('setup')}>Setup</button>
+        <button className={tab === 'ongoing' ? 'on' : ''} onClick={() => setTab('ongoing')}>Ongoing ({ongoing.length})</button>
+      </div>
+      {tab === 'setup' ? (
+        <>
+          <div className="setup-progress">
+            <b>Get Puhunan ready to use</b>
+            <small className="muted">{Math.round(pct * 100)}% complete</small>
+            <Progress value={pct} />
+          </div>
+          {groups.map((g) => {
+            const done = g.tasks.filter((t) => t.done).length;
+            const isOpen = open === g.id;
+            return (
+              <div key={g.id} className="task-group">
+                <button className="task-group-head" onClick={() => setOpen(isOpen ? null : g.id)} aria-expanded={isOpen}>
+                  <span><b>{g.title}</b><small className="muted">{done}/{g.tasks.length} done</small></span>
+                  <ChevronDown size={16} className={`chev ${isOpen ? 'open' : ''}`} />
+                </button>
+                {isOpen && (
+                  <ul>
+                    {g.tasks.map((t) => (
+                      <li key={t.id} className={t.done ? 'done' : ''}>
+                        <span className="tick">{t.done ? '✓' : ''}</span>
+                        <a href={t.href}>{t.label}</a>
+                        {!t.done && <ChevronRight size={15} />}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+          <a className="btn ghost block" href="#/setup"><ClipboardCheck size={16} /> Edit business details</a>
+        </>
+      ) : (
+        <ul className="ongoing">
+          {ongoing.length === 0 && <li className="empty">Nothing needs your attention. Nice work!</li>}
+          {ongoing.map((t) => (
+            <li key={t.id}>
+              <a href={t.href}>
+                <Badge kind={t.severity} />
+                <span><b>{t.label}</b><small className="muted">{t.detail}</small></span>
+                <ChevronRight size={15} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }

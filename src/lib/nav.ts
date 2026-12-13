@@ -1,4 +1,4 @@
-export type RouteId = 'dashboard' | 'pos' | 'inventory' | 'invoices' | 'books' | 'reports' | 'tax' | 'filing' | 'share' | 'lender' | 'credit' | 'loans' | 'remit' | 'fund' | 'security';
+export type RouteId = 'dashboard' | 'pos' | 'inventory' | 'invoices' | 'books' | 'reports' | 'tax' | 'filing' | 'share' | 'lender' | 'credit' | 'loans' | 'remit' | 'fund' | 'security' | 'bills' | 'banking' | 'accounts' | 'recurring';
 
 export const go = (id: RouteId) => {
   window.location.hash = `#/${id}`;

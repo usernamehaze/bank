@@ -113,3 +113,29 @@ export function Field({ label, children, hint }: { label: string; children: Reac
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="empty">{children}</p>;
 }
+
+/** Donut chart for category breakdowns. Uses tints of the three brand colours. */
+export function Donut({ data, format, size = 150 }: { data: { label: string; value: number }[]; format: (n: number) => string; size?: number }) {
+  const total = data.reduce((a, d) => a + d.value, 0);
+  const tones = ['var(--gold)', 'color-mix(in srgb, var(--gold) 55%, var(--card))', 'var(--accent)', 'color-mix(in srgb, var(--ink) 75%, var(--card))', 'color-mix(in srgb, var(--gold) 25%, var(--card))', 'var(--line)'];
+  const r = 15.9155; // circumference 100
+  let offset = 25;
+  return (
+    <div className="donut">
+      <svg viewBox="0 0 42 42" width={size} height={size} role="img" aria-label="Donut chart" className="chart">
+        <circle cx="21" cy="21" r={r} fill="none" stroke="var(--line)" strokeWidth="6" />
+        {total > 0 && data.map((d, i) => {
+          const pct = (d.value / total) * 100;
+          const el = <circle key={d.label} cx="21" cy="21" r={r} fill="none" stroke={tones[i % tones.length]} strokeWidth="6" strokeDasharray={`${pct} ${100 - pct}`} strokeDashoffset={offset}><title>{`${d.label}: ${format(d.value)}`}</title></circle>;
+          offset -= pct;
+          return el;
+        })}
+      </svg>
+      <ul className="donut-legend">
+        {data.map((d, i) => (
+          <li key={d.label}><i style={{ background: tones[i % tones.length] }} /><span>{d.label}</span><b>{format(d.value)}</b></li>
+        ))}
+      </ul>
+    </div>
+  );
+}
