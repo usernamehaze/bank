@@ -24,7 +24,7 @@ export default function Accounts() {
       <Card title="Chart of accounts" className="span-2" action={
         <button className="btn ghost sm" onClick={() => download(`chart-of-accounts-${today()}.csv`, toCSV(accounts.map((a) => ({ Code: a.code, Account: a.name, Type: a.type, Detail: a.detail, Balance: a.balance.toFixed(2) }))))}><Download size={14} /> Export</button>
       }>
-        <p className="muted">Every account Puhunan keeps for you, filled in automatically from your sales, bills, invoices and stock. Balances for income and expenses are for {year} so far.</p>
+        <p className="muted">Every account Centimo keeps for you, filled in automatically from your sales, bills, invoices and stock. Balances for income and expenses are for {year} so far.</p>
         <div className="row coa-filter">
           <input aria-label="Filter accounts" placeholder="Filter by name or code" value={q} onChange={(e) => setQ(e.target.value)} />
           <div className="chips scroll">

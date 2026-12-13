@@ -68,7 +68,7 @@ export default function Filing() {
   return (
     <div className="grid">
       <div className="note span-2">
-        <Info size={16} style={{ verticalAlign: -3 }} /> Puhunan <b>prepares</b> your returns from your books. You still submit them yourself on {j.authority}'s own system ({j.portal}) and pay through an official channel. Puhunan never asks for your tax portal password. Check the figures, or have an accountant check them, before you file.
+        <Info size={16} style={{ verticalAlign: -3 }} /> Centimo <b>prepares</b> your returns from your books. You still submit them yourself on {j.authority}'s own system ({j.portal}) and pay through an official channel. Centimo never asks for your tax portal password. Check the figures, or have an accountant check them, before you file.
       </div>
 
       <div className="stats span-2">

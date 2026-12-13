@@ -194,7 +194,7 @@ export default function App() {
       <aside className="sidebar">
         <a href="#/" className="brand" title="Back to website">
           <img src="icons/icon.svg" alt="" width={36} height={36} />
-          <div className="nav-label"><strong>Puhunan</strong><small>Negosyo + Bantay</small></div>
+          <div className="nav-label"><strong>Centimo</strong><small>Every centimo counts</small></div>
         </a>
         <div className="new-wrap" ref={newRef}>
           <button className="new-btn" onClick={() => setMenu(menu === 'new' ? null : 'new')} aria-expanded={menu === 'new'} aria-haspopup="menu">
@@ -473,7 +473,7 @@ function TasksPanel({ groups, pct, ongoing, onClose }: { groups: ReturnType<type
       {tab === 'setup' ? (
         <>
           <div className="setup-progress">
-            <b>Get Puhunan ready to use</b>
+            <b>Get Centimo ready to use</b>
             <small className="muted">{Math.round(pct * 100)}% complete</small>
             <Progress value={pct} />
           </div>

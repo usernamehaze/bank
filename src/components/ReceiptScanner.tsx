@@ -94,7 +94,7 @@ export function ReceiptScanner({ categories }: { categories: string[] }) {
               <div><b>{label ?? 'Working'}…</b><div className="progress"><div className="progress-bar" style={{ width: `${Math.round(busy.progress * 100)}%` }} /></div><small className="muted">First scan downloads the reader (~7 MB), then it works offline.</small></div>
             </div>
           )}
-          {!busy && !form && <p className="muted">Snap a photo of any receipt or bill. Puhunan reads the store, date, total and VAT, then saves it as an expense.</p>}
+          {!busy && !form && <p className="muted">Snap a photo of any receipt or bill. Centimo reads the store, date, total and VAT, then saves it as an expense.</p>}
           {form && (
             <form className="form" onSubmit={save}>
               <p className={`note ${confidence < 1 ? 'warn' : ''}`}>{confidence === 1 ? <><CheckCircle2 size={15} className="ico" aria-hidden /> Read everything — please double-check.</> : <><AlertTriangle size={15} className="ico" aria-hidden /> Some details were unclear. Please check and fill in.</>}</p>

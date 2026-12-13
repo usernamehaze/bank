@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 /* ---------- Theme (light / dark / system) ---------- */
 
 export type Theme = 'light' | 'dark';
-const THEME_KEY = 'puhunan.theme';
+const THEME_KEY = 'centimo.theme';
 
 // Black & gold looks best on black, so dark is the default until the user picks light.
 const defaultTheme = (): Theme => 'dark';
@@ -14,7 +14,7 @@ export function applyTheme(t: Theme) {
 }
 
 export function useTheme(): [Theme, () => void] {
-  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem(THEME_KEY) as Theme | null) ?? defaultTheme());
+  const [theme, setTheme] = useState<Theme>(() => ((localStorage.getItem(THEME_KEY) ?? localStorage.getItem('puhunan.theme')) as Theme | null) ?? defaultTheme());
   useEffect(() => applyTheme(theme), [theme]);
   const toggle = () =>
     setTheme((t) => {

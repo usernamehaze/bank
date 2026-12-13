@@ -7,7 +7,7 @@ import { php, php2, today, cur } from '../lib/format';
 import type { LoanApp, LoanStatus } from '../lib/types';
 import { Badge, Card, Empty, Field, Stat } from '../components/ui';
 
-const DOCS = ['Valid ID', 'Barangay business permit', 'DTI registration', 'Proof of address', 'Bookkeeping records (Puhunan)', 'Photos of business'];
+const DOCS = ['Valid ID', 'Barangay business permit', 'DTI registration', 'Proof of address', 'Bookkeeping records (Centimo)', 'Photos of business'];
 const STATUS_FLOW: LoanStatus[] = ['submitted', 'review', 'approved', 'disbursed'];
 const STATUS_LABEL: Record<LoanStatus, string> = { submitted: 'Submitted', review: 'Under review', approved: 'Approved', rejected: 'Rejected', disbursed: 'Disbursed' };
 
@@ -21,12 +21,12 @@ export default function Loans() {
   const { state, update } = useStore();
   const [view, setView] = useState<'apply' | 'officer'>(() => {
     // The Lender Portal sends officers straight to the review queue.
-    const v = sessionStorage.getItem('puhunan.loansView');
-    sessionStorage.removeItem('puhunan.loansView');
+    const v = sessionStorage.getItem('centimo.loansView');
+    sessionStorage.removeItem('centimo.loansView');
     return v === 'officer' ? 'officer' : 'apply';
   });
   const credit = useMemo(() => scoreBusiness(state.profile, state.entries), [state.profile, state.entries]);
-  const [form, setForm] = useState({ amount: String(credit.recommendedLoan || 30000), termMonths: '12', annualRate: '20', purpose: '', docs: ['Valid ID', 'Bookkeeping records (Puhunan)'] as string[] });
+  const [form, setForm] = useState({ amount: String(credit.recommendedLoan || 30000), termMonths: '12', annualRate: '20', purpose: '', docs: ['Valid ID', 'Bookkeeping records (Centimo)'] as string[] });
   const [selected, setSelected] = useState<string | null>(state.loans[0]?.id ?? null);
 
   const amount = Number(form.amount) || 0;

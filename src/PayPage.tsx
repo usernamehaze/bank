@@ -38,7 +38,7 @@ export default function PayPage() {
             <p className="note"><ShieldCheck size={16} style={{ verticalAlign: -3 }} /> Only pay to the account the store gave you in person. Never share your OTP or PIN with anyone.</p>
           </>
         )}
-        <p className="muted center"><small>Sent with Puhunan</small></p>
+        <p className="muted center"><small>Sent with Centimo</small></p>
       </div>
     </div>
   );

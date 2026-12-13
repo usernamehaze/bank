@@ -4,11 +4,12 @@ import type { AlertSource, AppState, SecurityAlert, Severity } from './types';
 import { seedState } from './seed';
 import { setCurrency, uid } from './format';
 
-const KEY = 'puhunan.state.v1';
+const KEY = 'centimo.state.v1';
+const OLD_KEY = 'puhunan.state.v1'; // before the rename; read once so existing data carries over
 
 function load(): AppState {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY);
     if (raw) {
       // Fill in anything added in newer versions (e.g. invoices, products) with demo defaults.
       const saved = JSON.parse(raw) as Partial<AppState>;

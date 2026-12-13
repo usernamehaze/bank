@@ -104,7 +104,7 @@ export default function Dashboard() {
     ),
     bank: (
       <Card title="Bank accounts" key="bank" action={<button className="link" onClick={() => go('banking')}>Go to banking →</button>}>
-        <div className="acct-row"><span><b>Bank & e-wallet</b><small className="muted">Balance in Puhunan</small></span><b>{A(state.accountBalance)}</b></div>
+        <div className="acct-row"><span><b>Bank & e-wallet</b><small className="muted">Balance in Centimo</small></span><b>{A(state.accountBalance)}</b></div>
         <div className="acct-row"><span><b>Cash on hand</b><small className="muted">Cash drawer</small></span><b>{A(state.profile.cashOnHand)}</b></div>
         <button className="acct-review" onClick={() => go('banking')}>
           {review.length ? <><b>{review.length} transaction(s)</b> to review</> : 'All bank transactions reviewed'} <ChevronRight size={15} />

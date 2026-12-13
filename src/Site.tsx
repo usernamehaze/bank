@@ -39,9 +39,9 @@ const SAMPLES = [
 
 const FAQ = [
   { q: 'Is my data safe?', a: 'In this version, everything stays on your own phone or computer — nothing is uploaded. Scam checks run on your device, so your messages are never sent anywhere.' },
-  { q: 'Does it work without internet?', a: 'Yes. Once installed, Puhunan works offline: you can log sales and scan messages even with weak signal.' },
+  { q: 'Does it work without internet?', a: 'Yes. Once installed, Centimo works offline: you can log sales and scan messages even with weak signal.' },
   { q: 'How is the credit score computed?', a: 'From seven factors you can see and improve: record history, sales consistency, profit, sales trend, digital payments, bills paid on time and existing debt.' },
-  { q: 'Is this a bank?', a: 'No. Puhunan is a tool that helps businesses get loan-ready and helps cooperatives and rural banks review applications faster.' },
+  { q: 'Is this a bank?', a: 'No. Centimo is a tool that helps businesses get loan-ready and helps cooperatives and rural banks review applications faster.' },
   { q: 'What should I do if I already sent money to a scammer?', a: 'Call your bank or e-wallet’s official hotline right away to try to freeze the transfer, then report to the CICC hotline 1326.' },
 ];
 
@@ -61,7 +61,7 @@ export default function Site() {
   return (
     <div className="site">
       <header className="site-nav">
-        <a href="#/" className="site-brand"><img src="icons/icon.svg" alt="" width={36} height={36} /> Puhunan</a>
+        <a href="#/" className="site-brand"><img src="icons/icon.svg" alt="" width={36} height={36} /> Centimo</a>
         <nav className={menu ? 'open' : ''} onClick={() => setMenu(false)}>
           <a href="#features" onClick={(e) => { e.preventDefault(); document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' }); }}>Features</a>
           <a href="#security" onClick={(e) => { e.preventDefault(); document.getElementById('security')?.scrollIntoView({ behavior: 'smooth' }); }}>Security</a>
@@ -78,8 +78,8 @@ export default function Site() {
       <section className="hero">
         <div className="hero-copy">
           <span className="eyebrow">Built in Iloilo for Filipino small businesses</span>
-          <h1>Grow your negosyo.<br /><span>Guard your pera.</span></h1>
-          <p>Puhunan keeps your books, builds your credit score, gets you loan-ready — and stops scammers before they reach your money.</p>
+          <h1>Every centimo counts.<br /><span>Guard every one.</span></h1>
+          <p>Centimo keeps your books, builds your credit score, gets you loan-ready — and stops scammers before they reach your money.</p>
           <div className="hero-cta">
             <a href="#/dashboard" className="btn lg">Try the live demo <ArrowRight size={18} /></a>
             <button className="btn lg ghost" onClick={onInstall} disabled={mode === 'installed'}>
@@ -174,7 +174,7 @@ export default function Site() {
           <div>
             <span className="eyebrow">For cooperatives & rural banks</span>
             <h2>Lend to the businesses others can’t see</h2>
-            <p>Most micro-businesses have no credit bureau record. Puhunan turns their daily records into an explainable score you can act on.</p>
+            <p>Most micro-businesses have no credit bureau record. Centimo turns their daily records into an explainable score you can act on.</p>
             <ul className="checks-list">
               <li><Check size={18} /> Digital applications with document checklists</li>
               <li><Check size={18} /> Explainable risk score on every application</li>
@@ -226,7 +226,7 @@ export default function Site() {
       </section>
 
       <section className="cta-band">
-        <h2>Start protecting your negosyo today</h2>
+        <h2>Start making every centimo count</h2>
         <p>Free to try. No sign-up needed for the demo.</p>
         <div className="hero-cta">
           <a href="#/setup" className="btn lg light">Set up my business <ArrowRight size={18} /></a>
@@ -235,9 +235,9 @@ export default function Site() {
       </section>
 
       <footer className="site-foot">
-        <div className="site-brand"><img src="icons/icon.svg" alt="" width={28} height={28} /> Puhunan</div>
+        <div className="site-brand"><img src="icons/icon.svg" alt="" width={28} height={28} /> Centimo</div>
         <p>Scam or cybercrime? Call the CICC hotline <b>1326</b>. Emergencies: <b>911</b>.</p>
-        <p className="muted">Estimates are for guidance only and are not financial, tax or legal advice. © {new Date().getFullYear()} Puhunan · Made in Iloilo City</p>
+        <p className="muted">Estimates are for guidance only and are not financial, tax or legal advice. © {new Date().getFullYear()} Centimo · Made in Iloilo City</p>
       </footer>
 
       {showInstall && <InstallHelp onClose={() => setShowInstall(false)} />}

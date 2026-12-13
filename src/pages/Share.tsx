@@ -129,7 +129,7 @@ export default function Share() {
             </table>
           </div>
         )}
-        <p className="muted"><small><Info size={13} style={{ verticalAlign: -2 }} /> Expiry is checked every time the link is opened. In this offline version, revoking records that you withdrew consent. The link itself still works until it expires, so tell the lender too. When a bank connects through the Puhunan server, revoking cuts off access right away. Shorter durations are safer.</small></p>
+        <p className="muted"><small><Info size={13} style={{ verticalAlign: -2 }} /> Expiry is checked every time the link is opened. In this offline version, revoking records that you withdrew consent. The link itself still works until it expires, so tell the lender too. When a bank connects through the Centimo server, revoking cuts off access right away. Shorter durations are safer.</small></p>
       </Card>
     </div>
   );

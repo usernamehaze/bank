@@ -63,7 +63,7 @@ export default function Bookkeeping() {
 
   const exportCSV = () =>
     download(
-      `puhunan-books-${filterMonth}.csv`,
+      `centimo-books-${filterMonth}.csv`,
       toCSV(shown.map((e) => ({ date: e.date, type: e.type, category: e.category, method: e.method, amount: e.amount, note: e.note }))),
     );
 

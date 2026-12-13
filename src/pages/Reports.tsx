@@ -121,7 +121,7 @@ export default function Reports() {
           </table>
         )}
 
-        <p className="fs-note">Prepared from the business’s own records on a cash basis using Puhunan, {today()}. Unaudited. {stmt === 'bs' ? 'Equity is the difference between assets and liabilities.' : ''}</p>
+        <p className="fs-note">Prepared from the business’s own records on a cash basis using Centimo, {today()}. Unaudited. {stmt === 'bs' ? 'Equity is the difference between assets and liabilities.' : ''}</p>
         <div className="fs-sign">
           <div><span /> {state.profile.owner}<br /><small>Owner / Proprietor</small></div>
         </div>

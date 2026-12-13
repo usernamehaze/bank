@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'Puhunan — Negosyo + Bantay',
-        short_name: 'Puhunan',
+        name: 'Centimo — Books, tax & scam protection',
+        short_name: 'Centimo',
         description: 'Bookkeeping, credit scoring, loans and scam protection for Filipino small businesses.',
         lang: 'en-PH',
         start_url: './#/dashboard',

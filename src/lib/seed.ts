@@ -95,7 +95,7 @@ export function seedState(now = new Date()): AppState {
     posSales,
     payment: { gcash: '0917 555 0199 (R. Dela Cruz)', bank: '' },
     tax: { country: 'PH', vatRegistered: false, incomeTaxOption: 'eight', tin: '' },
-    // Earlier quarters already filed (nil returns: the store's records in Puhunan start in the second half of the year).
+    // Earlier quarters already filed (nil returns: the store's records in Centimo start in the second half of the year).
     suppliers: [
       { id: 'v1', name: 'Panay Wholesale Trading', phone: '033 555 0201', terms: 15 },
       { id: 'v2', name: 'Jaro Rice Dealer', phone: '0917 555 0202', terms: 7 },
@@ -151,7 +151,7 @@ export function seedState(now = new Date()): AppState {
     },
     entries,
     loans: [
-      { id: 'L-1001', createdAt: day(12), applicant: 'Rosa Dela Cruz', business: "Inday Rosa's Sari-Sari & Kakanin", amount: 50000, termMonths: 12, annualRate: 0.2, purpose: 'Add a chest freezer and stock frozen goods', docs: ['Valid ID', 'Barangay business permit', 'Bookkeeping records (Puhunan)'], status: 'review', creditScore: undefined, paymentsMade: 0 },
+      { id: 'L-1001', createdAt: day(12), applicant: 'Rosa Dela Cruz', business: "Inday Rosa's Sari-Sari & Kakanin", amount: 50000, termMonths: 12, annualRate: 0.2, purpose: 'Add a chest freezer and stock frozen goods', docs: ['Valid ID', 'Barangay business permit', 'Bookkeeping records (Centimo)'], status: 'review', creditScore: undefined, paymentsMade: 0 },
       { id: 'L-1002', createdAt: day(40), applicant: 'Jun Villanueva', business: 'JV Tricycle Parts', amount: 30000, termMonths: 6, annualRate: 0.22, purpose: 'Restock tires and spare parts', docs: ['Valid ID', 'DTI registration', 'Proof of address'], status: 'disbursed', creditScore: 702, disbursedAt: day(35), paymentsMade: 1 },
       { id: 'L-1003', createdAt: day(3), applicant: 'Marites Gonzaga', business: 'Gonzaga Bakeshop', amount: 120000, termMonths: 24, annualRate: 0.18, purpose: 'New oven', docs: ['Valid ID'], status: 'submitted', creditScore: 611, paymentsMade: 0 },
     ],

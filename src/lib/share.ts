@@ -1,6 +1,6 @@
 /**
  * Consent-based data sharing with lenders.
- * The owner picks exactly which parts of their records to share and for how long; Puhunan packs that into a
+ * The owner picks exactly which parts of their records to share and for how long; Centimo packs that into a
  * self-contained, compressed link. The lender sees a report with the score, statements, tax history and
  * early-warning signals. A fingerprint shown on both sides lets the lender confirm (by phone/in person) that the
  * report is exactly what the owner generated.
@@ -19,7 +19,7 @@ import { isPH, jurisdictionOf } from './jurisdictions';
 import { moneyFormatters } from './format';
 
 export const SCOPES: { id: ShareScope; label: string; detail: string; defaultOn: boolean }[] = [
-  { id: 'score', label: 'Credit score & factors', detail: 'Your Puhunan score, grade, and what drives it', defaultOn: true },
+  { id: 'score', label: 'Credit score & factors', detail: 'Your Centimo score, grade, and what drives it', defaultOn: true },
   { id: 'statements', label: 'Financial statements', detail: 'Profit & loss (last 12 months) and balance sheet', defaultOn: true },
   { id: 'sales', label: 'Monthly sales trend', detail: 'Sales, expenses and digital-payment share per month', defaultOn: true },
   { id: 'tax', label: 'Tax filing history', detail: 'Which returns you filed and paid, and when', defaultOn: true },

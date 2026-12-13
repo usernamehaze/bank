@@ -32,7 +32,7 @@ export function LenderReport({ snap, fingerprint }: { snap: Snapshot; fingerprin
           <span className="fp"><Fingerprint size={14} /> {fingerprint}</span>
         </div>
       </header>
-      <p className="note"><Fingerprint size={15} style={{ verticalAlign: -3 }} /> Ask the owner to read their fingerprint from the Puhunan app. If it matches <b>{fingerprint}</b>, this is the exact report they shared. Figures are <b>self-reported bookkeeping</b>. Check them against bank or e-wallet statements and BIR filing confirmations before you decide.</p>
+      <p className="note"><Fingerprint size={15} style={{ verticalAlign: -3 }} /> Ask the owner to read their fingerprint from the Centimo app. If it matches <b>{fingerprint}</b>, this is the exact report they shared. Figures are <b>self-reported bookkeeping</b>. Check them against bank or e-wallet statements and BIR filing confirmations before you decide.</p>
 
       {signals.length > 0 && (
         <section className="lr-section">
@@ -51,7 +51,7 @@ export function LenderReport({ snap, fingerprint }: { snap: Snapshot; fingerprin
       <div className="lr-grid">
         {snap.score && (
           <section className="lr-section">
-            <h3>Puhunan credit score</h3>
+            <h3>Centimo credit score</h3>
             <div className="lr-score">
               <Gauge value={snap.score.score} min={300} max={850} label={snap.score.grade} color="var(--gold)" />
               <div>

@@ -57,7 +57,7 @@ export default function Inventory() {
   };
 
   const exportCSV = () =>
-    download(`puhunan-inventory-${today()}.csv`, toCSV(state.products.map((p) => ({ name: p.name, category: p.category, unit: p.unit, cost: p.cost, price: p.price, stock: p.stock, reorder_level: p.reorderLevel, stock_value: p.stock * p.cost }))));
+    download(`centimo-inventory-${today()}.csv`, toCSV(state.products.map((p) => ({ name: p.name, category: p.category, unit: p.unit, cost: p.cost, price: p.price, stock: p.stock, reorder_level: p.reorderLevel, stock_value: p.stock * p.cost }))));
 
   return (
     <div className="grid">

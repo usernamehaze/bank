@@ -1,7 +1,7 @@
 /**
  * Filing Center: turns the tax engine into a schedule of returns that are auto-prepared
  * when their period ends, then tracked through filed → paid with proof.
- * Puhunan prepares; the owner submits through the BIR's own channels (eBIRForms) and pays via an authorized channel.
+ * Centimo prepares; the owner submits through the BIR's own channels (eBIRForms) and pays via an authorized channel.
  */
 import type { Certificate2307, Entry, FilingRecord, TaxSettings } from './types';
 import { computeQuarter, quarterRange, type Quarter } from './tax';

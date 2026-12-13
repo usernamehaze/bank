@@ -340,7 +340,7 @@ function LoginMonitor() {
   return (
     <>
       <Card title="Simulate attacks (demo)">
-        <p className="muted">See how Puhunan detects account takeover attempts in real time.</p>
+        <p className="muted">See how Centimo detects account takeover attempts in real time.</p>
         <div className="sim-grid">
           <button className="sim" onClick={() => simulate([{ success: true, device: state.knownDevices[0] ?? 'Android – Samsung A15', location: CITIES.iloilo }])}>
             <b><CheckCircle2 size={16} className="ico" aria-hidden /> Normal login</b><small>Your phone, Iloilo City</small>

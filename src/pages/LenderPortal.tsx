@@ -46,7 +46,7 @@ export default function LenderPortal() {
       termMonths: Number(term) || 12,
       annualRate: 0.24,
       purpose: snap.purpose || 'Business loan',
-      docs: [`Puhunan shared report (${fingerprint})`, ...snap.scopes.map((s) => `Shared: ${s}`)],
+      docs: [`Centimo shared report (${fingerprint})`, ...snap.scopes.map((s) => `Shared: ${s}`)],
       status: 'review',
       creditScore: snap.score?.score,
       officerNotes: `Consent until ${snap.expiresAt.slice(0, 10)} for ${snap.lender}.`,
@@ -54,7 +54,7 @@ export default function LenderPortal() {
     };
     update((s) => ({ ...s, loans: [loan, ...s.loans] }));
     flash('Added to loan applications', `${loan.id} · ${snap.business.name} is now in review`, 'info');
-    sessionStorage.setItem('puhunan.loansView', 'officer');
+    sessionStorage.setItem('centimo.loansView', 'officer');
     go('loans');
   };
 
@@ -92,7 +92,7 @@ export default function LenderPortal() {
           <LenderReport snap={report.snap} fingerprint={report.fingerprint} />
         </Card>
       )}
-      {!report && <p className="muted span-2"><small><Info size={13} style={{ verticalAlign: -2 }} /> Coming next for partner banks: a Puhunan server that checks consent on every view, plus webhooks for new filings and early-warning signals during the loan term.</small></p>}
+      {!report && <p className="muted span-2"><small><Info size={13} style={{ verticalAlign: -2 }} /> Coming next for partner banks: a Centimo server that checks consent on every view, plus webhooks for new filings and early-warning signals during the loan term.</small></p>}
     </div>
   );
 }

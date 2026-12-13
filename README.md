@@ -1,9 +1,9 @@
-# Puhunan — Negosyo + Bantay
+# Centimo — Every centimo counts
 
 **Business finance and fraud protection for Filipino MSMEs, cooperatives and rural banks.**
 Built in Iloilo 🇵🇭
 
-Many sari-sari stores, carinderias and small shops can't get a bank loan because they have no formal credit history. Many of the same owners also get hit by GCash/bank phishing, fake raffles and "Ma, bago kong number" scams. Puhunan tackles both problems in one app.
+Many sari-sari stores, carinderias and small shops can't get a bank loan because they have no formal credit history. Many of the same owners also get hit by GCash/bank phishing, fake raffles and "Ma, bago kong number" scams. Centimo tackles both problems in one app.
 
 ## One codebase, three ways to use it
 
@@ -102,12 +102,16 @@ public/icons/            app icons (SVG + PNG, maskable)
 
 ## Brand
 
+The app is called **Centimo** (*céntimo*: a cent, 1/100 of a peso or euro), tagline "Every centimo counts".
+Logo concepts are in `public/brand/centimo/` (each in gold, black and white, plus a 512px app-icon version) and on the board at `docs/brand/centimo-logos.png`.
+The app icon still uses the split-coin mark (concept 1) until a final logo is chosen.
+
 Three colours only: black `#0A0A0A`, gold `#D4AF37` and white `#FFFFFF`. All other tones are mixes of these.
 The mark is a **split coin**: a coin cut on a slant with the right half lifted, meaning value that rises. It doesn't depend on the product name. A stepped **P** monogram is the alternate. The files are in `public/brand/` (gold, black and white SVGs), and the brand board is `docs/brand/brand-board.png`.
 
 ## About automatic filing and bank sharing
 
-- **Stage 1 (built):** Puhunan prepares the returns and guides the owner, who files on eBIRForms and pays through an authorized channel. Puhunan never asks for BIR credentials.
+- **Stage 1 (built):** Centimo prepares the returns and guides the owner, who files on eBIRForms and pays through an authorized channel. Centimo never asks for BIR credentials.
 - **Stage 2 to 3 (future):** submitting returns directly requires BIR accreditation as an eTSP (RMC 64-2021) and a payment partner (an Authorized Agent Bank or e-wallet). Issuing official BIR receipts and invoices from the POS would require CAS / EIS accreditation.
 - **Bank sharing:** with no backend, the report travels inside the link. Expiry is enforced by the viewer page, but a link can't be recalled once sent. A production version would serve reports from a server that checks consent on every view, with revocation and audit logs, following the Data Privacy Act (RA 10173).
 
