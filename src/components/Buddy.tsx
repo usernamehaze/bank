@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowUp, Check, Undo2, X } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { briefing, respond, type BuddyAction, type BuddyReply } from '../lib/buddy';
+import type { Entry } from '../lib/types';
 import { php, today, uid } from '../lib/format';
 import { Mascot } from './Mascot';
 import { startTour } from './Coach';
@@ -11,19 +12,42 @@ type Msg = { id: string; from: 'me' | 'centi'; text: string; reply?: BuddyReply;
 /** Open Centi's chat from anywhere, optionally asking something. */
 export const askCenti = (text?: string) => window.dispatchEvent(new CustomEvent('centi:open', { detail: text }));
 
-/**
- * Centi, the money buddy: a floating coin that opens a chat. It records sales and expenses (after you confirm),
- * answers questions from your books, and opens pages or tutorials. Everything runs on this device.
- */
-export function Buddy() {
+/** Centi in the business app: answers from the books and records sales and expenses once confirmed. */
+export function BusinessBuddy() {
   const { state, update } = useStore();
+  return (
+    <Buddy
+      greet={() => briefing(state, today())}
+      reply={(q) => respond(state, q, today())}
+      onRecord={(entry) => { const id = uid(); update((s) => ({ ...s, entries: [...s.entries, { ...entry, id }] })); return id; }}
+      onUndo={(id) => update((s) => ({ ...s, entries: s.entries.filter((e) => e.id !== id) }))}
+    />
+  );
+}
+
+export interface BuddyProps {
+  /** What Centi says when the chat opens. */
+  greet: () => BuddyReply;
+  /** Centi's answer to one message, from the data on this device. */
+  reply: (q: string) => BuddyReply;
+  onRecord?: (entry: Omit<Entry, 'id'>) => string;
+  onUndo?: (id: string) => void;
+  subtitle?: string;
+  placeholder?: string;
+}
+
+/**
+ * Centi, the money buddy: a floating coin that opens a chat. It answers from the data on this device, proposes
+ * actions (record, open a page, start a tutorial) that you confirm, and never sends anything anywhere.
+ */
+export function Buddy({ greet, reply, onRecord, onUndo, subtitle = 'Your money buddy · works offline, on this phone', placeholder = 'Try "sold 500 gcash" or "who owes me?"' }: BuddyProps) {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const stateRef = useRef(state);
-  stateRef.current = state;
+  const replyRef = useRef(reply);
+  replyRef.current = reply;
 
   const say = (from: Msg['from'], t: string, reply?: BuddyReply) => setMsgs((m) => [...m, { id: uid(), from, text: t, reply }]);
 
@@ -31,7 +55,7 @@ export function Buddy() {
     if (!q.trim()) return;
     say('me', q);
     setText('');
-    const r = respond(stateRef.current, q, today());
+    const r = replyRef.current(q);
     window.setTimeout(() => say('centi', r.text, r), 260);
   };
 
@@ -47,7 +71,7 @@ export function Buddy() {
 
   useEffect(() => {
     if (!open) return;
-    if (!msgs.length) { const b = briefing(state, today()); say('centi', b.text, b); }
+    if (!msgs.length) { const b = greet(); say('centi', b.text, b); }
     window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 120);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
     window.addEventListener('keydown', onKey);
@@ -60,13 +84,13 @@ export function Buddy() {
 
   const act = (msg: Msg, a: BuddyAction) => {
     if (a.kind === 'add') {
-      const id = uid();
-      update((s) => ({ ...s, entries: [...s.entries, { ...a.entry, id }] }));
+      if (!onRecord) return;
+      const id = onRecord(a.entry);
       settle(msg.id, 'Recorded');
       const r: BuddyReply = { mood: 'cheer', text: `Done! ${a.entry.type === 'sale' ? 'Sale' : 'Expense'} of ${php(a.entry.amount)} is in your books.`, actions: [{ kind: 'undo', entryId: id, label: 'Undo' }], chips: ['Profit this month', 'Sales today'] };
       window.setTimeout(() => say('centi', r.text, r), 200);
     } else if (a.kind === 'undo') {
-      update((s) => ({ ...s, entries: s.entries.filter((e) => e.id !== a.entryId) }));
+      onUndo?.(a.entryId);
       settle(msg.id, 'Removed');
       window.setTimeout(() => say('centi', 'Removed. Your books are back the way they were.', { text: '', mood: 'happy' }), 200);
     } else if (a.kind === 'go') {
@@ -91,7 +115,7 @@ export function Buddy() {
           <section className="buddy" role="dialog" aria-modal="true" aria-label="Centi, your money buddy" onClick={(e) => e.stopPropagation()}>
             <header className="buddy-head">
               <Mascot mood={lastCenti?.reply?.mood ?? 'happy'} size={46} />
-              <div><h3>Centi</h3><small>Your money buddy · works offline, on this phone</small></div>
+              <div><h3>Centi</h3><small>{subtitle}</small></div>
               <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Close"><X size={18} /></button>
             </header>
             <div className="buddy-list" ref={listRef} aria-live="polite">
@@ -120,7 +144,7 @@ export function Buddy() {
               <div className="buddy-chips">{lastCenti.reply.chips.map((c) => <button key={c} onClick={() => ask(c)}>{c}</button>)}</div>
             )}
             <form className="buddy-input" onSubmit={submit}>
-              <input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} placeholder='Try "sold 500 gcash" or "who owes me?"' aria-label="Message Centi" enterKeyHint="send" />
+              <input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label="Message Centi" enterKeyHint="send" />
               <button className="btn" aria-label="Send" disabled={!text.trim()}><ArrowUp size={18} /></button>
             </form>
           </section>

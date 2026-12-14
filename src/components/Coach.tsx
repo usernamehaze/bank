@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useStore } from '../lib/store';
-import { TOURS, nextNudge, tourOf, type TourId } from '../lib/tours';
+import { TOURS, nextNudge, tourOf, type Tour, type TourProgress } from '../lib/tours';
 import { Mascot } from './Mascot';
 
 /** Start a tutorial from anywhere (Centi's chat, settings…). */
-export const startTour = (tour: TourId) => window.dispatchEvent(new CustomEvent('centi:tour', { detail: tour }));
+export const startTour = (tour: string) => window.dispatchEvent(new CustomEvent('centi:tour', { detail: tour }));
 
 const visible = (el: Element) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
 
@@ -14,7 +14,7 @@ function findTarget(target?: string): HTMLElement | null {
   for (const raw of target.split(',').map((x) => x.trim()).filter(Boolean)) {
     if (raw.startsWith('card:')) {
       const words = raw.slice(5).toLowerCase();
-      const card = [...document.querySelectorAll<HTMLElement>('.content .card')].find((c) => visible(c) && (c.querySelector('.card-head h3')?.textContent ?? '').toLowerCase().includes(words));
+      const card = [...document.querySelectorAll<HTMLElement>('.content .card')].find((c) => visible(c) && (c.querySelector('.card-head h3, h3')?.textContent ?? '').toLowerCase().includes(words));
       if (card) return card;
       continue;
     }
@@ -24,26 +24,48 @@ function findTarget(target?: string): HTMLElement | null {
   return null;
 }
 
-const routeNow = () => window.location.hash.replace('#/', '').split('?')[0] || 'dashboard';
-const NUDGE_KEY = 'centi.nudged'; // one "did you know" per visit, so tips come now and then
+const pathOf = (href: string) => href.replace(/^#\//, '').split('?')[0];
+const businessRoute = () => pathOf(window.location.hash) || 'dashboard';
+
+/** The business app's tutorials, saved with the business's data. */
+export function BusinessCoach() {
+  const { state, update } = useStore();
+  return (
+    <Coach
+      tours={TOURS}
+      progress={tourOf(state)}
+      setProgress={(fn) => update((s) => ({ ...s, ui: { ...s.ui, tour: fn(s.ui.tour ?? {}) } }))}
+      nudge={nextNudge(state)}
+      routeKey={businessRoute}
+      storageKey="centi.nudged"
+    />
+  );
+}
+
+export interface CoachProps {
+  tours: Record<string, Tour>;
+  progress: TourProgress;
+  setProgress: (fn: (p: TourProgress) => TourProgress) => void;
+  /** The tip Centi would like to show next, if any. */
+  nudge?: { id: string; tour: string; text: string };
+  /** The current page, matched against each tour's `route`. */
+  routeKey: () => string;
+  /** sessionStorage key: one "did you know" per visit, so tips come now and then. */
+  storageKey: string;
+}
 
 /**
  * Tutorials and tips. Runs the basics once after the first sign-in, offers a feature's tour the first time
  * that page is opened, and now and then suggests the next connected feature.
  */
-export function Coach() {
-  const { state, update } = useStore();
-  const prog = tourOf(state);
-  const [run, setRun] = useState<{ id: TourId; i: number } | null>(null);
+export function Coach({ tours, progress: prog, setProgress, nudge: candidateNudge, routeKey, storageKey: NUDGE_KEY }: CoachProps) {
+  const [run, setRun] = useState<{ id: string; i: number } | null>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
-  const [route, setRoute] = useState(routeNow);
+  const [route, setRoute] = useState(routeKey);
   const [hidden, setHidden] = useState<string[]>([]);
   const cardRef = useRef<HTMLDivElement>(null);
 
-  const mark = useCallback((key: string, extra: Partial<NonNullable<typeof state.ui.tour>> = {}) => update((s) => {
-    const t = s.ui.tour ?? {};
-    return { ...s, ui: { ...s.ui, tour: { ...t, ...extra, seen: [...new Set([...(t.seen ?? []), key])] } } };
-  }), [update]);
+  const mark = useCallback((key: string, extra: Partial<TourProgress> = {}) => setProgress((t) => ({ ...t, ...extra, seen: [...new Set([...(t.seen ?? []), key])] })), [setProgress]);
 
   // Basics on first sign-in.
   useEffect(() => {
@@ -53,14 +75,14 @@ export function Coach() {
   }, [prog.basics]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const onTour = (e: Event) => setRun({ id: (e as CustomEvent<TourId>).detail, i: 0 });
-    const onHash = () => setRoute(routeNow());
+    const onTour = (e: Event) => { const id = (e as CustomEvent<string>).detail; if (tours[id]) setRun({ id, i: 0 }); };
+    const onHash = () => setRoute(routeKey());
     window.addEventListener('centi:tour', onTour);
     window.addEventListener('hashchange', onHash);
     return () => { window.removeEventListener('centi:tour', onTour); window.removeEventListener('hashchange', onHash); };
   }, []);
 
-  const tour = run ? TOURS[run.id] : null;
+  const tour = run ? tours[run.id] : null;
   const step = tour && run ? tour.steps[run.i] : null;
 
   // Go to the step's page, find its target, keep the spotlight on it.
@@ -68,7 +90,7 @@ export function Coach() {
     if (!step) return;
     let alive = true;
     let el: HTMLElement | null = null;
-    if (step.href && routeNow() !== step.href.replace('#/', '').split('?')[0]) window.location.hash = step.href;
+    if (step.href && pathOf(window.location.hash) !== pathOf(step.href)) window.location.hash = step.href;
     const measure = () => { if (alive) setRect(el ? el.getBoundingClientRect() : null); };
     const t1 = window.setTimeout(() => {
       el = findTarget(step.target);
@@ -84,32 +106,40 @@ export function Coach() {
     return () => { alive = false; window.clearTimeout(t1); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
   }, [run]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const justEnded = useRef(false);
   const end = useCallback((how: 'done' | 'skipped') => {
     if (!run) return;
-    if (run.id === 'basics') mark('tour:basics', { basics: how });
+    // a tip already waiting would pop up the instant the basics close: hold it until the next visit
+    if (run.id === 'basics') { mark('tour:basics', { basics: how }); sessionStorage.setItem(NUDGE_KEY, 'after-basics:'); justEnded.current = true; }
     else mark(`tour:${run.id}`);
     setRun(null);
     setRect(null);
-  }, [run, mark]);
+  }, [run, mark, NUDGE_KEY]);
 
   useEffect(() => {
     if (!run) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') end('skipped');
-      if (e.key === 'ArrowRight') setRun((r) => (r && r.i < TOURS[r.id].steps.length - 1 ? { ...r, i: r.i + 1 } : r));
+      if (e.key === 'ArrowRight') setRun((r) => (r && r.i < tours[r.id].steps.length - 1 ? { ...r, i: r.i + 1 } : r));
       if (e.key === 'ArrowLeft') setRun((r) => (r && r.i > 0 ? { ...r, i: r.i - 1 } : r));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [run, end]);
+  }, [run, end, tours]);
 
   // ----- tips: first visit to a feature, or the next connected feature -----
   const seen = new Set(prog.seen ?? []);
-  const pageTour = Object.values(TOURS).find((t) => t.route === route);
+  const pageTour = Object.values(tours).find((t) => t.route === route);
   const offer = !run && prog.basics && !prog.off && pageTour && !seen.has(`tour:${pageTour.id}`) && !seen.has(`offer:${pageTour.id}`) && !hidden.includes(`offer:${pageTour.id}`) ? pageTour : null;
+  // the first render after the basics knows which tip was already waiting: hold that one until the next visit
+  if (justEnded.current && prog.basics) {
+    justEnded.current = false;
+    if (candidateNudge) sessionStorage.setItem(NUDGE_KEY, `after-basics:${candidateNudge.id}`);
+  }
   const shownThisVisit = sessionStorage.getItem(NUDGE_KEY);
-  const candidate = !run && !offer ? nextNudge(state) : undefined;
-  const nudge = candidate && (!shownThisVisit || shownThisVisit === candidate.id) ? candidate : undefined;
+  const candidate = !run && !offer ? candidateNudge : undefined;
+  const free = !shownThisVisit || (shownThisVisit.startsWith('after-basics:') && shownThisVisit !== `after-basics:${candidate?.id}`);
+  const nudge = candidate && (free || shownThisVisit === candidate.id) ? candidate : undefined;
   const nudgeShown = nudge && !hidden.includes(`nudge:${nudge.id}`) ? nudge : undefined;
   useEffect(() => { if (nudgeShown) sessionStorage.setItem(NUDGE_KEY, nudgeShown.id); }, [nudgeShown]);
 

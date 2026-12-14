@@ -66,6 +66,8 @@ export interface BankState {
   loans: BankLoan[];
   advisories: Advisory[];
   reviewedSignals: string[];
+  /** Centi's tutorials: basics finished or skipped, guides and tips already shown. */
+  tour?: { basics?: 'done' | 'skipped'; seen?: string[]; off?: boolean };
 }
 
 export const REQUIRED_DOCS = ['Valid ID', 'Barangay business permit', 'Proof of address', 'Bookkeeping records'];

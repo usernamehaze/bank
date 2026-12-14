@@ -42,7 +42,7 @@ Many sari-sari stores, carinderias and small shops can't get a bank loan because
 
 ## 🔐 Sign in, sign up and onboarding
 
-**Demo logins** (shown on the sign-in card, with *Fill in* buttons). Each loads its data fresh on the device you sign in on:
+**Demo logins** (shown on the sign-in card, with *Fill in* buttons). They work from either tab (Business or Bank), and signing in again keeps what you added; the first sign-in on a device loads the sample data:
 
 | | Login | PIN | What's inside |
 |---|---|---|---|
@@ -68,6 +68,8 @@ It runs entirely on the phone, reading the books saved there (`src/lib/buddy.ts`
 3. **Now and then:** at most one tip per visit introduces the next connected feature when it becomes useful, e.g. after the first record → where it goes; after 5 records → your credit score; after a few expenses → budgets.
 
 Every tutorial can be replayed from *More → Tutorials with Centi* or by asking Centi "tutorials". Brand files: `public/brand/centimo/centi-*.svg`.
+
+**Centi for lenders.** The bank workspace has its own Centi (`src/lib/bankBuddy.ts`) that reads the loan book on the device: "how is the portfolio?", "applications to review" (with its suggestion for each: approve, look closer or decline; the officer decides), "who is late?", "due this week", "early warnings", "scams on members", or a borrower's name ("tell me about Rosa"). It only answers and opens pages; decisions, payments and reminders stay on their pages. Its tutorials (`src/lib/bankTours.ts`): a 7-step basics tour on the first sign-in (portfolio, Applications, Collections, Early warnings, Centi), a short guide the first time each page is opened, and tips when they matter (applications waiting, late loans, critical warnings, scams aimed at members). Replay any of them from *More → Tutorials with Centi* (phone) or *Tutorials* in the sidebar.
 
 
 
@@ -183,7 +185,7 @@ The app icon still uses the split-coin mark (concept 1) until a final logo is ch
 
 **Walkthrough video.** `docs/video/centimo-onboarding-to-dashboard.mp4` (2:40, 1440×900) goes from the website through sign-up and every onboarding step to the dashboard, then clicks each sidebar page and topbar button so the animations show. Re-record with `node scripts/brand/record-walkthrough.cjs` against `npx vite preview --port 4173`, then encode the frames with the ffmpeg concat list it writes.
 
-**Screenshots.** `docs/screens/centimo/` has every screen at 2× (desktop and iPhone): `00-overview.png` puts them all on one sheet; `01–09` the website; `20–30` dashboards (Home, cash flow, activity, budgets, profile, reports, security, slide-to-pay); `31, 32, 34` lock screen and light mode; `40–47` mobile; `50–52` animation frame strips (logo intro, sliding pill, count-up); `80–108` the curtain sign-in, demo logins and phone receipt scanning; `110` (phone) and `120` (desktop) the empty account, Centi and the tutorials; `130` Centi's moods; the curtain sign-in / sign-up card (business and bank, dark and light, phone), both 4-step onboardings and where they land; `60–77` the bank workspace (setup, portfolio, applications, borrower, collections, payment, reminder, warnings, member protection, shared reports, settings, light mode, sign in, mobile).
+**Screenshots.** `docs/screens/centimo/` has every screen at 2× (desktop and iPhone): `00-overview.png` puts them all on one sheet; `01–09` the website; `20–30` dashboards (Home, cash flow, activity, budgets, profile, reports, security, slide-to-pay); `31, 32, 34` lock screen and light mode; `40–47` mobile; `50–52` animation frame strips (logo intro, sliding pill, count-up); `80–108` the curtain sign-in, demo logins and phone receipt scanning; `110` (phone) and `120` (desktop) the empty account, Centi and the tutorials; `130` Centi's moods; `140` (phone) and `141` (desktop) Centi and the tutorials in the bank workspace; the curtain sign-in / sign-up card (business and bank, dark and light, phone), both 4-step onboardings and where they land; `60–77` the bank workspace (setup, portfolio, applications, borrower, collections, payment, reminder, warnings, member protection, shared reports, settings, light mode, sign in, mobile).
 
 **Sign in / sign up.** `#/login` and `#/signup` are a split page: the brand side (animated logo, a floating balance card with growing bars, a blocked-scam card) and a form with **Sign in** (PIN, show/hide, forgot PIN) and **Sign up** (name, mobile or email, PIN with a strength meter, a no-OTP promise), which continues into onboarding at the business step.
 

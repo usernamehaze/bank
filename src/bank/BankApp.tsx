@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import {
-  AlertTriangle, Building2, ChevronRight, ClipboardList, FileSearch, Globe, HandCoins, Info, LayoutDashboard, LayoutGrid, Lock, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Sun, Users, X, type LucideIcon,
+  AlertTriangle, Building2, GraduationCap, ChevronRight, ClipboardList, FileSearch, Globe, HandCoins, Info, LayoutDashboard, LayoutGrid, Lock, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Sun, Users, X, type LucideIcon,
 } from 'lucide-react';
 import { useBank } from '../lib/bankStore';
 import { useStore } from '../lib/store';
@@ -19,6 +19,12 @@ import Warnings from './Warnings';
 import Protection from './Protection';
 import SharedReports from './SharedReports';
 import BankSettings from './BankSettings';
+import { Buddy, askCenti } from '../components/Buddy';
+import { Coach } from '../components/Coach';
+import { Mascot } from '../components/Mascot';
+import { bankBriefing, bankRespond } from '../lib/bankBuddy';
+import { BANK_NUDGES, BANK_TOURS } from '../lib/bankTours';
+import { pickNudge } from '../lib/tours';
 
 export type BankRoute = 'portfolio' | 'applications' | 'borrowers' | 'collections' | 'warnings' | 'protection' | 'reports' | 'settings';
 interface R { id: BankRoute; label: string; short: string; icon: LucideIcon; Page: ComponentType; blurb: string; group: string }
@@ -61,6 +67,8 @@ function BankGate() {
   return <BankShell route={route as BankRoute} />;
 }
 
+const bankRoute = () => window.location.hash.replace(/^#\/bank\/?/, '').split(/[/?]/)[0] || 'portfolio';
+
 function BankShell({ route }: { route: BankRoute }) {
   const { bank, setBank, loans, borrowers } = useBank();
   const { toasts, dismissToast } = useStore();
@@ -76,6 +84,7 @@ function BankShell({ route }: { route: BankRoute }) {
   const lock = () => setBank((s) => ({ ...s, locked: true }));
   const count = (id: BankRoute) => (id === 'applications' ? pending : id === 'warnings' ? warnings : 0);
   useEffect(() => { setMore(false); }, [route]);
+  const view = { bank, loans, borrowers };
 
   const groups = [...new Set(BANK_ROUTES.map((r) => r.group))];
   return (
@@ -101,6 +110,7 @@ function BankShell({ route }: { route: BankRoute }) {
           ))}
         </nav>
         <div className="sidebar-foot">
+          <button onClick={() => askCenti('tutorials')}><GraduationCap size={16} /> <span className="nav-label">Tutorials</span></button>
           <a href="#/dashboard" className="bank-switch"><LayoutGrid size={16} /> <span className="nav-label">Business app</span></a>
           <button onClick={lock}><LogOut size={16} /> <span className="nav-label">Sign out</span></button>
         </div>
@@ -152,6 +162,7 @@ function BankShell({ route }: { route: BankRoute }) {
               ))}
             </div>
             <div className="sheet-list">
+              <button onClick={() => { setMore(false); askCenti('tutorials'); }}><span className="sheet-mascot"><Mascot size={20} /></span> Tutorials with Centi <ChevronRight size={16} /></button>
               <a href="#/dashboard"><LayoutGrid size={18} /> Switch to the business app <ChevronRight size={16} /></a>
               <a href="#/"><Globe size={18} /> Website <ChevronRight size={16} /></a>
               <button onClick={lock}><LogOut size={18} /> Sign out <ChevronRight size={16} /></button>
@@ -159,6 +170,20 @@ function BankShell({ route }: { route: BankRoute }) {
           </div>
         </div>
       )}
+      <Buddy
+        greet={() => bankBriefing(view, today())}
+        reply={(q) => bankRespond(view, q, today())}
+        subtitle="Your lending buddy · works offline"
+        placeholder={'Try "who is late?" or a borrower\'s name'}
+      />
+      <Coach
+        tours={BANK_TOURS}
+        progress={bank.tour ?? {}}
+        setProgress={(fn) => setBank((b) => ({ ...b, tour: fn(b.tour ?? {}) }))}
+        nudge={pickNudge(BANK_NUDGES, view, bank.tour ?? {})}
+        routeKey={bankRoute}
+        storageKey="centi.bank.nudged"
+      />
       <div className="toasts" aria-live="assertive">
         {toasts.map((t) => (
           <div key={t.id} className={`toast toast-${t.severity}`} role="alert">

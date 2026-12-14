@@ -20,6 +20,7 @@ export const DEMO_LOGIN = {
   /** A business account with nothing in it: no sales, no customers, no alerts. */
   empty: { contact: 'new@centimo.app', pin: '4826', name: 'Juan Dela Cruz' },
 } as const;
+type DemoKind = keyof typeof DEMO_LOGIN;
 
 const COPY = {
   business: {
@@ -51,6 +52,17 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
   const [mode, setMode] = useState<Mode>(() => initialMode ?? (window.location.hash.startsWith('#/signup') ? 'up' : 'in'));
   const c = COPY[role];
 
+  // Follow the address when it changes to #/login or #/signup while this card is open (links, back button).
+  useEffect(() => {
+    const on = () => {
+      const h = window.location.hash;
+      if (h.startsWith('#/signup')) setMode('up'); else if (h.startsWith('#/login')) setMode('in');
+      if (/^#\/(login|signup)/.test(h)) setRole(h.includes('as=bank') ? 'bank' : 'business');
+    };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+
   // Keep the address in step without re-routing the page.
   useEffect(() => {
     if (!/^#\/(login|signup)/.test(window.location.hash)) return;
@@ -78,9 +90,10 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
   const signIn = async (e: FormEvent) => {
     e.preventDefault();
     setErr('');
-    const d = DEMO_LOGIN[role];
-    if (norm(who) === norm(d.contact) && pin === d.pin) return demoSignIn();
-    if (role === 'business' && norm(who) === norm(DEMO_LOGIN.empty.contact) && pin === DEMO_LOGIN.empty.pin) return demoSignIn(true);
+    // A demo login works whichever tab is selected.
+    const demo = (Object.keys(DEMO_LOGIN) as DemoKind[]).find((k) => norm(who) === norm(DEMO_LOGIN[k].contact));
+    if (demo && pin === DEMO_LOGIN[demo].pin) return demoSignIn(demo);
+    if (demo) { setPin(''); return fail(`The demo PIN is ${DEMO_LOGIN[demo].pin}.`); }
     if (!saved.hash) return fail(role === 'bank' ? 'There is no staff account on this device yet. Register, or explore the demo workspace.' : 'There is no business account on this device yet. Create one, or explore the demo.');
     if (!who.trim()) return fail(`Enter your ${c.contactLabel.toLowerCase()}.`);
     if (saved.contact && norm(who) !== norm(saved.contact)) return fail('That doesn’t match the account on this device.');
@@ -92,20 +105,31 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
     if (role === 'bank') { setBank((s) => ({ ...s, locked: false })); window.location.hash = bank.setup ? '#/bank/portfolio' : '#/bank/setup'; }
     else { update((s) => ({ ...s, ui: { ...s.ui, locked: false } })); window.location.hash = '#/dashboard'; }
   };
-  /** Demo login: loads fresh sample data on this device with the demo PIN, then signs in. */
-  const demoSignIn = async (empty = false) => {
-    const d = empty ? DEMO_LOGIN.empty : DEMO_LOGIN[role];
-    const own = role === 'bank' ? bank.pinHash && norm(bank.contact) !== norm(d.contact) : state.account.pinHash && norm(state.account.contact) !== norm(d.contact);
-    if (own && !confirm('Signing in to the demo replaces the account saved on this device with sample data. Continue?')) return;
+  /**
+   * Demo login. If this device already holds that demo account, sign straight back in and keep what was changed;
+   * otherwise load its data fresh (sample store, empty store or demo bank) with the demo PIN.
+   */
+  const demoSignIn = async (kind: DemoKind) => {
+    const d = DEMO_LOGIN[kind];
+    const isBank = kind === 'bank';
+    setRole(isBank ? 'bank' : 'business');
+    const current = isBank ? { hash: bank.pinHash, contact: bank.contact } : { hash: state.account.pinHash, contact: state.account.contact };
+    if (current.hash && norm(current.contact) === norm(d.contact)) {
+      if (isBank) { setBank((b) => ({ ...b, locked: false, setup: true })); window.location.hash = '#/bank/portfolio'; }
+      else { update((s) => ({ ...s, ui: { ...s.ui, locked: false } })); window.location.hash = '#/dashboard'; }
+      return;
+    }
+    if (current.hash && !confirm('Signing in to the demo replaces the account saved on this device with sample data. Continue?')) return;
     setBusy(true);
     const salt = makeSalt();
     const hash = await hashPin(d.pin, salt);
     setBusy(false);
-    if (role === 'bank') {
+    if (isBank) {
       setBank(() => ({ ...seedBank(today()), officer: d.name, contact: d.contact, pinSalt: salt, pinHash: hash, setup: true, locked: false, branch: 'Iloilo City main', instType: 'Rural bank', reminderLang: 'hil' }));
       window.location.hash = '#/bank/portfolio';
       return;
     }
+    const empty = kind === 'empty';
     const s = empty ? emptyState({ businessName: 'My Store', owner: d.name, location: 'Iloilo City', businessType: 'Sari-sari store' }) : seedState();
     replace({
       ...s,
@@ -146,7 +170,7 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
     const salt = makeSalt();
     const hash = await hashPin(p1, salt);
     if (role === 'bank') {
-      setBank((s) => ({ ...s, officer: name.trim(), contact: contact.trim(), pinSalt: salt, pinHash: hash, locked: false, setup: false, staffIdLast4: undefined, verifiedAt: undefined }));
+      setBank((s) => ({ ...s, officer: name.trim(), contact: contact.trim(), pinSalt: salt, pinHash: hash, locked: false, setup: false, staffIdLast4: undefined, verifiedAt: undefined, tour: undefined }));
       window.location.hash = '#/bank/setup';
       return;
     }

@@ -10,8 +10,8 @@ import { useInstall, useOnline, useTheme } from './lib/device';
 import { ongoingTasks, postDueRecurring, searchAll, setupTasks, type SearchResult } from './lib/accounting';
 import { AllCaughtUp, Badge, Progress } from './components/ui';
 import { InstallHelp } from './components/InstallHelp';
-import { Buddy, askCenti } from './components/Buddy';
-import { Coach } from './components/Coach';
+import { BusinessBuddy, askCenti } from './components/Buddy';
+import { BusinessCoach } from './components/Coach';
 import { Mascot } from './components/Mascot';
 import Dashboard from './pages/Dashboard';
 import Bookkeeping from './pages/Bookkeeping';
@@ -407,8 +407,8 @@ export default function App() {
 
       {installHelp && <InstallHelp onClose={() => setInstallHelp(false)} />}
 
-      <Buddy />
-      <Coach />
+      <BusinessBuddy />
+      <BusinessCoach />
 
       <div className="toasts" aria-live="assertive">
         {toasts.map((t) => (

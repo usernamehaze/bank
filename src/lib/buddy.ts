@@ -19,7 +19,7 @@ import { TOURS, type TourId } from './tours';
 export type BuddyAction =
   | { kind: 'add'; entry: Omit<Entry, 'id'> }
   | { kind: 'go'; href: string; label: string }
-  | { kind: 'tour'; tour: TourId; label: string }
+  | { kind: 'tour'; tour: string; label: string }
   | { kind: 'undo'; entryId: string; label: string };
 
 export interface BuddyLine { label: string; value: string; tone?: 'good' | 'bad' | 'warn' }

@@ -80,7 +80,7 @@
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--bg); color: var(--ink); }
+body { margin: 0; background: var(--bg); color: var(--ink); overflow-x: clip; } /* nothing may widen the page on phones */
 h1, h2, h3, h4 { margin: 0; line-height: 1.2; letter-spacing: -0.01em; }
 h4 { margin: 1rem 0 0.5rem; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 p { margin: 0.4rem 0; }
@@ -1172,8 +1172,9 @@ ol.howto { padding-left: 1.2rem; margin: 0.4rem 0 1rem; display: grid; gap: 0.45
 .cf-labels { display: flex; margin-left: 3.2rem; font-size: 0.72rem; color: var(--muted); }
 .cf-labels span { flex: 1; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 0.15s; }
 .cf-labels span.on { color: var(--ink); font-weight: 700; }
-.cf-tip { position: absolute; top: 0.2rem; transform: translateX(6px); z-index: 5; pointer-events: none; display: flex; flex-direction: column; gap: 0.2rem; min-width: 168px; padding: 0.6rem 0.75rem; border-radius: 12px; background: var(--black); color: var(--white); border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--black)); box-shadow: var(--shadow-lg); font-size: 0.8rem; animation: pop-in 0.16s ease-out; }
-.cf-tip.flip { transform: translateX(calc(-100% - 6px)); }
+.cf-tip { position: absolute; top: 0.2rem; translate: 6px 0; z-index: 5; pointer-events: none; display: flex; flex-direction: column; gap: 0.2rem; min-width: 168px; padding: 0.6rem 0.75rem; border-radius: 12px; background: var(--black); color: var(--white); border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--black)); box-shadow: var(--shadow-lg); font-size: 0.8rem; animation: pop-in 0.16s ease-out; }
+/* `translate`, not `transform`: the pop-in animation would override a flip and push the tip off-screen for a moment */
+.cf-tip.flip { translate: calc(-100% - 6px) 0; }
 .cf-tip small { color: color-mix(in srgb, var(--white) 65%, var(--black)); font-weight: 600; }
 .cf-tip b { margin-left: auto; padding-left: 0.6rem; }
 .cf-tip .net { border-top: 1px solid color-mix(in srgb, var(--white) 15%, var(--black)); padding-top: 0.25rem; margin-top: 0.1rem; color: var(--gold); }

@@ -17,7 +17,7 @@ export interface TourStep {
   href?: string;
 }
 
-export interface Tour { id: TourId; name: string; topic: string; route?: string; blurb: string; steps: TourStep[] }
+export interface Tour { id: string; name: string; topic: string; route?: string; blurb: string; steps: TourStep[] }
 
 export const TOURS: Record<TourId, Tour> = {
   basics: {
@@ -107,7 +107,7 @@ export interface TourProgress { basics?: 'done' | 'skipped'; seen?: string[]; of
 export const tourOf = (s: AppState): TourProgress => s.ui.tour ?? {};
 
 /** Centi's gentle "did you know" nudges: the next connected feature, once the owner is ready for it. */
-export interface Nudge { id: string; tour: TourId; text: string; when: (s: AppState) => boolean }
+export interface Nudge<S = AppState> { id: string; tour: string; text: string; when: (s: S) => boolean }
 
 export const NUDGES: Nudge[] = [
   { id: 'first-record', tour: 'books', text: 'You recorded your first entry! Want to see where it goes, and how to scan receipts?', when: (s) => s.entries.length >= 1 },
@@ -122,8 +122,12 @@ export const NUDGES: Nudge[] = [
 
 /** The next nudge to show, if any. */
 export function nextNudge(s: AppState): Nudge | undefined {
-  const t = tourOf(s);
+  return pickNudge(NUDGES, s, tourOf(s));
+}
+
+/** The first nudge whose moment has come, once the basics are done and tips are on. */
+export function pickNudge<S>(list: Nudge<S>[], s: S, t: TourProgress): Nudge<S> | undefined {
   if (t.off || !t.basics) return undefined;
   const seen = new Set(t.seen ?? []);
-  return NUDGES.find((n) => !seen.has(`nudge:${n.id}`) && !seen.has(`tour:${n.tour}`) && n.when(s));
+  return list.find((n) => !seen.has(`nudge:${n.id}`) && !seen.has(`tour:${n.tour}`) && n.when(s));
 }
