@@ -54,7 +54,7 @@ Many sari-sari stores, carinderias and small shops can't get a bank loan because
 
 ## 🪙 Centi, the money buddy
 
-Centi is Centimo's mascot (the split coin from the logo, with six moods) and an assistant that lives in the corner of every screen. Tap it and type like you talk, in English, Tagalog or Hiligaynon:
+Centi is Centimo's mascot: the logo's split coin turned on its side, with the top half as its head, the bottom half as its body and a tie in the gap (six moods) and an assistant that lives in the corner of every screen. Tap it and type like you talk, in English, Tagalog or Hiligaynon:
 
 - **Record:** "sold 850 gcash", "gastos 300 pamasahe kahapon". Centi shows what it understood and records it only after you tap *Add it*; *Undo* takes it back.
 - **Ask:** "profit this month", "sales last week", "top expenses", "who owes me?", "bills due", "low stock", "credit score", "tax estimate", "scam alerts".

@@ -1672,7 +1672,15 @@ ol.howto { padding-left: 1.2rem; margin: 0.4rem 0 1rem; display: grid; gap: 0.45
 /* ---------- Centi, the mascot ---------- */
 .mascot { overflow: visible; flex: none; }
 .mascot .m-gold { fill: #d4af37; }
-.mascot .m-shade { fill: #b8902a; opacity: .35; clip-path: inset(0 0 0 0); }
+.mascot .m-lower { fill: #c9a22f; }
+.mascot .m-rim { fill: none; stroke: #f3dc8a; stroke-width: 1.4; opacity: .45; }
+.mascot .m-groove { fill: none; stroke: #9c7a1e; stroke-width: 1.6; stroke-linecap: round; opacity: .55; }
+.mascot .m-collar { fill: #ffffff; stroke: #1b1508; stroke-width: 1.1; stroke-linejoin: round; }
+.mascot .m-tie-blade, .mascot .m-tie-knot { fill: #141414; stroke: #1b1508; stroke-width: 1; stroke-linejoin: round; }
+.mascot .m-tie-knot { fill: #262626; }
+.mascot .m-tie-stripe { fill: none; stroke: #d4af37; stroke-width: 1.6; stroke-linecap: round; }
+.mascot .m-tie-swing { transform-box: view-box; transform-origin: 51px 53.6px; }
+.mascot.m-cheer .m-tie-swing, .mascot.m-wave .m-tie-swing { animation: m-tie-swing 1.6s ease-in-out infinite; }
 .mascot .m-ink { fill: #1b1508; }
 .mascot .m-line { fill: none; stroke: #1b1508; stroke-width: 4.2; stroke-linecap: round; stroke-linejoin: round; }
 .mascot { --centi-limb: #2a2010; }
@@ -1692,6 +1700,7 @@ ol.howto { padding-left: 1.2rem; margin: 0.4rem 0 1rem; display: grid; gap: 0.45
 @keyframes m-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-2deg); } }
 @keyframes m-hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 35% { transform: translateY(-8px) scale(.97, 1.03); } 70% { transform: translateY(0) scale(1.04, .96); } }
 @keyframes m-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes m-tie-swing { 0%, 100% { rotate: -4deg; } 50% { rotate: 6deg; } }
 @keyframes m-wave { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-22deg); } }
 @media (prefers-reduced-motion: reduce) { .mascot * { animation: none !important; } }
 
