@@ -1,0 +1,168 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
+import { useStore } from '../lib/store';
+import { TOURS, nextNudge, tourOf, type TourId } from '../lib/tours';
+import { Mascot } from './Mascot';
+
+/** Start a tutorial from anywhere (Centi's chat, settings…). */
+export const startTour = (tour: TourId) => window.dispatchEvent(new CustomEvent('centi:tour', { detail: tour }));
+
+const visible = (el: Element) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+
+function findTarget(target?: string): HTMLElement | null {
+  if (!target) return null;
+  for (const raw of target.split(',').map((x) => x.trim()).filter(Boolean)) {
+    if (raw.startsWith('card:')) {
+      const words = raw.slice(5).toLowerCase();
+      const card = [...document.querySelectorAll<HTMLElement>('.content .card')].find((c) => visible(c) && (c.querySelector('.card-head h3')?.textContent ?? '').toLowerCase().includes(words));
+      if (card) return card;
+      continue;
+    }
+    const el = [...document.querySelectorAll<HTMLElement>(raw)].find(visible);
+    if (el) return el;
+  }
+  return null;
+}
+
+const routeNow = () => window.location.hash.replace('#/', '').split('?')[0] || 'dashboard';
+const NUDGE_KEY = 'centi.nudged'; // one "did you know" per visit, so tips come now and then
+
+/**
+ * Tutorials and tips. Runs the basics once after the first sign-in, offers a feature's tour the first time
+ * that page is opened, and now and then suggests the next connected feature.
+ */
+export function Coach() {
+  const { state, update } = useStore();
+  const prog = tourOf(state);
+  const [run, setRun] = useState<{ id: TourId; i: number } | null>(null);
+  const [rect, setRect] = useState<DOMRect | null>(null);
+  const [route, setRoute] = useState(routeNow);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  const mark = useCallback((key: string, extra: Partial<NonNullable<typeof state.ui.tour>> = {}) => update((s) => {
+    const t = s.ui.tour ?? {};
+    return { ...s, ui: { ...s.ui, tour: { ...t, ...extra, seen: [...new Set([...(t.seen ?? []), key])] } } };
+  }), [update]);
+
+  // Basics on first sign-in.
+  useEffect(() => {
+    if (prog.basics || run) return;
+    const id = window.setTimeout(() => setRun({ id: 'basics', i: 0 }), 900);
+    return () => window.clearTimeout(id);
+  }, [prog.basics]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const onTour = (e: Event) => setRun({ id: (e as CustomEvent<TourId>).detail, i: 0 });
+    const onHash = () => setRoute(routeNow());
+    window.addEventListener('centi:tour', onTour);
+    window.addEventListener('hashchange', onHash);
+    return () => { window.removeEventListener('centi:tour', onTour); window.removeEventListener('hashchange', onHash); };
+  }, []);
+
+  const tour = run ? TOURS[run.id] : null;
+  const step = tour && run ? tour.steps[run.i] : null;
+
+  // Go to the step's page, find its target, keep the spotlight on it.
+  useLayoutEffect(() => {
+    if (!step) return;
+    let alive = true;
+    let el: HTMLElement | null = null;
+    if (step.href && routeNow() !== step.href.replace('#/', '').split('?')[0]) window.location.hash = step.href;
+    const measure = () => { if (alive) setRect(el ? el.getBoundingClientRect() : null); };
+    const t1 = window.setTimeout(() => {
+      el = findTarget(step.target);
+      if (el) {
+        const r = el.getBoundingClientRect();
+        if (r.top < 70 || r.bottom > window.innerHeight - 90) el.scrollIntoView({ block: r.height > window.innerHeight * 0.5 ? 'start' : 'center', behavior: 'instant' as ScrollBehavior });
+      }
+      measure();
+      cardRef.current?.focus();
+    }, step.href ? 380 : 60);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, true);
+    return () => { alive = false; window.clearTimeout(t1); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
+  }, [run]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const end = useCallback((how: 'done' | 'skipped') => {
+    if (!run) return;
+    if (run.id === 'basics') mark('tour:basics', { basics: how });
+    else mark(`tour:${run.id}`);
+    setRun(null);
+    setRect(null);
+  }, [run, mark]);
+
+  useEffect(() => {
+    if (!run) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') end('skipped');
+      if (e.key === 'ArrowRight') setRun((r) => (r && r.i < TOURS[r.id].steps.length - 1 ? { ...r, i: r.i + 1 } : r));
+      if (e.key === 'ArrowLeft') setRun((r) => (r && r.i > 0 ? { ...r, i: r.i - 1 } : r));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [run, end]);
+
+  // ----- tips: first visit to a feature, or the next connected feature -----
+  const seen = new Set(prog.seen ?? []);
+  const pageTour = Object.values(TOURS).find((t) => t.route === route);
+  const offer = !run && prog.basics && !prog.off && pageTour && !seen.has(`tour:${pageTour.id}`) && !seen.has(`offer:${pageTour.id}`) && !hidden.includes(`offer:${pageTour.id}`) ? pageTour : null;
+  const shownThisVisit = sessionStorage.getItem(NUDGE_KEY);
+  const candidate = !run && !offer ? nextNudge(state) : undefined;
+  const nudge = candidate && (!shownThisVisit || shownThisVisit === candidate.id) ? candidate : undefined;
+  const nudgeShown = nudge && !hidden.includes(`nudge:${nudge.id}`) ? nudge : undefined;
+  useEffect(() => { if (nudgeShown) sessionStorage.setItem(NUDGE_KEY, nudgeShown.id); }, [nudgeShown]);
+
+  if (step && tour && run) {
+    const last = run.i === tour.steps.length - 1;
+    const pad = 8;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const cardW = Math.min(360, vw - 24);
+    let style: React.CSSProperties = { width: cardW };
+    if (rect) {
+      const below = vh - rect.bottom > 250 || rect.top < 250;
+      const left = Math.min(Math.max(12, rect.left + rect.width / 2 - cardW / 2), vw - cardW - 12);
+      style = below ? { ...style, left, top: Math.min(rect.bottom + pad + 10, vh - 240) } : { ...style, left, bottom: Math.max(12, vh - rect.top + pad + 10) };
+    }
+    return (
+      <div className="coach" role="dialog" aria-modal="true" aria-label={`${tour.name} tutorial`}>
+        {rect
+          ? <div className="coach-hole" style={{ left: rect.left - pad, top: rect.top - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }} />
+          : <div className="coach-dim" />}
+        <div className={`coach-card ${rect ? '' : 'center'}`} style={style} ref={cardRef} tabIndex={-1} key={`${run.id}-${run.i}`}>
+          <div className="coach-head">
+            <Mascot mood={step.mood ?? (last ? 'cheer' : 'happy')} size={52} />
+            <div><small>{tour.name} · {run.i + 1} of {tour.steps.length}</small><h3>{step.title}</h3></div>
+            <button className="icon-btn" onClick={() => end('skipped')} aria-label="Close tutorial"><X size={16} /></button>
+          </div>
+          <p>{step.body}</p>
+          <div className="coach-foot">
+            <span className="coach-dots" aria-hidden="true">{tour.steps.map((_, i) => <i key={i} className={i === run.i ? 'on' : ''} />)}</span>
+            {run.i > 0 && <button className="btn ghost sm" onClick={() => setRun({ ...run, i: run.i - 1 })}>Back</button>}
+            <button className="btn sm" onClick={() => (last ? end('done') : setRun({ ...run, i: run.i + 1 }))}>{last ? (run.id === 'basics' ? "Let's go" : 'Got it') : 'Next'}</button>
+          </div>
+          {run.i === 0 && run.id === 'basics' && <button className="link coach-skip" onClick={() => end('skipped')}>Skip, I'll explore myself</button>}
+        </div>
+      </div>
+    );
+  }
+
+  const tip = offer
+    ? { key: `offer:${offer.id}`, text: `First time here? I can show you ${offer.topic} in ${offer.steps.length} quick steps.`, tour: offer.id }
+    : nudgeShown ? { key: `nudge:${nudgeShown.id}`, text: nudgeShown.text, tour: nudgeShown.tour } : null;
+  if (!tip) return null;
+  return (
+    <div className="centi-tip" role="status">
+      <Mascot mood="wave" size={44} />
+      <div>
+        <p>{tip.text}</p>
+        <div className="row">
+          <button className="btn sm" onClick={() => { mark(tip.key); setRun({ id: tip.tour, i: 0 }); }}>Show me</button>
+          <button className="btn ghost sm" onClick={() => { mark(tip.key); setHidden((h) => [...h, tip.key]); }}>Not now</button>
+        </div>
+      </div>
+      <button className="icon-btn" onClick={() => { mark(tip.key, { off: true }); setHidden((h) => [...h, tip.key]); }} title="Turn off tips" aria-label="Turn off tips"><X size={15} /></button>
+    </div>
+  );
+}
+

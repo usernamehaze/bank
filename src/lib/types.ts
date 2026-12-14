@@ -38,6 +38,7 @@ export interface PaymentSettings {
 }
 
 export interface TaxSettings {
+  startedOn?: string; // YYYY-MM-DD the business started keeping books here; no returns are due for periods before it
   country?: string; // jurisdiction code, default 'PH'
   currency?: string; // display currency; defaults to the country's
   intl?: IntlTax; // settings for countries other than the Philippines
@@ -168,6 +169,7 @@ export interface UiPrefs {
   privacy: boolean;
   sidebarCollapsed: boolean;
   locked?: boolean; // signed out: the PIN screen shows until the PIN is entered
+  tour?: { basics?: 'done' | 'skipped'; seen?: string[]; off?: boolean }; // tutorials and Centi's tips
 }
 
 export interface FundingSource {

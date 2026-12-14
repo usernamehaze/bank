@@ -45,7 +45,8 @@ export function useFilingSchedule() {
   return useMemo(() => {
     const firstYear = Math.min(year, ...state.entries.map((e) => Number(e.date.slice(0, 4))));
     const years = [year - 1, year].filter((y) => y >= firstYear);
-    const schedule = years.flatMap((y) => buildSchedule(state.entries, state.tax, state.certificates, y));
+    const started = state.tax.startedOn;
+    const schedule = years.flatMap((y) => buildSchedule(state.entries, state.tax, state.certificates, y)).filter((r) => !started || r.to >= started);
     const rows = schedule.map((ret) => {
       const rec = state.filings.find((f) => f.key === ret.key);
       return { ret, rec, status: filingStatus(ret, rec, t), changed: figuresChanged(ret, rec) };

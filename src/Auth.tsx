@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft, BadgeCheck, Building2, Eye, EyeOff, Landmark, Languages, Lock, ShieldCheck, Sparkles, Store, WifiOff } from 'lucide-react';
 import { useStore } from './lib/store';
-import { seedState } from './lib/seed';
+import { emptyState, seedState } from './lib/seed';
 import { seedBank } from './lib/bank';
 import { today } from './lib/format';
 import { useBank } from './lib/bankStore';
@@ -17,6 +17,8 @@ const norm = (s = '') => (/@/.test(s) ? s.trim().toLowerCase() : s.replace(/\D/g
 export const DEMO_LOGIN = {
   business: { contact: 'demo@centimo.app', pin: '4826', name: 'Rosa Dela Cruz' },
   bank: { contact: 'officer@centimo.app', pin: '4826', name: 'Demo Officer' },
+  /** A business account with nothing in it: no sales, no customers, no alerts. */
+  empty: { contact: 'new@centimo.app', pin: '4826', name: 'Juan Dela Cruz' },
 } as const;
 
 const COPY = {
@@ -66,7 +68,7 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
   // ----- sign in -----
   const saved = role === 'bank' ? { hash: bank.pinHash, salt: bank.pinSalt, contact: bank.contact } : { hash: state.account.pinHash, salt: state.account.pinSalt, contact: state.account.contact };
   const [who, setWho] = useState('');
-  useEffect(() => { setWho(saved.contact ?? ''); setPin(''); setErr(''); }, [role]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setWho(saved.hash ? saved.contact ?? '' : ''); setPin(''); setErr(''); }, [role]); // eslint-disable-line react-hooks/exhaustive-deps
   const [pin, setPin] = useState('');
   const [show, setShow] = useState(false);
   const [err, setErr] = useState('');
@@ -78,6 +80,7 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
     setErr('');
     const d = DEMO_LOGIN[role];
     if (norm(who) === norm(d.contact) && pin === d.pin) return demoSignIn();
+    if (role === 'business' && norm(who) === norm(DEMO_LOGIN.empty.contact) && pin === DEMO_LOGIN.empty.pin) return demoSignIn(true);
     if (!saved.hash) return fail(role === 'bank' ? 'There is no staff account on this device yet. Register, or explore the demo workspace.' : 'There is no business account on this device yet. Create one, or explore the demo.');
     if (!who.trim()) return fail(`Enter your ${c.contactLabel.toLowerCase()}.`);
     if (saved.contact && norm(who) !== norm(saved.contact)) return fail('That doesn’t match the account on this device.');
@@ -90,8 +93,8 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
     else { update((s) => ({ ...s, ui: { ...s.ui, locked: false } })); window.location.hash = '#/dashboard'; }
   };
   /** Demo login: loads fresh sample data on this device with the demo PIN, then signs in. */
-  const demoSignIn = async () => {
-    const d = DEMO_LOGIN[role];
+  const demoSignIn = async (empty = false) => {
+    const d = empty ? DEMO_LOGIN.empty : DEMO_LOGIN[role];
     const own = role === 'bank' ? bank.pinHash && norm(bank.contact) !== norm(d.contact) : state.account.pinHash && norm(state.account.contact) !== norm(d.contact);
     if (own && !confirm('Signing in to the demo replaces the account saved on this device with sample data. Continue?')) return;
     setBusy(true);
@@ -103,11 +106,17 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
       window.location.hash = '#/bank/portfolio';
       return;
     }
-    const s = seedState();
-    replace({ ...s, account: { ...s.account, name: d.name, contact: d.contact, pinSalt: salt, pinHash: hash }, ui: { ...s.ui, locked: false } });
+    const s = empty ? emptyState({ businessName: 'My Store', owner: d.name, location: 'Iloilo City', businessType: 'Sari-sari store' }) : seedState();
+    replace({
+      ...s,
+      account: empty
+        ? { ...s.account, name: d.name, contact: d.contact, pinSalt: salt, pinHash: hash, kyc: { status: 'none' }, funding: [], referralCode: 'NEW-4826' }
+        : { ...s.account, name: d.name, contact: d.contact, pinSalt: salt, pinHash: hash },
+      ui: { ...s.ui, locked: false, tour: undefined },
+    });
     window.location.hash = '#/dashboard';
   };
-  const fillDemo = () => { const d = DEMO_LOGIN[role]; setWho(d.contact); setPin(d.pin); setErr(''); };
+  const fillDemo = (empty = false) => { const d = empty ? DEMO_LOGIN.empty : DEMO_LOGIN[role]; setWho(d.contact); setPin(d.pin); setErr(''); };
   const forgot = () => {
     if (!confirm('Forgot your PIN? For your safety, the only way back in is to erase what is saved on this device. Erase it now?')) return;
     if (role === 'bank') setBank((s) => ({ ...s, pinHash: undefined, pinSalt: undefined, contact: undefined, setup: false, locked: false }));
@@ -146,7 +155,7 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
       ...s,
       profile: { ...s.profile, owner: name.trim() },
       account: { ...s.account, name: name.trim(), contact: contact.trim(), pinSalt: salt, pinHash: hash, kyc: { status: 'none' }, funding: [], referralCode: code },
-      ui: { ...s.ui, locked: false },
+      ui: { ...s.ui, locked: false, tour: undefined },
     }));
     window.location.hash = '#/setup?from=signup';
   };
@@ -181,8 +190,9 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
             </div>
             <p className="switch-row">Don’t have an account? <button type="button" className="switch-btn" onClick={() => switchTo('up')}>Sign up</button></p>
             <div className="demo-login">
-              <span><b>Demo login</b> {DEMO_LOGIN[role].contact} · PIN {DEMO_LOGIN[role].pin}</span>
-              <button type="button" className="link" onClick={fillDemo}>Fill in</button>
+              <div><span><b>{role === 'bank' ? 'Demo login' : 'Sample data'}</b> {DEMO_LOGIN[role].contact}</span><button type="button" className="link" onClick={() => fillDemo()}>Fill in</button></div>
+              {role === 'business' && <div><span><b>Empty account</b> {DEMO_LOGIN.empty.contact}</span><button type="button" className="link" onClick={() => fillDemo(true)}>Fill in</button></div>}
+              <small>PIN {DEMO_LOGIN[role].pin}{role === 'business' ? ' for both' : ''}</small>
             </div>
           </form>
         </section>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType, type RefObject } from 'react';
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Bell, BookOpen, Bookmark, BookmarkPlus, Building2, ChevronDown, ChevronRight, ClipboardCheck, CloudLightning, Download, FileBarChart, FileCheck2,
-  FilePlus2, Globe, HandCoins, Home, Info, Landmark, LayoutGrid, Library, ListChecks, Lock, LogOut, Moon, Package, PanelLeftClose, PiggyBank, Plane, Plus, Receipt, Repeat, RotateCcw,
+  FilePlus2, Globe, GraduationCap, HandCoins, Home, Info, Landmark, LayoutGrid, Library, ListChecks, Lock, LogOut, Moon, Package, PanelLeftClose, PiggyBank, Plane, Plus, Receipt, Repeat, RotateCcw,
   ScanLine, Search, Settings, Share2, ShieldAlert, ShieldCheck, ShoppingCart, Star, Sun, TrendingUp, Truck, Upload, UserRound, Users, Wallet, WifiOff, X, type LucideIcon,
 } from 'lucide-react';
 import { useStore } from './lib/store';
@@ -10,6 +10,9 @@ import { useInstall, useOnline, useTheme } from './lib/device';
 import { ongoingTasks, postDueRecurring, searchAll, setupTasks, type SearchResult } from './lib/accounting';
 import { AllCaughtUp, Badge, Progress } from './components/ui';
 import { InstallHelp } from './components/InstallHelp';
+import { Buddy, askCenti } from './components/Buddy';
+import { Coach } from './components/Coach';
+import { Mascot } from './components/Mascot';
 import Dashboard from './pages/Dashboard';
 import Bookkeeping from './pages/Bookkeeping';
 import CreditScore from './pages/CreditScore';
@@ -308,6 +311,7 @@ export default function App() {
                   <small className="muted">{state.profile.owner} · {state.profile.role ?? 'Owner'}</small>
                   <a href="#/profile" onClick={close}><UserRound size={16} /> Profile & linked accounts</a>
                   <a href="#/setup"><ClipboardCheck size={16} /> Business setup</a>
+                  <button onClick={() => { close(); askCenti('tutorials'); }}><GraduationCap size={16} /> Tutorials</button>
                   <button onClick={toggleTheme}>{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
                   {mode !== 'installed' && <button onClick={onInstall}><Download size={16} /> Install app</button>}
                   <button onClick={onReset}><RotateCcw size={16} /> Reset demo data</button>
@@ -382,6 +386,7 @@ export default function App() {
               <a href="#/profile"><UserRound size={18} /> Profile & linked accounts <ChevronRight size={16} /></a>
               <button onClick={() => { setMoreOpen(false); setTasksOpen(true); }}><ListChecks size={18} /> Tasks & setup <ChevronRight size={16} /></button>
               <a href="#/setup"><ClipboardCheck size={18} /> Business setup <ChevronRight size={16} /></a>
+              <button onClick={() => { setMoreOpen(false); askCenti('tutorials'); }}><span className="sheet-mascot"><Mascot size={20} /></span> Tutorials with Centi <ChevronRight size={16} /></button>
               {mode !== 'installed' && <button onClick={onInstall}><Download size={18} /> Install app on this phone <ChevronRight size={16} /></button>}
               <button onClick={toggleTheme}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />} {theme === 'dark' ? 'Light mode' : 'Dark mode'} <ChevronRight size={16} /></button>
               <button onClick={onReset}><RotateCcw size={18} /> Reset demo data <ChevronRight size={16} /></button>
@@ -401,6 +406,9 @@ export default function App() {
       )}
 
       {installHelp && <InstallHelp onClose={() => setInstallHelp(false)} />}
+
+      <Buddy />
+      <Coach />
 
       <div className="toasts" aria-live="assertive">
         {toasts.map((t) => (

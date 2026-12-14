@@ -228,7 +228,7 @@ export function emptyState(profile: Partial<AppState['profile']>, country = 'PH'
     entries: [], loans: [], remittances: [], goals: [], fund: { ...s.fund, contributions: [], checklist: {} }, claims: [],
     alerts: [], transfers: [], logins: [], knownDevices: s.knownDevices.slice(0, 1), accountBalance: 0,
     customers: [], invoices: [], products: [], posSales: [], payment: {}, certificates: [], filings: [], consents: [],
-    tax: { ...s.tax, country, tin: '', intl: JURISDICTIONS.find((j) => j.code === country)?.preset }, suppliers: [], bills: [], recurring: [], bankRules: [], bankFeed: [],
+    tax: { ...s.tax, country, tin: '', intl: JURISDICTIONS.find((j) => j.code === country)?.preset, startedOn: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}` }, suppliers: [], bills: [], recurring: [], bankRules: [], bankFeed: [],
     ui: { ...s.ui, bookmarks: [] },
     account: { name: profile.owner ?? '', contact: '', kyc: { status: 'none' }, funding: [], referralCode: s.account.referralCode, notify: s.account.notify },
     budgets: [],
