@@ -27,7 +27,7 @@ export const TOURS: Record<TourId, Tour> = {
       { target: 'card:Profit, card:Sales, .content .card', title: 'Your business at a glance', body: 'Sales, spending and profit update by themselves as you record. Tap a card to see more.' },
       { target: '.tabbar a[href="#/security"], .sidebar a[href="#/security"]', title: 'Bantay watches for scams', body: 'Paste a suspicious text or link here to check it. Centimo never asks for your PIN or OTP.' },
       { target: '.tasks-btn', title: 'Your to-do list', body: 'Setup steps and reminders, like bills due or taxes to file, wait for you here.' },
-      { target: '.buddy-fab', title: 'Ask me anything', body: 'Tap me and type like you talk: "sold 500 gcash" or "magkano ang gastos ko this week?" I\'ll do the bookkeeping.', mood: 'happy' },
+      { target: '.ask-centi, .buddy-fab', title: 'Ask me anything', body: 'Tap me and type like you talk: "sold 500 gcash" or "magkano ang gastos ko this week?" I\'ll do the bookkeeping.', mood: 'happy' },
       { title: "That's the basics!", body: "As you use Centimo, I'll pop in now and then to show you the next feature, one at a time. No rush.", mood: 'cheer' },
     ],
   },

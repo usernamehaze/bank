@@ -21,7 +21,8 @@ import Warnings from './Warnings';
 import Protection from './Protection';
 import SharedReports from './SharedReports';
 import BankSettings from './BankSettings';
-import { Buddy, askCenti } from '../components/Buddy';
+import { AskCentiButton, Buddy, askCenti } from '../components/Buddy';
+import { RailTips } from '../components/RailTips';
 import { Coach } from '../components/Coach';
 import { Mascot } from '../components/Mascot';
 import { bankBriefing, bankRespond } from '../lib/bankBuddy';
@@ -99,13 +100,14 @@ function BankShell({ route }: { route: BankRoute }) {
           <div className="nav-label"><strong>Centimo</strong><small>for Lenders</small></div>
         </a>
         <div className="bank-inst"><Building2 size={16} /><span><b>{bank.institution}</b><small>{bank.officer} · {bank.role}</small></span></div>
+        <AskCentiButton label="Ask Centi about loans…" />
         <nav aria-label="Bank workspace" ref={navRef}>
           <span className="nav-pill" ref={pillRef} aria-hidden="true" />
           {groups.map((g) => (
             <div key={g} className="nav-group">
               <span className="nav-heading">{g}</span>
               {BANK_ROUTES.filter((r) => r.group === g).map((r) => (
-                <a key={r.id} href={`#/bank/${r.id}`} className={r.id === route ? 'active' : ''} aria-current={r.id === route ? 'page' : undefined} title={collapsed ? r.label : undefined}>
+                <a key={r.id} href={`#/bank/${r.id}`} className={r.id === route ? 'active' : ''} aria-current={r.id === route ? 'page' : undefined} data-tip={collapsed ? r.label : undefined}>
                   <r.icon size={18} /> <span className="nav-label">{r.label}</span>
                   {count(r.id) > 0 && <em className={`nav-count ${r.id === 'warnings' ? 'crit' : ''}`}>{count(r.id)}</em>}
                 </a>
@@ -185,6 +187,7 @@ function BankShell({ route }: { route: BankRoute }) {
           </div>
         </div>
       )}
+      <RailTips />
       <Buddy
         greet={() => bankBriefing(view, today())}
         reply={(q) => bankRespond(view, q, today())}

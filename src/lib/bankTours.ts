@@ -13,7 +13,7 @@ export const BANK_TOURS: Record<string, Tour> = {
       { target: nav('applications'), title: 'Applications', body: 'Businesses apply with their real Centimo records. Review, approve or decline, then disburse.' },
       { target: nav('collections'), title: 'Collections', body: "Who's due this week and who's late. Record payments and send reminders in Hiligaynon, Tagalog or English." },
       { target: nav('warnings'), title: 'Early warnings', body: 'Signals like a sales drop or missed tax filings, before a loan goes bad.' },
-      { target: '.buddy-fab', title: 'Ask me anything', body: 'Tap me and type "who is late?", "applications to review" or a borrower\'s name.', mood: 'happy' },
+      { target: '.ask-centi, .buddy-fab', title: 'Ask me anything', body: 'Tap me and type "who is late?", "applications to review" or a borrower\'s name.', mood: 'happy' },
       { title: "That's the basics!", body: "I'll show you each page the first time you open it. Ask me \"tutorials\" any time to replay one.", mood: 'cheer' },
     ],
   },

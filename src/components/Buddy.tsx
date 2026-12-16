@@ -11,6 +11,25 @@ type Msg = { id: string; from: 'me' | 'centi'; text: string; reply?: BuddyReply;
 
 /** Open Centi's chat from anywhere, optionally asking something. */
 export const askCenti = (text?: string) => window.dispatchEvent(new CustomEvent('centi:open', { detail: text }));
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+export const CENTI_KEY = isMac ? '⌘J' : 'Ctrl J';
+
+/** "Ask Centi" at the top of the side menu: opens the chat beside the menu. In the icon rail it is an orb. */
+export function AskCentiButton({ label = 'Ask Centi anything…' }: { label?: string }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const st = (e: Event) => setOn(!!(e as CustomEvent<boolean>).detail);
+    window.addEventListener('centi:state', st);
+    return () => window.removeEventListener('centi:state', st);
+  }, []);
+  return (
+    <button className={`ask-centi ${on ? 'on' : ''}`} onClick={() => (on ? window.dispatchEvent(new CustomEvent('centi:close')) : askCenti())} aria-label="Ask Centi" data-tip="Ask Centi" aria-expanded={on}>
+      <span className="ask-orb"><Mascot mood={on ? 'happy' : 'wave'} size={26} className="on-dark" /></span>
+      <span className="nav-label ask-text">{label}</span>
+      <kbd className="nav-label">{CENTI_KEY}</kbd>
+    </button>
+  );
+}
 
 /** Centi in the business app: answers from the books and records sales and expenses once confirmed. */
 export function BusinessBuddy() {
@@ -40,10 +59,11 @@ export interface BuddyProps {
  * Centi, the money buddy: a floating coin that opens a chat. It answers from the data on this device, proposes
  * actions (record, open a page, start a tutorial) that you confirm, and never sends anything anywhere.
  */
-export function Buddy({ greet, reply, onRecord, onUndo, subtitle = 'Your money buddy · works offline, on this phone', placeholder = 'Try "sold 500 gcash" or "who owes me?"' }: BuddyProps) {
+export function Buddy({ greet, reply, onRecord, onUndo, subtitle = 'Your money buddy · works offline', placeholder = 'Try "sold 500 gcash" or "who owes me?"' }: BuddyProps) {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
+  const [typing, setTyping] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const replyRef = useRef(reply);
@@ -56,7 +76,8 @@ export function Buddy({ greet, reply, onRecord, onUndo, subtitle = 'Your money b
     say('me', q);
     setText('');
     const r = replyRef.current(q);
-    window.setTimeout(() => say('centi', r.text, r), 260);
+    setTyping(true);
+    window.setTimeout(() => { setTyping(false); say('centi', r.text, r); }, 260);
   };
 
   useEffect(() => {
@@ -65,9 +86,16 @@ export function Buddy({ greet, reply, onRecord, onUndo, subtitle = 'Your money b
       const q = (e as CustomEvent<string | undefined>).detail;
       if (q) window.setTimeout(() => ask(q), 50);
     };
+    const onClose = () => setOpen(false);
+    // ⌘J / Ctrl+J opens and closes Centi from anywhere
+    const onKey = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'j') { e.preventDefault(); setOpen((o) => !o); } };
     window.addEventListener('centi:open', onOpen);
-    return () => window.removeEventListener('centi:open', onOpen);
+    window.addEventListener('centi:close', onClose);
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('centi:open', onOpen); window.removeEventListener('centi:close', onClose); window.removeEventListener('keydown', onKey); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { window.dispatchEvent(new CustomEvent('centi:state', { detail: open })); }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -115,7 +143,7 @@ export function Buddy({ greet, reply, onRecord, onUndo, subtitle = 'Your money b
           <section className="buddy" role="dialog" aria-modal="true" aria-label="Centi, your money buddy" onClick={(e) => e.stopPropagation()}>
             <header className="buddy-head">
               <Mascot mood={lastCenti?.reply?.mood ?? 'happy'} size={46} />
-              <div><h3>Centi</h3><small>{subtitle}</small></div>
+              <div><h3>Centi</h3><small>{typing ? <span className="typing-status">● Typing…</span> : subtitle}</small></div>
               <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Close"><X size={18} /></button>
             </header>
             <div className="buddy-list" ref={listRef} aria-live="polite">
@@ -139,6 +167,7 @@ export function Buddy({ greet, reply, onRecord, onUndo, subtitle = 'Your money b
                   )}
                 </div>
               ))}
+              {typing && <div className="bubble centi typing" aria-label="Centi is typing"><i /><i /><i /></div>}
             </div>
             {!!lastCenti?.reply?.chips?.length && (
               <div className="buddy-chips">{lastCenti.reply.chips.map((c) => <button key={c} onClick={() => ask(c)}>{c}</button>)}</div>

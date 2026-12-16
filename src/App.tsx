@@ -12,7 +12,8 @@ import { LookButton, openLook } from './components/LookMenu';
 import { ongoingTasks, postDueRecurring, searchAll, setupTasks, type SearchResult } from './lib/accounting';
 import { AllCaughtUp, Badge, Progress } from './components/ui';
 import { InstallHelp } from './components/InstallHelp';
-import { BusinessBuddy, askCenti } from './components/Buddy';
+import { AskCentiButton, BusinessBuddy, askCenti } from './components/Buddy';
+import { RailTips } from './components/RailTips';
 import { BusinessCoach } from './components/Coach';
 import { Mascot } from './components/Mascot';
 import Dashboard from './pages/Dashboard';
@@ -208,7 +209,7 @@ export default function App() {
   const navLink = (id: RouteId, sub = false, mark = false) => {
     const r = R(id);
     return (
-      <a key={id} href={`#/${id}`} className={`${id === route ? 'active' : ''} ${sub ? 'sub' : ''}`} data-bm={mark || undefined} aria-current={id === route && !mark ? 'page' : undefined} title={collapsed ? r.label : undefined}>
+      <a key={id} href={`#/${id}`} className={`${id === route ? 'active' : ''} ${sub ? 'sub' : ''}`} data-bm={mark || undefined} aria-current={id === route && !mark ? 'page' : undefined} data-tip={collapsed ? r.label : undefined}>
         <r.icon size={sub ? 16 : 18} strokeWidth={2} /> <span className="nav-label">{r.label}</span>
         {id === 'security' && unread.length > 0 && <em className={`nav-count ${critical ? 'crit' : ''}`}>{unread.length}</em>}
         {id === 'banking' && reviewCount > 0 && <em className="nav-count">{reviewCount}</em>}
@@ -229,11 +230,12 @@ export default function App() {
           </button>
           {menu === 'new' && <div className="desktop-only"><NewMenu onClose={close} /></div>}
         </div>
+        <AskCentiButton />
         <nav aria-label="Main" ref={navRef}>
           <span className="nav-pill" ref={pillRef} aria-hidden="true" />
           {navLink('dashboard')}
           <div className="nav-group">
-            <button className="nav-toggle" onClick={() => setBookmarksOpen((o) => !o)} aria-expanded={bookmarksOpen} title={collapsed ? 'Bookmarks' : undefined}>
+            <button className="nav-toggle" onClick={() => setBookmarksOpen((o) => !o)} aria-expanded={bookmarksOpen} data-tip={collapsed ? 'Bookmarks' : undefined}>
               <Bookmark size={18} /> <span className="nav-label">Bookmarks</span> <ChevronDown size={15} className={`chev ${bookmarksOpen ? 'open' : ''}`} />
             </button>
             {bookmarksOpen && !collapsed && (
@@ -250,7 +252,7 @@ export default function App() {
             const here = a.items.includes(route);
             return (
               <div key={a.id} className="nav-group">
-                <button className={`nav-toggle ${here ? 'here' : ''}`} onClick={() => (collapsed ? go(a.items[0]) : setOpenApps((o) => (open ? o.filter((x) => x !== a.id) : [...o, a.id])))} aria-expanded={open} title={collapsed ? a.label : undefined}>
+                <button className={`nav-toggle ${here ? 'here' : ''}`} onClick={() => (collapsed ? go(a.items[0]) : setOpenApps((o) => (open ? o.filter((x) => x !== a.id) : [...o, a.id])))} aria-expanded={open} data-tip={collapsed ? a.label : undefined}>
                   <a.icon size={18} /> <span className="nav-label">{a.label}</span> <ChevronDown size={15} className={`chev ${open ? 'open' : ''}`} />
                 </button>
                 {open && !collapsed && <div className="nav-sub">{a.items.map((id) => navLink(id, true))}</div>}
@@ -421,6 +423,7 @@ export default function App() {
 
       {installHelp && <InstallHelp onClose={() => setInstallHelp(false)} />}
 
+      <RailTips />
       <BusinessBuddy />
       <BusinessCoach />
 
