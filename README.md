@@ -52,6 +52,16 @@ Many sari-sari stores, carinderias and small shops can't get a bank loan because
 
 **Receipt scanning on phones.** Books → *Scan a receipt* (or **+** → *Scan a receipt*) has *Take photo* (opens the camera) and *Choose photo* (gallery). The text is read on the phone itself; the first scan downloads the reader (~7 MB), then it works offline.
 
+## 🎨 Theme & layout
+
+The palette button in the top bar (or *More → Theme & layout* on a phone) changes how the app looks on this device, in both the business app and the bank workspace:
+
+- **Workspace theme:** ten accents, each re-tinting the whole palette: Ginto (Centimo gold, the default), Dagat, Pandan, Gumamela, Mangga, Ube, Langit, Lumot, Kalamansi and Perlas. Every accent keeps black text readable on it (6:1 contrast or better).
+- **Appearance:** dark or light.
+- **Navigation:** on a computer, the full sidebar, a collapsed icon rail, or a floating dock at the bottom; on a phone, the tab bar or a floating dock.
+
+It is saved on the device (`src/lib/look.ts`, `src/components/LookMenu.tsx`).
+
 ## 🪙 Centi, the money buddy
 
 Centi is Centimo's mascot: the logo's split coin turned on its side, with the top half as its head, the bottom half as its body and a tie in the gap (six moods) and an assistant that lives in the corner of every screen. Tap it and type like you talk, in English, Tagalog or Hiligaynon:
@@ -185,7 +195,7 @@ The app icon still uses the split-coin mark (concept 1) until a final logo is ch
 
 **Walkthrough video.** `docs/video/centimo-onboarding-to-dashboard.mp4` (2:40, 1440×900) goes from the website through sign-up and every onboarding step to the dashboard, then clicks each sidebar page and topbar button so the animations show. Re-record with `node scripts/brand/record-walkthrough.cjs` against `npx vite preview --port 4173`, then encode the frames with the ffmpeg concat list it writes.
 
-**Screenshots.** `docs/screens/centimo/` has every screen at 2× (desktop and iPhone): `00-overview.png` puts them all on one sheet; `01–09` the website; `20–30` dashboards (Home, cash flow, activity, budgets, profile, reports, security, slide-to-pay); `31, 32, 34` lock screen and light mode; `40–47` mobile; `50–52` animation frame strips (logo intro, sliding pill, count-up); `80–108` the curtain sign-in, demo logins and phone receipt scanning; `110` (phone) and `120` (desktop) the empty account, Centi and the tutorials; `130` Centi's moods; `140` (phone) and `141` (desktop) Centi and the tutorials in the bank workspace; the curtain sign-in / sign-up card (business and bank, dark and light, phone), both 4-step onboardings and where they land; `60–77` the bank workspace (setup, portfolio, applications, borrower, collections, payment, reminder, warnings, member protection, shared reports, settings, light mode, sign in, mobile).
+**Screenshots.** `docs/screens/centimo/` has every screen at 2× (desktop and iPhone): `00-overview.png` puts them all on one sheet; `01–09` the website; `20–30` dashboards (Home, cash flow, activity, budgets, profile, reports, security, slide-to-pay); `31, 32, 34` lock screen and light mode; `40–47` mobile; `50–52` animation frame strips (logo intro, sliding pill, count-up); `80–108` the curtain sign-in, demo logins and phone receipt scanning; `110` (phone) and `120` (desktop) the empty account, Centi and the tutorials; `130` Centi's moods; `140` (phone) and `141` (desktop) Centi and the tutorials in the bank workspace; `150–160` theme & layout (accent themes, light/dark, sidebar, collapsed, floating dock); the curtain sign-in / sign-up card (business and bank, dark and light, phone), both 4-step onboardings and where they land; `60–77` the bank workspace (setup, portfolio, applications, borrower, collections, payment, reminder, warnings, member protection, shared reports, settings, light mode, sign in, mobile).
 
 **Sign in / sign up.** `#/login` and `#/signup` are a split page: the brand side (animated logo, a floating balance card with growing bars, a blocked-scam card) and a form with **Sign in** (PIN, show/hide, forgot PIN) and **Sign up** (name, mobile or email, PIN with a strength meter, a no-OTP promise), which continues into onboarding at the business step.
 

@@ -1771,3 +1771,60 @@ ol.howto { padding-left: 1.2rem; margin: 0.4rem 0 1rem; display: grid; gap: 0.45
   .buddy { width: 100%; height: 86vh; height: 86dvh; border-radius: 22px 22px 0 0; border-bottom: 0; }
   .centi-tip { right: 12px; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 80px); }
 }
+
+/* =========================================================
+   Theme & layout: accent themes, sidebar / rail / floating dock
+   ========================================================= */
+.look-menu { width: 360px; padding: 0.9rem; }
+.look-panel { display: flex; flex-direction: column; gap: 0.55rem; }
+.look-head { display: flex; align-items: center; justify-content: space-between; }
+.look-head b { font-size: 0.95rem; }
+.look-label { font-size: 0.72rem; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-top: 0.35rem; }
+.look-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; }
+.look-grid button { display: flex; align-items: center; gap: 0.55rem; text-align: left; font: inherit; color: var(--ink); background: none; border: 1px solid transparent; border-radius: 12px; padding: 0.45rem 0.55rem; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.look-grid button:hover { background: var(--raised); }
+.look-grid button.on { border-color: var(--gold); background: var(--brand-soft); }
+.look-grid b { display: block; font-size: 0.86rem; line-height: 1.2; }
+.look-grid small { display: block; font-size: 0.72rem; color: var(--muted); line-height: 1.2; }
+.look-dot { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 99px; color: #0a0a0a; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--black) 18%, transparent); }
+.look-seg { display: flex; gap: 3px; padding: 3px; border-radius: 12px; background: var(--raised); border: 1px solid var(--line); }
+.look-seg button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; font: inherit; font-size: 0.82rem; font-weight: 650; color: var(--muted); background: none; border: 0; border-radius: 9px; padding: 0.45rem 0.4rem; cursor: pointer; white-space: nowrap; }
+.look-seg button.on { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+.sheet .look-panel { padding-top: 0.2rem; }
+.sheet .look-grid button { padding: 0.55rem; }
+
+.shell.collapsed .bank-inst { justify-content: center; padding: 0.6rem 0; }
+.shell.collapsed .bank-inst span { display: none; }
+
+/* only the floating dock on a computer shows the extra pages */
+.tabbar .dock-extra { display: none !important; }
+
+@media (min-width: 861px) {
+  .shell.dock { grid-template-columns: minmax(0, 1fr); }
+  .shell.dock .sidebar { display: none; }
+  .shell.dock .content { padding-bottom: 120px; }
+  .shell.dock .tabbar { display: flex; position: fixed; left: 50%; bottom: 18px; translate: -50% 0; z-index: 40; gap: 2px; padding: 6px; border-radius: 22px; background: color-mix(in srgb, var(--card) 86%, transparent); backdrop-filter: saturate(1.4) blur(16px); -webkit-backdrop-filter: saturate(1.4) blur(16px); border: 1px solid var(--line); box-shadow: var(--shadow-lg); animation: fade-up 0.25s ease-out; }
+  .shell.dock .tabbar a, .shell.dock .tabbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 66px; padding: 0.35rem 0.5rem; border-radius: 15px; font: inherit; font-size: 0.7rem; font-weight: 650; color: var(--muted); text-decoration: none; background: none; border: 0; cursor: pointer; transition: background 0.15s, color 0.15s; }
+  .shell.dock .tabbar .dock-extra { display: flex !important; }
+  .shell.dock .tabbar a:hover, .shell.dock .tabbar button:hover { background: var(--raised); color: var(--ink); }
+  .shell.dock .tabbar .on { color: var(--brand); background: var(--brand-soft); }
+  .shell.dock .tab-icon { position: relative; display: grid; place-items: center; height: 26px; }
+  .shell.dock .tab-icon i { position: absolute; top: -4px; right: -10px; font-style: normal; font-size: 0.62rem; font-weight: 800; background: var(--gold); color: #0a0a0a; border-radius: 99px; padding: 0 0.32rem; border: 2px solid var(--card); }
+  .shell.dock .tab-new span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--gold); color: #0a0a0a; }
+  .shell.dock .tabbar .tab-new:hover { background: none; }
+  .shell.dock .mobile-sheet { display: flex; }
+  .shell.dock .new-menu.inline { grid-template-columns: 1fr 1fr; gap: 0 0.6rem; }
+}
+@media (min-width: 861px) and (max-width: 1150px) {
+  .shell.dock .tabbar a, .shell.dock .tabbar button { min-width: 54px; padding: 0.35rem 0.3rem; }
+  .shell.dock .buddy-fab { bottom: 96px; }
+}
+
+@media (max-width: 860px) {
+  .shell.dock .tabbar { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); height: var(--tabbar-h); padding: 0 4px; border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow-lg); background: color-mix(in srgb, var(--card) 84%, transparent); }
+  .shell.dock .content { padding-bottom: calc(var(--tabbar-h) + 2.4rem + env(safe-area-inset-bottom)); }
+  .shell.dock .tab-new span { border-color: transparent; }
+  .shell.dock ~ .buddy-fab, .shell.dock .buddy-fab { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 22px); }
+  .shell.dock .pos-bar { bottom: calc(var(--tabbar-h) + 1.3rem + env(safe-area-inset-bottom)); }
+  .look-grid button { min-height: 50px; }
+}

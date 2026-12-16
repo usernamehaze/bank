@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType, type RefObject } from 'react';
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Bell, BookOpen, Bookmark, BookmarkPlus, Building2, ChevronDown, ChevronRight, ClipboardCheck, CloudLightning, Download, FileBarChart, FileCheck2,
-  FilePlus2, Globe, GraduationCap, HandCoins, Home, Info, Landmark, LayoutGrid, Library, ListChecks, Lock, LogOut, Moon, Package, PanelLeftClose, PiggyBank, Plane, Plus, Receipt, Repeat, RotateCcw,
+  FilePlus2, Globe, GraduationCap, HandCoins, Home, Info, Landmark, LayoutGrid, Library, ListChecks, Lock, LogOut, Moon, Package, Palette, PanelLeftClose, PiggyBank, Plane, Plus, Receipt, Repeat, RotateCcw,
   ScanLine, Search, Settings, Share2, ShieldAlert, ShieldCheck, ShoppingCart, Star, Sun, TrendingUp, Truck, Upload, UserRound, Users, Wallet, WifiOff, X, type LucideIcon,
 } from 'lucide-react';
 import { useStore } from './lib/store';
 import { timeAgo, today } from './lib/format';
 import { useInstall, useOnline, useTheme } from './lib/device';
+import { useLook } from './lib/look';
+import { LookButton, openLook } from './components/LookMenu';
 import { ongoingTasks, postDueRecurring, searchAll, setupTasks, type SearchResult } from './lib/accounting';
 import { AllCaughtUp, Badge, Progress } from './components/ui';
 import { InstallHelp } from './components/InstallHelp';
@@ -91,6 +93,7 @@ const NEW_MENU: { title: string; items: { label: string; icon: LucideIcon; href:
 ];
 
 const TABS: RouteId[] = ['dashboard', 'pos', 'security'];
+const DOCK_EXTRA: RouteId[] = ['books', 'invoices', 'inventory', 'reports', 'credit'];
 
 const routeFromHash = (): RouteId => {
   const h = window.location.hash.replace('#/', '').split('?')[0] as RouteId;
@@ -128,7 +131,11 @@ export default function App() {
   const newRef = useClickAway(menu === 'new', close);
   const settingsRef = useClickAway(menu === 'settings', close);
   const searchRef = useClickAway(menu === 'search', close);
-  const collapsed = state.ui.sidebarCollapsed;
+  const [look, setLook] = useLook();
+  const collapsed = look.nav === 'rail';
+  const dock = look.nav === 'dock';
+  // the old "collapse menu" choice, from before the look settings
+  useEffect(() => { if (state.ui.sidebarCollapsed && !localStorage.getItem('centimo.look')) setLook({ nav: 'rail' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const navRef = useRef<HTMLElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
   usePill(navRef, pillRef, [route, openApps, bookmarksOpen, state.ui.bookmarks, collapsed]);
@@ -210,7 +217,7 @@ export default function App() {
   };
 
   return (
-    <div className={`shell ${collapsed ? 'collapsed' : ''}`}>
+    <div className={`shell ${collapsed ? 'collapsed' : ''} ${dock ? 'dock' : ''}`}>
       <aside className="sidebar">
         <a href="#/" className="brand" title="Back to website">
           <img src="brand/centimo/split-coin-intro-mark.svg" alt="" width={36} height={36} />
@@ -256,7 +263,7 @@ export default function App() {
         </nav>
         <div className="sidebar-foot">
           <a href="#/bank" className="to-bank" title="Bank workspace"><Building2 size={16} /> <span className="nav-label">Bank workspace</span></a>
-          <button onClick={() => update((s) => ({ ...s, ui: { ...s.ui, sidebarCollapsed: !s.ui.sidebarCollapsed } }))} title={collapsed ? 'Expand menu' : 'Collapse menu'} aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}>
+          <button onClick={() => setLook({ nav: collapsed ? 'sidebar' : 'rail' })} title={collapsed ? 'Expand menu' : 'Collapse menu'} aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}>
             <PanelLeftClose size={16} className={collapsed ? 'flip' : ''} /> <span className="nav-label">Collapse menu</span>
           </button>
         </div>
@@ -302,6 +309,7 @@ export default function App() {
                 </div>
               )}
             </div>
+            <LookButton theme={theme} toggleTheme={toggleTheme} />
             <a href="#/profile" className={`avatar ${route === 'profile' ? 'on' : ''}`} aria-label="Profile" title="Profile">{initials(state.account.name || state.profile.owner)}</a>
             <div className="bell-wrap desktop-only" ref={settingsRef}>
               <button className="icon-btn" onClick={() => setMenu(menu === 'settings' ? null : 'settings')} aria-label="Settings" aria-expanded={menu === 'settings'}><Settings size={19} /></button>
@@ -312,6 +320,7 @@ export default function App() {
                   <a href="#/profile" onClick={close}><UserRound size={16} /> Profile & linked accounts</a>
                   <a href="#/setup"><ClipboardCheck size={16} /> Business setup</a>
                   <button onClick={() => { close(); askCenti('tutorials'); }}><GraduationCap size={16} /> Tutorials</button>
+                  <button onClick={() => { close(); openLook(); }}><Palette size={16} /> Theme & layout</button>
                   <button onClick={toggleTheme}>{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />} {theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
                   {mode !== 'installed' && <button onClick={onInstall}><Download size={16} /> Install app</button>}
                   <button onClick={onReset}><RotateCcw size={16} /> Reset demo data</button>
@@ -347,6 +356,8 @@ export default function App() {
       {/* Mobile bottom tab bar */}
       <nav className="tabbar" aria-label="Main">
         {TABS.slice(0, 2).map((id) => <TabLink key={id} id={id} route={route} />)}
+        {/* the floating dock on a computer has room for more */}
+        {DOCK_EXTRA.map((id) => <TabLink key={id} id={id} route={route} className="dock-extra" badge={id === 'banking' ? reviewCount : 0} />)}
         <button className="tab-new" onClick={() => setMenu('new')} aria-label="New"><span><Plus size={26} /></span></button>
         <TabLink id="security" route={route} badge={unread.length} crit={critical} />
         <button className={moreOpen || !TABS.includes(route) ? 'on' : ''} onClick={() => setMoreOpen(true)}>
@@ -388,7 +399,7 @@ export default function App() {
               <a href="#/setup"><ClipboardCheck size={18} /> Business setup <ChevronRight size={16} /></a>
               <button onClick={() => { setMoreOpen(false); askCenti('tutorials'); }}><span className="sheet-mascot"><Mascot size={20} /></span> Tutorials with Centi <ChevronRight size={16} /></button>
               {mode !== 'installed' && <button onClick={onInstall}><Download size={18} /> Install app on this phone <ChevronRight size={16} /></button>}
-              <button onClick={toggleTheme}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />} {theme === 'dark' ? 'Light mode' : 'Dark mode'} <ChevronRight size={16} /></button>
+              <button onClick={() => { setMoreOpen(false); openLook(); }}><Palette size={18} /> Theme & layout <ChevronRight size={16} /></button>
               <button onClick={onReset}><RotateCcw size={18} /> Reset demo data <ChevronRight size={16} /></button>
               <a href="#/"><Globe size={18} /> Visit website <ChevronRight size={16} /></a>
               <button onClick={() => { setMoreOpen(false); logOut(); }}>{state.account.pinHash ? <LogOut size={18} /> : <Lock size={18} />} Log out <ChevronRight size={16} /></button>
@@ -423,10 +434,10 @@ export default function App() {
   );
 }
 
-function TabLink({ id, route, badge = 0, crit = false }: { id: RouteId; route: RouteId; badge?: number; crit?: boolean }) {
+function TabLink({ id, route, badge = 0, crit = false, className = '' }: { id: RouteId; route: RouteId; badge?: number; crit?: boolean; className?: string }) {
   const r = R(id);
   return (
-    <a href={`#/${id}`} className={route === id ? 'on' : ''} aria-current={route === id ? 'page' : undefined}>
+    <a href={`#/${id}`} className={`${route === id ? 'on' : ''} ${className}`} title={r.label} aria-current={route === id ? 'page' : undefined}>
       <span className="tab-icon"><r.icon size={22} />{badge > 0 && <i className={crit ? 'crit' : ''}>{badge}</i>}</span>
       {r.short}
     </a>

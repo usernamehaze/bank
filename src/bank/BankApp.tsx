@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import {
-  AlertTriangle, Building2, GraduationCap, ChevronRight, ClipboardList, FileSearch, Globe, HandCoins, Info, LayoutDashboard, LayoutGrid, Lock, LogOut, Moon, Settings, ShieldAlert, ShieldCheck, Sun, Users, X, type LucideIcon,
+  AlertTriangle, Building2, GraduationCap, ChevronRight, ClipboardList, FileSearch, Globe, HandCoins, Info, LayoutDashboard, LayoutGrid, Lock, LogOut, Moon, Palette, PanelLeftClose, Settings, ShieldAlert, ShieldCheck, Sun, Users, X, type LucideIcon,
 } from 'lucide-react';
 import { useBank } from '../lib/bankStore';
 import { useStore } from '../lib/store';
 import { useTheme } from '../lib/device';
+import { useLook } from '../lib/look';
+import { LookButton, openLook } from '../components/LookMenu';
 import { earlyWarnings } from '../lib/bank';
 import { initials } from '../lib/account';
 import { php, today } from '../lib/format';
@@ -74,6 +76,8 @@ function BankShell({ route }: { route: BankRoute }) {
   const { toasts, dismissToast } = useStore();
   const [theme, toggleTheme] = useTheme();
   const [more, setMore] = useState(false);
+  const [look, setLook] = useLook();
+  const collapsed = look.nav === 'rail';
   const navRef = useRef<HTMLElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
   usePill(navRef, pillRef, [route]);
@@ -88,7 +92,7 @@ function BankShell({ route }: { route: BankRoute }) {
 
   const groups = [...new Set(BANK_ROUTES.map((r) => r.group))];
   return (
-    <div className="shell bank-shell">
+    <div className={`shell bank-shell ${collapsed ? 'collapsed' : ''} ${look.nav === 'dock' ? 'dock' : ''}`}>
       <aside className="sidebar">
         <a href="#/" className="brand" title="Back to website">
           <img src="brand/centimo/split-coin-intro-mark.svg" alt="" width={36} height={36} />
@@ -101,7 +105,7 @@ function BankShell({ route }: { route: BankRoute }) {
             <div key={g} className="nav-group">
               <span className="nav-heading">{g}</span>
               {BANK_ROUTES.filter((r) => r.group === g).map((r) => (
-                <a key={r.id} href={`#/bank/${r.id}`} className={r.id === route ? 'active' : ''} aria-current={r.id === route ? 'page' : undefined}>
+                <a key={r.id} href={`#/bank/${r.id}`} className={r.id === route ? 'active' : ''} aria-current={r.id === route ? 'page' : undefined} title={collapsed ? r.label : undefined}>
                   <r.icon size={18} /> <span className="nav-label">{r.label}</span>
                   {count(r.id) > 0 && <em className={`nav-count ${r.id === 'warnings' ? 'crit' : ''}`}>{count(r.id)}</em>}
                 </a>
@@ -112,7 +116,10 @@ function BankShell({ route }: { route: BankRoute }) {
         <div className="sidebar-foot">
           <button onClick={() => askCenti('tutorials')}><GraduationCap size={16} /> <span className="nav-label">Tutorials</span></button>
           <a href="#/dashboard" className="bank-switch"><LayoutGrid size={16} /> <span className="nav-label">Business app</span></a>
-          <button onClick={lock}><LogOut size={16} /> <span className="nav-label">Sign out</span></button>
+          <button onClick={lock} title={collapsed ? 'Sign out' : undefined}><LogOut size={16} /> <span className="nav-label">Sign out</span></button>
+          <button onClick={() => setLook({ nav: collapsed ? 'sidebar' : 'rail' })} title={collapsed ? 'Expand menu' : 'Collapse menu'} aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}>
+            <PanelLeftClose size={16} className={collapsed ? 'flip' : ''} /> <span className="nav-label">Collapse menu</span>
+          </button>
         </div>
       </aside>
 
@@ -124,7 +131,8 @@ function BankShell({ route }: { route: BankRoute }) {
           </div>
           <div className="topbar-actions">
             <span className="bank-badge desktop-only"><ShieldCheck size={15} /> Lender workspace</span>
-            <button className="icon-btn" onClick={toggleTheme} aria-label="Toggle dark mode">{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
+            <LookButton theme={theme} toggleTheme={toggleTheme} />
+            <button className="icon-btn desktop-only" onClick={toggleTheme} aria-label="Toggle dark mode">{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
             {bank.pinHash && <button className="icon-btn desktop-only" onClick={lock} aria-label="Lock" title="Lock"><Lock size={18} /></button>}
             <a href="#/bank/settings" className={`avatar ${route === 'settings' ? 'on' : ''}`} aria-label="Settings" title={bank.officer}>{initials(bank.officer)}</a>
           </div>
@@ -149,6 +157,9 @@ function BankShell({ route }: { route: BankRoute }) {
             </a>
           );
         })}
+        {BANK_ROUTES.filter((r) => !TABS.includes(r.id) && r.id !== 'settings').map((r) => (
+          <a key={r.id} href={`#/bank/${r.id}`} className={`dock-extra ${route === r.id ? 'on' : ''}`} title={r.label}><span className="tab-icon"><r.icon size={22} /></span>{r.short}</a>
+        ))}
         <button className={more || !TABS.includes(route) ? 'on' : ''} onClick={() => setMore(true)}><span className="tab-icon"><LayoutGrid size={22} /></span>More</button>
       </nav>
       {more && (
@@ -163,6 +174,7 @@ function BankShell({ route }: { route: BankRoute }) {
             </div>
             <div className="sheet-list">
               <button onClick={() => { setMore(false); askCenti('tutorials'); }}><span className="sheet-mascot"><Mascot size={20} /></span> Tutorials with Centi <ChevronRight size={16} /></button>
+              <button onClick={() => { setMore(false); openLook(); }}><Palette size={18} /> Theme & layout <ChevronRight size={16} /></button>
               <a href="#/dashboard"><LayoutGrid size={18} /> Switch to the business app <ChevronRight size={16} /></a>
               <a href="#/"><Globe size={18} /> Website <ChevronRight size={16} /></a>
               <button onClick={lock}><LogOut size={18} /> Sign out <ChevronRight size={16} /></button>

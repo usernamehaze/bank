@@ -8,6 +8,7 @@ import Onboarding from './Onboarding';
 import LockScreen from './LockScreen';
 import Auth from './Auth';
 import BankRoot from './bank/BankApp';
+import { applyLook } from './lib/look';
 import { StoreProvider, useStore } from './lib/store';
 import { BankProvider } from './lib/bankStore';
 import { isStandalone } from './lib/device';
@@ -55,6 +56,8 @@ function Root() {
   if (setup) return <Onboarding />;
   return <App />;
 }
+
+applyLook(); // accent theme and menu layout before the first paint
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

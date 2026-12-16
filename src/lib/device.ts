@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { applyLook } from './look';
 
 /* ---------- Theme (light / dark / system) ---------- */
 
@@ -10,7 +11,7 @@ const defaultTheme = (): Theme => 'dark';
 
 export function applyTheme(t: Theme) {
   document.documentElement.dataset.theme = t;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0a0a0a' : '#0a0a0a');
+  applyLook(); // accent theme, menu layout and the browser bar colour
 }
 
 export function useTheme(): [Theme, () => void] {
