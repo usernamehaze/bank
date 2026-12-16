@@ -24,6 +24,54 @@ interface Rule {
   patterns: RegExp[];
 }
 
+/** Why each red flag gives a scam away, in plain words. */
+const WHY: Record<string, string> = {
+  'Asks for your OTP, PIN, password or card details':
+    "Banks and e-wallets never ask for your OTP, PIN or password, not even their own staff. Whoever has your OTP can empty your account.",
+  'Threatens to lock, suspend or close your account':
+    "Fear makes people act before they think. A real bank asks you to call its hotline or visit a branch; it doesn't threaten you by text.",
+  'Creates urgency or a deadline':
+    "The deadline is there to rush you so you don't stop to check. A real problem or a real prize can wait for you to call back.",
+  'Says you won a prize, raffle or reward':
+    "You can't win a raffle you never joined. Real promos are announced on official pages and never come from a personal number.",
+  'Offers easy money for simple online tasks':
+    "Real jobs don't pay you to like posts or rate products. These start small, then ask you to top up to unlock bigger earnings.",
+  'Promises guaranteed or very high returns':
+    "No honest investment guarantees high returns. Promises like this are how pyramid schemes pull in new money.",
+  'Claims a relative is in trouble and needs money now':
+    "Scammers pretend a loved one is in trouble so you send money before thinking. Call the person on the number you already have.",
+  'Says it is a relative using a new number':
+    "A “new number” explains why the message isn't coming from the number you saved. Check with the person on their old number.",
+  'Fake delivery, customs or parcel fee':
+    "Couriers don't collect fees through texted links or personal numbers. Check the tracking number in the courier's own app.",
+  'Instant loan offer that needs an upfront fee':
+    "A “processing”, “release” or “claim” fee paid first is the scam itself. Real lenders and real promos never ask you to pay before you receive.",
+  'Says money was sent by mistake and asks you to return it':
+    "The “mistake” is often a loan taken in your name or fake proof. Let your bank or e-wallet reverse a wrong transfer; never send it back yourself.",
+  'Asks you to click a link to verify or update details':
+    "Links in texts lead to fake login pages that copy the real one to steal your details. Open the official app yourself instead.",
+  'Asks you to send money, load or a fee':
+    "Any message that asks you to send money, load or a fee to get something is what the scammer is after.",
+  sender: "Banks, e-wallets and agencies text from their registered name (like GCash or BDO), not from an 09… personal number.",
+  riskyLink: "This link doesn't go to the official website. The address is made to look real, but it belongs to someone else.",
+  link: "A link together with these other signs is how the scam collects your details or money.",
+};
+
+/** One sentence on how each kind of scam works. */
+export const SCAM_SUMMARY: Record<ScamCategory, string> = {
+  'Credential phishing': 'It tries to get your login details, OTP or a payment out of you, so the scammer can take money from you or your account.',
+  'Account threat': 'It scares you with a problem on your account so you hand over your details to “fix” it.',
+  'Prize / raffle scam': 'It promises a prize you never entered for, then asks for a “fee” to release it. The fee is what they want; there is no prize.',
+  'Fake job / task scam': 'It pays small amounts at first to win your trust, then asks you to deposit money to unlock bigger earnings you never receive.',
+  'Investment scam': 'It promises returns no real business can pay. Early “profits” come from newer victims, and then the money disappears.',
+  'Family emergency scam': 'It pretends to be someone you love in trouble, so you send money before you can check.',
+  'Parcel / delivery scam': 'It invents a stuck parcel and a small fee, so you pay or type your card details into a fake page.',
+  'Loan scam': 'It offers easy money but asks for a fee first. You pay the fee and the loan never comes.',
+  'Wrong-transfer scam': 'It claims money was sent to you by mistake and asks you to send it back, often after taking a loan in your name.',
+  'Suspicious link': 'The link leads somewhere other than the real website, usually a fake page that copies it.',
+  None: '',
+};
+
 const RULES: Rule[] = [
   {
     category: 'Credential phishing',
@@ -149,6 +197,22 @@ export interface MessageFinding {
   label: string;
   category: ScamCategory;
   points: number;
+  /** why this gives the scam away */
+  why: string;
+  /** where in the message it was found: start and end offsets */
+  spans: [number, number][];
+  /** set when the flag is about the sender, not the message text */
+  sender?: string;
+}
+
+/** Every place in the text that one of the patterns matches. */
+function spansOf(text: string, patterns: RegExp[]): [number, number][] {
+  const out: [number, number][] = [];
+  for (const p of patterns) {
+    const g = new RegExp(p.source, p.flags.includes('g') ? p.flags : p.flags + 'g');
+    for (const m of text.matchAll(g)) if (m[0].trim()) out.push([m.index!, m.index! + m[0].length]);
+  }
+  return out.sort((a, b) => a[0] - b[0]);
 }
 
 export interface MessageResult {
@@ -166,22 +230,28 @@ export function analyzeMessage(text: string, sender = ''): MessageResult {
   for (const rule of RULES) {
     if (rule.patterns.some((p) => p.test(text)) && !seen.has(rule.label)) {
       seen.add(rule.label);
-      findings.push({ label: rule.label, category: rule.category, points: rule.points });
+      findings.push({ label: rule.label, category: rule.category, points: rule.points, why: WHY[rule.label] ?? '', spans: spansOf(text, rule.patterns) });
     }
   }
 
   // Sender checks: regular mobile numbers claiming to be a bank / agency.
   const s = sender.trim();
   if (s && /^(\+?63|0)9\d{9}$/.test(s.replace(/[\s-]/g, '')) && /\b(bank|gcash|maya|bdo|bpi|landbank|sss|philhealth|bir|dti|lbc|j&t|customs)\b/i.test(text)) {
-    findings.push({ label: 'Claims to be a company but came from a personal mobile number', category: 'Credential phishing', points: 20 });
+    findings.push({ label: 'Claims to be a company but came from a personal mobile number', category: 'Credential phishing', points: 20, why: WHY.sender, spans: [], sender: s });
   }
 
   const links = extractUrls(text).map(checkUrl);
+  const linkSpans = (l?: UrlResult): [number, number][] => {
+    if (!l) return [];
+    const i = text.indexOf(l.input);
+    return i >= 0 ? [[i, i + l.input.length]] : [];
+  };
   const worstLink = links.reduce((m, l) => Math.max(m, l.score), 0);
   if (links.length && worstLink >= 25) {
-    findings.push({ label: `Contains a risky link (${links.find((l) => l.score === worstLink)?.host})`, category: 'Suspicious link', points: Math.round(worstLink * 0.6) });
+    const worst = links.find((l) => l.score === worstLink);
+    findings.push({ label: `Contains a risky link (${worst?.host})`, category: 'Suspicious link', points: Math.round(worstLink * 0.6), why: WHY.riskyLink, spans: linkSpans(worst) });
   } else if (links.length && findings.length) {
-    findings.push({ label: 'Contains a link together with other warning signs', category: 'Suspicious link', points: 10 });
+    findings.push({ label: 'Contains a link together with other warning signs', category: 'Suspicious link', points: 10, why: WHY.link, spans: links.flatMap(linkSpans) });
   }
 
   const score = Math.min(100, findings.reduce((a, f) => a + f.points, 0));
@@ -216,4 +286,22 @@ export function adviceFor(category: ScamCategory, level: RiskLevel): string[] {
     'Account threat': 'Open your bank or e-wallet app directly (not through a link) to check your account.',
   };
   return specific[category] ? [specific[category]!, ...common] : common;
+}
+
+export interface Piece { text: string; flag?: number }
+
+/**
+ * The message cut into plain text and marked parts. Each mark carries the number of the red flag it belongs to
+ * (1-based, in findings order); where two flags overlap, the first flag keeps the words.
+ */
+export function breakdown(text: string, findings: MessageFinding[]): Piece[] {
+  const owner: (number | undefined)[] = new Array(text.length);
+  findings.forEach((f, i) => f.spans.forEach(([a, b]) => { for (let k = a; k < b; k++) owner[k] ??= i + 1; }));
+  const out: Piece[] = [];
+  for (let k = 0; k < text.length; k++) {
+    const last = out[out.length - 1];
+    if (last && last.flag === owner[k]) last.text += text[k];
+    else out.push({ text: text[k], flag: owner[k] });
+  }
+  return out;
 }

@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Bell, MessageSquareWarning, Link2, Send, KeyRound, ClipboardList, Flag, CheckCircle2, Smartphone, Bot, LockOpen, Plane, LogOut, Lock } from 'lucide-react';
 import { useStore, type NewAlert } from '../lib/store';
-import { analyzeMessage, type MessageResult } from '../lib/scamDetector';
+import { analyzeMessage, type MessageResult, breakdown, SCAM_SUMMARY } from '../lib/scamDetector';
 import { checkUrl, type UrlResult } from '../lib/urlChecker';
 import { checkLogin, checkTransfer, type Detection } from '../lib/monitors';
 import { php, timeAgo, uid, cur } from '../lib/format';
@@ -131,11 +131,13 @@ function MessageScanner({ notify }: { notify: Notify }) {
   const [text, setText] = useState('');
   const [sender, setSender] = useState('');
   const [res, setRes] = useState<MessageResult | null>(null);
+  const [scanned, setScanned] = useState({ text: '', sender: '' });
 
   const scan = (t = text, s = sender) => {
     if (!t.trim()) return;
     const r = analyzeMessage(t, s);
     setRes(r);
+    setScanned({ text: t, sender: s.trim() });
     if (r.level !== 'safe') {
       notify('message', [{
         severity: r.level === 'dangerous' ? 'critical' : 'warning',
@@ -163,12 +165,8 @@ function MessageScanner({ notify }: { notify: Notify }) {
       <Card title="Result">
         {!res ? <Empty>Scan a message to see if it’s a scam. Works with English, Tagalog and Hiligaynon.</Empty> : (
           <RiskPanel score={res.score} level={res.level} title={res.level === 'safe' ? 'Looks safe' : res.category}>
-            {res.findings.length > 0 && (
-              <>
-                <h4>Red flags found</h4>
-                <ul className="flags">{res.findings.map((f) => <li key={f.label}><Flag size={14} className="ico" aria-hidden /> {f.label} <small>+{f.points}</small></li>)}</ul>
-              </>
-            )}
+            {res.level !== 'safe' && SCAM_SUMMARY[res.category] && <p className="scam-summary"><b>Why this is a scam:</b> {SCAM_SUMMARY[res.category]}</p>}
+            {res.findings.length > 0 && <MessageBreakdown text={scanned.text} sender={scanned.sender} findings={res.findings} />}
             {res.links.length > 0 && (
               <>
                 <h4>Links inside</h4>
@@ -180,6 +178,35 @@ function MessageScanner({ notify }: { notify: Notify }) {
           </RiskPanel>
         )}
       </Card>
+    </>
+  );
+}
+
+/** The message itself, with every suspicious part marked and numbered, then what each part means. */
+function MessageBreakdown({ text, sender, findings }: { text: string; sender: string; findings: MessageResult['findings'] }) {
+  const pieces = breakdown(text, findings);
+  const senderFlag = findings.findIndex((f) => f.sender) + 1;
+  const quote = (f: MessageResult['findings'][number]) => [...new Set(f.spans.map(([a, b]) => text.slice(a, b).trim()))].slice(0, 3);
+  return (
+    <>
+      <h4>The message, broken down</h4>
+      <div className="scam-text">
+        {sender && <div className="scam-from">From: {senderFlag ? <mark data-n={senderFlag}>{sender}</mark> : sender}</div>}
+        <p>{pieces.map((p, i) => (p.flag ? <mark key={i} data-n={p.flag}>{p.text}</mark> : <span key={i}>{p.text}</span>))}</p>
+      </div>
+      <h4>Red flags, one by one</h4>
+      <ol className="scam-flags">
+        {findings.map((f, i) => (
+          <li key={f.label}>
+            <span className="scam-n">{i + 1}</span>
+            <div>
+              <b>{f.label}</b> <small>+{f.points} risk</small>
+              {f.sender ? <q>{f.sender}</q> : quote(f).map((q) => <q key={q}>{q}</q>)}
+              <p>{f.why}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
     </>
   );
 }

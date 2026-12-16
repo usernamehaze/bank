@@ -24,7 +24,7 @@ export function AskCentiButton({ label = 'Ask Centi anything…' }: { label?: st
   }, []);
   return (
     <button className={`ask-centi ${on ? 'on' : ''}`} onClick={() => (on ? window.dispatchEvent(new CustomEvent('centi:close')) : askCenti())} aria-label="Ask Centi" data-tip="Ask Centi" aria-expanded={on}>
-      <span className="ask-orb"><Mascot mood={on ? 'happy' : 'wave'} size={26} className="on-dark" /></span>
+      <span className="ask-orb"><Mascot head mood={on ? 'cheer' : 'happy'} size={28} /></span>
       <span className="nav-label ask-text">{label}</span>
       <kbd className="nav-label">{CENTI_KEY}</kbd>
     </button>
@@ -64,6 +64,25 @@ export function Buddy({ greet, reply, onRecord, onUndo, subtitle = 'Your money b
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
   const [typing, setTyping] = useState(false);
+  // the corner coin slides away while you scroll down to read, and comes back when you scroll up
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    let idle = 0;
+    const back = () => setAway(false);
+    const on = () => {
+      const y = window.scrollY;
+      if (y > last + 6 && y > 80) setAway(true);
+      else if (y < last - 6 || y <= 80) setAway(false);
+      last = y;
+      // once you stop scrolling, it comes back
+      window.clearTimeout(idle);
+      idle = window.setTimeout(back, 1200);
+    };
+    window.addEventListener('scroll', on, { passive: true });
+    window.addEventListener('hashchange', back);
+    return () => { window.clearTimeout(idle); window.removeEventListener('scroll', on); window.removeEventListener('hashchange', back); };
+  }, []);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const replyRef = useRef(reply);
@@ -135,7 +154,7 @@ export function Buddy({ greet, reply, onRecord, onUndo, subtitle = 'Your money b
 
   return (
     <>
-      <button className={`buddy-fab ${open ? 'open' : ''}`} onClick={() => setOpen((o) => !o)} aria-label={open ? 'Close Centi' : 'Ask Centi, your money buddy'} aria-expanded={open}>
+      <button className={`buddy-fab ${open ? 'open' : ''} ${away && !open ? 'away' : ''}`} onClick={() => setOpen((o) => !o)} aria-label={open ? 'Close Centi' : 'Ask Centi, your money buddy'} aria-expanded={open}>
         <Mascot mood={open ? 'happy' : 'wave'} size={50} className="on-dark" />
       </button>
       {open && (

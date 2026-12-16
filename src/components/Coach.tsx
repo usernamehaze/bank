@@ -61,6 +61,7 @@ export interface CoachProps {
 export function Coach({ tours, progress: prog, setProgress, nudge: candidateNudge, routeKey, storageKey: NUDGE_KEY }: CoachProps) {
   const [run, setRun] = useState<{ id: string; i: number } | null>(null);
   const [rect, setRect] = useState<DOMRect | null>(null);
+  const [cardH0, setCardH0] = useState(210);
   const [route, setRoute] = useState(routeKey);
   const [hidden, setHidden] = useState<string[]>([]);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -142,6 +143,10 @@ export function Coach({ tours, progress: prog, setProgress, nudge: candidateNudg
   const nudge = candidate && (free || shownThisVisit === candidate.id) ? candidate : undefined;
   const nudgeShown = nudge && !hidden.includes(`nudge:${nudge.id}`) ? nudge : undefined;
   useEffect(() => { if (nudgeShown) sessionStorage.setItem(NUDGE_KEY, nudgeShown.id); }, [nudgeShown]);
+  // the card's real height, so it can be placed clear of the spotlight
+  useLayoutEffect(() => { const h = cardRef.current?.offsetHeight; if (h && Math.abs(h - cardH0) > 4) setCardH0(h); });
+  // while a tutorial runs, Centi's corner coin and tips step aside
+  useEffect(() => { document.body.classList.toggle('coaching', !!run); return () => document.body.classList.remove('coaching'); }, [run]);
 
   if (step && tour && run) {
     const last = run.i === tour.steps.length - 1;
@@ -150,9 +155,18 @@ export function Coach({ tours, progress: prog, setProgress, nudge: candidateNudg
     const cardW = Math.min(360, vw - 24);
     let style: React.CSSProperties = { width: cardW };
     if (rect) {
-      const below = vh - rect.bottom > 250 || rect.top < 250;
-      const left = Math.min(Math.max(12, rect.left + rect.width / 2 - cardW / 2), vw - cardW - 12);
-      style = below ? { ...style, left, top: Math.min(rect.bottom + pad + 10, vh - 240) } : { ...style, left, bottom: Math.max(12, vh - rect.top + pad + 10) };
+      // never on top of what it points at: below, above, then beside it; failing that, the edge farthest from it
+      const cardH = cardH0 + 16, gap = pad + 10;
+      const clampX = (x: number) => Math.min(Math.max(12, x), vw - cardW - 12);
+      const clampY = (y: number) => Math.min(Math.max(12, y), vh - cardH - 12);
+      const midX = clampX(rect.left + rect.width / 2 - cardW / 2);
+      const midY = clampY(rect.top + rect.height / 2 - cardH / 2);
+      if (vh - rect.bottom - gap >= cardH) style = { ...style, left: midX, top: rect.bottom + gap };
+      else if (rect.top - gap >= cardH) style = { ...style, left: midX, top: rect.top - gap - cardH };
+      else if (vw - rect.right - gap >= cardW + 12) style = { ...style, left: rect.right + gap, top: midY };
+      else if (rect.left - gap >= cardW + 12) style = { ...style, left: rect.left - gap - cardW, top: midY };
+      else if (rect.top + rect.height / 2 > vh / 2) style = { ...style, left: midX, top: 12 };
+      else style = { ...style, left: midX, bottom: 12 };
     }
     return (
       <div className="coach" role="dialog" aria-modal="true" aria-label={`${tour.name} tutorial`}>

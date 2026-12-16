@@ -1900,3 +1900,60 @@ th { font-size: 0.64rem; }
   .shell:not(.dock) .centi-tip { bottom: 22px; }
 }
 @keyframes buddy-side { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+
+/* =========================================================
+   Scam checker: the message broken down, flag by flag
+   ========================================================= */
+.scam-summary { margin: 0.9rem 0 0.2rem; font-size: 0.9rem; line-height: 1.5; }
+.scam-text { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 0.8rem 0.95rem; font-size: 0.92rem; line-height: 1.9; }
+.scam-text p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.scam-from { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.3rem; }
+.scam-text mark, .scam-from mark { background: color-mix(in srgb, var(--gold) 26%, transparent); color: inherit; border-bottom: 2px solid var(--gold); border-radius: 4px; padding: 0.05rem 0.15rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.scam-text mark::after, .scam-from mark::after { content: attr(data-n); display: inline-grid; place-items: center; min-width: 1.05rem; height: 1.05rem; margin-left: 0.2rem; vertical-align: 0.35em; font-size: 0.62rem; font-weight: 800; border-radius: 99px; background: var(--gold); color: #0a0a0a; }
+.scam-flags { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
+.scam-flags li { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; align-items: start; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 14px; background: var(--card); font-size: 0.88rem; }
+.scam-n { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 99px; background: var(--gold); color: #0a0a0a; font-size: 0.75rem; font-weight: 800; }
+.scam-flags small { color: var(--muted); }
+.scam-flags q { display: inline-block; margin: 0.3rem 0.35rem 0 0; padding: 0.1rem 0.45rem; border-radius: 7px; background: color-mix(in srgb, var(--gold) 16%, transparent); font-style: italic; font-size: 0.82rem; }
+.scam-flags p { margin: 0.35rem 0 0; color: var(--muted); line-height: 1.45; }
+.risk-panel h4 { margin: 1rem 0 0.5rem; }
+
+/* in dark mode a pale accent must not wash out the result or the alert: keep them dark */
+[data-theme='dark'] .risk-dangerous { background: color-mix(in srgb, var(--gold) 9%, var(--card)); }
+[data-theme='dark'] .risk-warning { background: color-mix(in srgb, var(--gold) 6%, var(--card)); }
+[data-theme='dark'] .toast-critical { background: color-mix(in srgb, var(--gold) 10%, var(--card)); }
+
+/* =========================================================
+   The side menu follows light and dark
+   ========================================================= */
+.sidebar nav { scrollbar-color: color-mix(in srgb, var(--sidebar-ink) 22%, transparent) transparent; }
+.sidebar nav::-webkit-scrollbar { width: 6px; }
+.sidebar nav::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--sidebar-ink) 22%, transparent); border-radius: 99px; }
+.sidebar nav::-webkit-scrollbar-track { background: transparent; }
+
+/* the menu's Centi: just the gold head on a dark coin, in either theme */
+.ask-orb { background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--black) 70%, var(--gold)), var(--black) 70%); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 55%, transparent), 0 4px 14px color-mix(in srgb, var(--gold) 30%, transparent); overflow: hidden; }
+
+[data-theme='light'] {
+  --sidebar: color-mix(in srgb, var(--black) 5%, var(--white));
+  --sidebar-ink: color-mix(in srgb, var(--black) 80%, var(--white));
+}
+[data-theme='light'] .sidebar { --on-black-muted: color-mix(in srgb, var(--black) 55%, var(--white)); border-right: 1px solid var(--line); }
+[data-theme='light'] .shell:not(.dock) .sidebar { border-right: 0; }
+[data-theme='light'] .brand strong, [data-theme='light'] .bank-inst b { color: var(--ink); }
+[data-theme='light'] .brand small, [data-theme='light'] .bank-inst, [data-theme='light'] .nav-toggle.here,
+[data-theme='light'] .sidebar nav a.active, [data-theme='light'] .sidebar-foot .bank-switch, [data-theme='light'] .sidebar-foot .to-bank,
+[data-theme='light'] .sidebar-foot button:hover, [data-theme='light'] .sidebar-foot a:hover, [data-theme='light'] .nav-add:hover { color: var(--brand); }
+[data-theme='light'] .sidebar nav a:hover, [data-theme='light'] .nav-toggle:hover { background: color-mix(in srgb, var(--black) 5%, transparent); }
+[data-theme='light'] .nav-heading { color: color-mix(in srgb, var(--black) 45%, var(--white)); }
+[data-theme='light'] .nav-pill { background: color-mix(in srgb, var(--gold) 20%, var(--white)); box-shadow: inset 3px 0 0 var(--gold), 0 1px 3px color-mix(in srgb, var(--black) 8%, transparent); }
+[data-theme='light'] .ask-centi { background: var(--white); border-color: var(--line); box-shadow: 0 1px 2px color-mix(in srgb, var(--black) 5%, transparent); }
+[data-theme='light'] .ask-centi:hover { background: color-mix(in srgb, var(--gold) 8%, var(--white)); }
+[data-theme='light'] .ask-centi kbd { border-color: var(--line); }
+[data-theme='light'] .shell.collapsed .ask-centi { background: none; box-shadow: none; border-color: transparent; }
+@media (min-width: 861px) {
+  [data-theme='light'] .shell:not(.dock) .main { background: color-mix(in srgb, var(--black) 2%, var(--white)); border-color: var(--line); box-shadow: 0 1px 3px color-mix(in srgb, var(--black) 5%, transparent); }
+}
+.coaching .buddy-fab, .coaching .centi-tip { display: none; }
+.buddy-fab { transition: transform .2s cubic-bezier(.3,1.5,.5,1), translate .3s ease, opacity .3s ease; }
+.buddy-fab.away { translate: calc(100% + 30px) 0; opacity: 0; pointer-events: none; }
