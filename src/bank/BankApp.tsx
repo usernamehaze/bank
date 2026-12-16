@@ -138,6 +138,9 @@ function BankShell({ route }: { route: BankRoute }) {
           </div>
         </header>
         <main className="content" key={route}>
+          {route === 'portfolio' && (
+            <div className="page-head trail-only"><div className="crumbs"><ol aria-label="Breadcrumb"><li>{bank.institution}</li><li>{cur.group}</li><li aria-current="page">{cur.label}</li></ol></div></div>
+          )}
           {route !== 'portfolio' && (
             <div className="page-head">
               <div className="crumbs"><ol aria-label="Breadcrumb"><li><a href="#/bank/portfolio">{bank.institution}</a></li><li>{cur.group}</li><li aria-current="page">{cur.label}</li></ol></div>

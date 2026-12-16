@@ -1828,3 +1828,43 @@ ol.howto { padding-left: 1.2rem; margin: 0.4rem 0 1rem; display: grid; gap: 0.45
   .shell.dock .pos-bar { bottom: calc(var(--tabbar-h) + 1.3rem + env(safe-area-inset-bottom)); }
   .look-grid button { min-height: 50px; }
 }
+
+/* =========================================================
+   One frame for every page: the app window, a monospace trail,
+   the same title block, and matching cards, tiles and tables
+   ========================================================= */
+:root { --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace; }
+
+/* the trail: CENTIMO / ACCOUNTING / CHART OF ACCOUNTS */
+.crumbs ol { font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; gap: 0.45rem; }
+.crumbs li + li::before { content: '/'; margin-right: 0.45rem; opacity: 0.6; }
+.crumbs li[aria-current] { font-weight: 700; }
+
+/* the title block */
+.page-head { padding-bottom: 1.15rem; margin-bottom: 1.35rem; border-bottom: 1px solid var(--line); }
+.page-head h1, .home-head h1 { font-size: 2rem; font-weight: 650; letter-spacing: -0.035em; line-height: 1.1; }
+.page-head > small.muted { display: block; margin-top: 0.3rem; font-size: 0.9rem; }
+.page-head.trail-only { padding-bottom: 0; margin-bottom: 0.6rem; border-bottom: 0; }
+
+/* cards, tiles and tables */
+.card, .stat { border-radius: 20px; box-shadow: none; }
+.card-head h3, .card > h3 { font-size: 0.98rem; font-weight: 680; letter-spacing: -0.01em; }
+.stat-label, th, .nav-heading, .sheet-heading, .look-label { font-family: var(--mono); letter-spacing: 0.08em; }
+.stat-label { font-size: 0.66rem; }
+.stat-value { font-weight: 700; letter-spacing: -0.03em; }
+th { font-size: 0.64rem; }
+.nav-heading { font-size: 0.62rem; }
+
+/* the app window: on a computer the page sits in a rounded panel beside the menu */
+@media (min-width: 861px) {
+  .shell:not(.dock) { background: var(--sidebar); }
+  .shell:not(.dock) .main { margin: 10px 10px 10px 0; min-height: calc(100vh - 20px); border-radius: 22px; background: var(--bg); border: 1px solid color-mix(in srgb, var(--white) 7%, transparent); }
+  .shell:not(.dock) .topbar { border-radius: 22px 22px 0 0; }
+  .shell:not(.dock) .sidebar { height: 100vh; }
+  [data-theme='dark'] .shell:not(.dock) .main { background: color-mix(in srgb, var(--white) 2.5%, var(--black)); border-color: color-mix(in srgb, var(--white) 9%, transparent); }
+}
+
+@media (max-width: 860px) {
+  .page-head h1, .home-head h1 { font-size: 1.55rem; }
+  .page-head { padding-bottom: 0.9rem; margin-bottom: 1rem; }
+}

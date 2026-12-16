@@ -335,6 +335,9 @@ export default function App() {
         {!online && <div className="offline-bar"><WifiOff size={16} /> You’re offline — everything still works and saves on this device.</div>}
 
         <main className="content" key={route}>
+          {route === 'dashboard' && (
+            <div className="page-head trail-only"><div className="crumbs"><ol aria-label="Breadcrumb"><li>Centimo</li><li aria-current="page">Home</li></ol></div></div>
+          )}
           {route !== 'dashboard' && (
             <div className="page-head">
               <div className="crumbs">
