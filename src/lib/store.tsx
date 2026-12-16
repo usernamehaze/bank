@@ -80,7 +80,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       });
       // Browser/OS notification for critical alerts, if the user allowed it.
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        created.filter((a) => a.severity === 'critical').forEach((a) => new Notification(a.title, { body: a.detail }));
+        created.filter((a) => a.severity === 'critical').forEach((a) => showDeviceAlert(a.title, a.detail));
       }
     },
     [dismissToast],
@@ -105,4 +105,13 @@ export function useStore() {
   const s = useContext(Ctx);
   if (!s) throw new Error('useStore must be used inside StoreProvider');
   return s;
+}
+
+/** A phone/desktop notification. Android only shows them through the service worker. */
+export function showDeviceAlert(title: string, body: string) {
+  const opts = { body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'centimo-scam' };
+  const direct = () => { try { new Notification(title, opts); } catch { /* not allowed here */ } };
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistration().then((r) => (r ? r.showNotification(title, opts) : direct())).catch(direct);
+  } else direct();
 }

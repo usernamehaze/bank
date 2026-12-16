@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { sharedQuiet } from '../lib/shared';
 import { X } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { TOURS, nextNudge, tourOf, type Tour, type TourProgress } from '../lib/tours';
@@ -131,14 +132,15 @@ export function Coach({ tours, progress: prog, setProgress, nudge: candidateNudg
   // ----- tips: first visit to a feature, or the next connected feature -----
   const seen = new Set(prog.seen ?? []);
   const pageTour = Object.values(tours).find((t) => t.route === route);
-  const offer = !run && prog.basics && !prog.off && pageTour && !seen.has(`tour:${pageTour.id}`) && !seen.has(`offer:${pageTour.id}`) && !hidden.includes(`offer:${pageTour.id}`) ? pageTour : null;
+  const quiet = sharedQuiet();
+  const offer = !quiet && !run && prog.basics && !prog.off && pageTour && !seen.has(`tour:${pageTour.id}`) && !seen.has(`offer:${pageTour.id}`) && !hidden.includes(`offer:${pageTour.id}`) ? pageTour : null;
   // the first render after the basics knows which tip was already waiting: hold that one until the next visit
   if (justEnded.current && prog.basics) {
     justEnded.current = false;
     if (candidateNudge) sessionStorage.setItem(NUDGE_KEY, `after-basics:${candidateNudge.id}`);
   }
   const shownThisVisit = sessionStorage.getItem(NUDGE_KEY);
-  const candidate = !run && !offer ? candidateNudge : undefined;
+  const candidate = !quiet && !run && !offer ? candidateNudge : undefined;
   const free = !shownThisVisit || (shownThisVisit.startsWith('after-basics:') && shownThisVisit !== `after-basics:${candidate?.id}`);
   const nudge = candidate && (free || shownThisVisit === candidate.id) ? candidate : undefined;
   const nudgeShown = nudge && !hidden.includes(`nudge:${nudge.id}`) ? nudge : undefined;

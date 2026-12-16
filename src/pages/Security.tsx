@@ -1,5 +1,7 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Bell, MessageSquareWarning, Link2, Send, KeyRound, ClipboardList, Flag, CheckCircle2, Smartphone, Bot, LockOpen, Plane, LogOut, Lock } from 'lucide-react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Bell, MessageSquareWarning, Link2, Send, KeyRound, ClipboardList, Flag, CheckCircle2, Smartphone, Bot, LockOpen, Plane, LogOut, Lock, ClipboardPaste, Share2 } from 'lucide-react';
+import { takeShared } from '../lib/shared';
+import { isStandalone } from '../lib/device';
 import { useStore, type NewAlert } from '../lib/store';
 import { analyzeMessage, type MessageResult, breakdown, SCAM_SUMMARY } from '../lib/scamDetector';
 import { checkUrl, type UrlResult } from '../lib/urlChecker';
@@ -127,17 +129,46 @@ function RiskPanel({ score, level, title, children }: { score: number; level: Me
   );
 }
 
+/** How to send texts and emails from the phone to the scanner. */
+function PhoneScanCard() {
+  const android = /Android/i.test(navigator.userAgent);
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const installed = isStandalone();
+  const [open, setOpen] = useState(false);
+  return (
+    <Card title="Check texts and emails from your phone" className="span-2 phone-scan">
+      <p className="muted">Got a suspicious text or email? Send it to Centimo in two taps. Centimo checks it on your phone and warns you if it’s a scam. Nothing is uploaded.</p>
+      <ol className="phone-steps">
+        <li><b>Share it.</b> Long-press the message (or open the email), tap <b>Share</b>, pick <b>Centimo</b>.{!installed && ' Install Centimo first: browser menu → Add to Home screen / Install app.'}</li>
+        <li><b>Or copy it.</b> Long-press, tap <b>Copy</b>, open Centimo and tap <b>Paste &amp; scan</b>.</li>
+        <li><b>Get the warning.</b> Turn on device alerts above, so a scam shows as a phone notification too.</li>
+      </ol>
+      <button className="link" onClick={() => setOpen((o) => !o)} aria-expanded={open}>{open ? 'Hide' : 'Show'} details for {ios ? 'iPhone' : android ? 'Android' : 'iPhone and Android'}</button>
+      {open && (
+        <ul className="phone-detail muted">
+          {(android || !ios) && <li><b>Android:</b> after installing from Chrome, Centimo is in the Share menu of Messages, Gmail, Messenger and Viber.</li>}
+          {(ios || !android) && <li><b>iPhone:</b> Safari apps can’t appear in the Share menu, so use Copy → Paste &amp; scan. Or make a Shortcut: <i>Receive text from Share Sheet → Open URL</i> <code>{window.location.origin + window.location.pathname}?text=</code> + Shortcut Input.</li>}
+          <li>No phone app can read your texts or inbox by itself unless you give it full access. Centimo only sees what you share.</li>
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 function MessageScanner({ notify }: { notify: Notify }) {
   const [text, setText] = useState('');
   const [sender, setSender] = useState('');
   const [res, setRes] = useState<MessageResult | null>(null);
   const [scanned, setScanned] = useState({ text: '', sender: '' });
+  const [fromPhone, setFromPhone] = useState(false);
+  const [pasteNote, setPasteNote] = useState('');
 
-  const scan = (t = text, s = sender) => {
+  const scan = (t = text, s = sender, shared = false) => {
     if (!t.trim()) return;
     const r = analyzeMessage(t, s);
     setRes(r);
     setScanned({ text: t, sender: s.trim() });
+    if (shared && r.level === 'safe') notify('message', [{ severity: 'info', title: 'Shared message looks safe', detail: 'No scam signs found. Still never share your OTP or PIN.' }]);
     if (r.level !== 'safe') {
       notify('message', [{
         severity: r.level === 'dangerous' ? 'critical' : 'warning',
@@ -147,9 +178,34 @@ function MessageScanner({ notify }: { notify: Notify }) {
     }
   };
 
+  // A text or email shared to Centimo from the phone's Share menu is scanned right away.
+  useEffect(() => {
+    const m = takeShared();
+    if (!m) return;
+    setText(m.text); setSender(m.sender); setFromPhone(true);
+    scan(m.text, m.sender, true);
+    window.setTimeout(() => document.querySelector('.risk-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const pasteAndScan = async () => {
+    setPasteNote('');
+    try {
+      const t = (await navigator.clipboard.readText()).trim();
+      if (!t) { setPasteNote('Nothing copied yet. Long-press the text or email, tap Copy, then try again.'); return; }
+      setText(t); setFromPhone(false); scan(t, sender);
+    } catch {
+      setPasteNote('Your browser blocked reading the clipboard. Long-press the message box below and tap Paste.');
+    }
+  };
+
   return (
     <>
+      <PhoneScanCard />
       <Card title="Paste a text, chat or email">
+        {fromPhone && <p className="shared-note"><Share2 size={15} className="ico" aria-hidden /> Shared from your phone and scanned.</p>}
+        <div className="row-actions"><button type="button" className="btn ghost" onClick={pasteAndScan}><ClipboardPaste size={16} className="ico" aria-hidden /> Paste &amp; scan what I copied</button></div>
+        {pasteNote && <p className="muted small">{pasteNote}</p>}
         <form className="form" onSubmit={(e: FormEvent) => { e.preventDefault(); scan(); }}>
           <Field label="Sender (number or name, optional)"><input value={sender} onChange={(e) => setSender(e.target.value)} placeholder="e.g. 0917 123 4567" /></Field>
           <Field label="Message"><textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste the suspicious message here…" /></Field>

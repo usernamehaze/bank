@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Delete, Fingerprint, ShieldCheck } from 'lucide-react';
 import { useStore } from './lib/store';
 import { verifyPin } from './lib/account';
+import { hasShared } from './lib/shared';
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'forgot', '0', 'del'];
 const MAX_TRIES = 5;
@@ -76,7 +77,7 @@ export default function LockScreen() {
       <div className="lock-card">
         <img src="brand/centimo/split-coin-intro-mark.svg" alt="" width={64} height={64} />
         <h1>Welcome back{first ? `, ${first}` : ''}</h1>
-        <p className="muted">{state.profile.businessName} · Enter your PIN</p>
+        <p className="muted">{hasShared() ? 'Enter your PIN to check the message you shared' : `${state.profile.businessName} · Enter your PIN`}</p>
         <div className={`pin-dots ${shake ? 'shake' : ''}`} aria-live="polite" aria-label={`${pin.length} digits entered`}>
           {Array.from({ length: 6 }, (_, i) => <i key={i} className={i < pin.length ? 'on' : ''} />)}
         </div>

@@ -9,6 +9,7 @@ import LockScreen from './LockScreen';
 import Auth from './Auth';
 import BankRoot from './bank/BankApp';
 import { applyLook } from './lib/look';
+import { captureShare } from './lib/shared';
 import { StoreProvider, useStore } from './lib/store';
 import { BankProvider } from './lib/bankStore';
 import { isStandalone } from './lib/device';
@@ -57,6 +58,7 @@ function Root() {
   return <App />;
 }
 
+captureShare(); // a text or email shared from the phone goes to the scam scanner
 applyLook(); // accent theme and menu layout before the first paint
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

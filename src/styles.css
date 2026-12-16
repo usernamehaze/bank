@@ -1957,3 +1957,10 @@ th { font-size: 0.64rem; }
 .coaching .buddy-fab, .coaching .centi-tip { display: none; }
 .buddy-fab { transition: transform .2s cubic-bezier(.3,1.5,.5,1), translate .3s ease, opacity .3s ease; }
 .buddy-fab.away { translate: calc(100% + 30px) 0; opacity: 0; pointer-events: none; }
+
+/* ---------- Scan texts and emails from the phone ---------- */
+.phone-scan .phone-steps { margin: 10px 0 8px; padding-left: 20px; display: grid; gap: 6px; line-height: 1.5; }
+.phone-scan .phone-detail { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 0.9rem; line-height: 1.5; }
+.phone-scan .phone-detail code { word-break: break-all; }
+.shared-note { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; font-weight: 600; background: color-mix(in srgb, var(--gold) 14%, transparent); }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
