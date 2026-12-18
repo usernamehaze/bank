@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentType, type RefObjec
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Bell, BookOpen, Bookmark, BookmarkPlus, Building2, ChevronDown, ChevronRight, ClipboardCheck, CloudLightning, Download, FileBarChart, FileCheck2,
   FilePlus2, Globe, GraduationCap, HandCoins, Home, Info, Landmark, LayoutGrid, Library, ListChecks, Lock, LogOut, Moon, Package, Palette, PanelLeftClose, PiggyBank, Plane, Plus, Receipt, Repeat, RotateCcw,
-  ScanLine, Search, Settings, Share2, ShieldAlert, ShieldCheck, ShoppingCart, Star, Sun, TrendingUp, Truck, Upload, UserRound, Users, Wallet, WifiOff, X, type LucideIcon,
+  ScanLine, Search, Settings, Share2, ShieldAlert, ShieldCheck, ShoppingCart, Star, Store, Sun, TrendingUp, Truck, Upload, UserRound, Users, Wallet, WifiOff, X, type LucideIcon,
 } from 'lucide-react';
 import { useStore } from './lib/store';
 import { timeAgo, today } from './lib/format';
@@ -37,6 +37,7 @@ import Accounts from './pages/Accounts';
 import Recurring from './pages/Recurring';
 import Profile from './pages/Profile';
 import Budgets from './pages/Budgets';
+import StorePage from './pages/Store';
 import { initials, verifyPin } from './lib/account';
 import { usePill } from './components/usePill';
 import { PinWall, requirePin } from './components/PinPrompt';
@@ -46,6 +47,7 @@ interface Route { id: RouteId; label: string; short: string; icon: LucideIcon; P
 
 const ROUTES: Route[] = [
   { id: 'dashboard', label: 'Home', short: 'Home', icon: Home, Page: Dashboard, blurb: 'Your business at a glance' },
+  { id: 'store', label: 'My store', short: 'Store', icon: Store, Page: StorePage, blurb: 'Sell, your products, utang and what you owe — all in one place' },
   { id: 'reports', label: 'Reports', short: 'Reports', icon: FileBarChart, Page: Reports, blurb: 'P&L, balance sheet, cash flow' },
   { id: 'banking', label: 'Bank transactions', short: 'Bank', icon: Landmark, Page: Banking, blurb: 'Review, categorise, bank rules' },
   { id: 'accounts', label: 'Chart of accounts', short: 'Accounts', icon: Library, Page: Accounts, blurb: 'Every account and balance' },
@@ -80,8 +82,8 @@ const APPS: { id: string; label: string; icon: LucideIcon; items: RouteId[] }[] 
 
 const NEW_MENU: { title: string; items: { label: string; icon: LucideIcon; href: string }[] }[] = [
   { title: 'Customers', items: [
-    { label: 'Invoice', icon: FilePlus2, href: '#/invoices' }, { label: 'Utang (credit sale)', icon: Users, href: '#/invoices' },
-    { label: 'Sale (POS)', icon: ShoppingCart, href: '#/pos' }, { label: 'Receive payment', icon: Wallet, href: '#/invoices' },
+    { label: 'Invoice', icon: FilePlus2, href: '#/invoices' }, { label: 'Utang (credit sale)', icon: Users, href: '#/store?tab=utang' },
+    { label: 'Sale', icon: ShoppingCart, href: '#/store?tab=sell' }, { label: 'Receive payment', icon: Wallet, href: '#/store?tab=utang' },
   ] },
   { title: 'Suppliers', items: [
     { label: 'Bill', icon: Truck, href: '#/bills' }, { label: 'Expense', icon: Receipt, href: '#/books' },
@@ -89,15 +91,15 @@ const NEW_MENU: { title: string; items: { label: string; icon: LucideIcon; href:
   ] },
   { title: 'Other', items: [
     { label: 'Import bank statement', icon: Upload, href: '#/banking' }, { label: 'Recurring transaction', icon: Repeat, href: '#/recurring' },
-    { label: 'Product', icon: Package, href: '#/inventory' }, { label: 'Tax return', icon: FileCheck2, href: '#/filing' },
+    { label: 'Product', icon: Package, href: '#/store?tab=products' }, { label: 'Tax return', icon: FileCheck2, href: '#/filing' },
     { label: 'Loan application', icon: Landmark, href: '#/loans' }, { label: 'Check a link or text', icon: ShieldCheck, href: '#/security' },
   ] },
 ];
 
-const TABS: RouteId[] = ['dashboard', 'pos', 'security'];
+const TABS: RouteId[] = ['dashboard', 'store', 'security'];
 /** Money and personal pages: Centimo asks for the PIN again before opening them. */
 export const PIN_PAGES: RouteId[] = ['banking', 'credit', 'loans', 'share', 'lender', 'filing', 'remit', 'profile'];
-const DOCK_EXTRA: RouteId[] = ['books', 'invoices', 'inventory', 'reports', 'credit'];
+const DOCK_EXTRA: RouteId[] = ['books', 'reports', 'credit'];
 
 const routeFromHash = (): RouteId => {
   const h = window.location.hash.replace('#/', '').split('?')[0] as RouteId;
@@ -237,6 +239,7 @@ export default function App() {
         <nav aria-label="Main" ref={navRef}>
           <span className="nav-pill" ref={pillRef} aria-hidden="true" />
           {navLink('dashboard')}
+          {navLink('store')}
           <div className="nav-group">
             <button className="nav-toggle" onClick={() => setBookmarksOpen((o) => !o)} aria-expanded={bookmarksOpen} data-tip={collapsed ? 'Bookmarks' : undefined}>
               <Bookmark size={18} /> <span className="nav-label">Bookmarks</span> <ChevronDown size={15} className={`chev ${bookmarksOpen ? 'open' : ''}`} />

@@ -4,6 +4,9 @@ import { useStore } from '../lib/store';
 import { chartOfAccounts, type AccountType } from '../lib/accounting';
 import { download, php2, toCSV, today } from '../lib/format';
 import { Card } from '../components/ui';
+import { BooksCheckCard } from '../components/BooksCheck';
+
+const PLAIN: Record<AccountType, string> = { Asset: 'What you own', Liability: 'What you owe', Equity: 'Yours after paying debts', Income: 'Money you earned', 'Cost of sales': 'What your goods cost', Expense: 'Running costs' };
 
 const TYPES: AccountType[] = ['Asset', 'Liability', 'Equity', 'Income', 'Cost of sales', 'Expense'];
 const PLURAL: Record<AccountType, string> = { Asset: 'assets', Liability: 'liabilities', Equity: 'equity', Income: 'income', 'Cost of sales': 'cost of sales', Expense: 'expenses' };
@@ -21,14 +24,15 @@ export default function Accounts() {
 
   return (
     <div className="grid">
+      <BooksCheckCard />
       <Card title="Chart of accounts" className="span-2" action={
         <button className="btn ghost sm" onClick={() => download(`chart-of-accounts-${today()}.csv`, toCSV(accounts.map((a) => ({ Code: a.code, Account: a.name, Type: a.type, Detail: a.detail, Balance: a.balance.toFixed(2) }))))}><Download size={14} /> Export</button>
       }>
-        <p className="muted">Every account Centimo keeps for you, filled in automatically from your sales, bills, invoices and stock. Balances for income and expenses are for {year} so far.</p>
+        <p className="muted">This is the list of “boxes” your money is sorted into. Centimo fills them in for you every time you record a sale, an expense, a bill, an utang or stock. You don’t need to type here. Income and expense boxes count {year} so far.</p>
         <div className="row coa-filter">
           <input aria-label="Filter accounts" placeholder="Filter by name or code" value={q} onChange={(e) => setQ(e.target.value)} />
           <div className="chips scroll">
-            {(['All', ...TYPES] as const).map((t) => <button key={t} className={`chip ${filter === t ? 'on' : ''}`} onClick={() => setFilter(t)}>{t}</button>)}
+            {(['All', ...TYPES] as const).map((t) => <button key={t} className={`chip ${filter === t ? 'on' : ''}`} onClick={() => setFilter(t)}>{t === 'All' ? 'All' : PLAIN[t]}</button>)}
           </div>
         </div>
         <div className="table-wrap">
@@ -44,12 +48,12 @@ export default function Accounts() {
                     <tr key={a.code + a.name}>
                       <td className="muted">{a.code}</td>
                       <td>{LINK[a.name] ? <a href={LINK[a.name]}><b>{a.name}</b></a> : <b>{a.name}</b>}</td>
-                      <td>{a.type}</td>
+                      <td>{PLAIN[a.type]}<span className="type-plain">{a.type}</span></td>
                       <td className="muted">{a.detail}</td>
                       <td className="num nowrap">{php2(a.balance)}</td>
                     </tr>
                   )),
-                  <tr key={`${type}-total`} className="coa-total"><td /><td colSpan={3}>Total {PLURAL[type]}</td><td className="num nowrap"><b>{php2(total)}</b></td></tr>,
+                  <tr key={`${type}-total`} className="coa-total"><td /><td colSpan={3}>Total {PLAIN[type].toLowerCase()} <span className="muted">({PLURAL[type]})</span></td><td className="num nowrap"><b>{php2(total)}</b></td></tr>,
                 ];
               })}
             </tbody>

@@ -3,9 +3,9 @@ import { BellOff, Check, ChevronsRight } from 'lucide-react';
 import type { RiskLevel } from '../lib/urlChecker';
 import type { Severity } from '../lib/types';
 
-export function Card({ title, action, children, className = '' }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, action, children, className = '', id }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section className={`card ${className}`}>
+    <section className={`card ${className}`} id={id}>
       {(title || action) && (
         <header className="card-head">
           {title && <h3>{title}</h3>}

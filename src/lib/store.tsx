@@ -2,7 +2,8 @@ import { jurisdictionOf } from './jurisdictions';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AlertSource, AppState, SecurityAlert, Severity } from './types';
 import { seedState } from './seed';
-import { setCurrency, uid } from './format';
+import { setCurrency, today, uid } from './format';
+import { withCashAnchor } from './books';
 
 const KEY = 'centimo.state.v1';
 const OLD_KEY = 'puhunan.state.v1'; // before the rename; read once so existing data carries over
@@ -51,7 +52,7 @@ interface Store {
 const Ctx = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AppState>(load);
+  const [state, setState] = useState<AppState>(() => withCashAnchor(load(), today()));
   // Amounts follow the business's currency. Set during render so every child formats with it.
   const j = jurisdictionOf(state.tax.country);
   setCurrency(state.tax.currency ?? j.currency, j.locale);
@@ -96,7 +97,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const reset = useCallback(() => setState(seedState()), []);
-  const replace = useCallback((next: AppState) => setState(next), []);
+  const replace = useCallback((next: AppState) => setState(withCashAnchor(next, today())), []);
 
   return <Ctx.Provider value={{ state, update, notify, toasts, dismissToast, flash, reset, replace }}>{children}</Ctx.Provider>;
 }

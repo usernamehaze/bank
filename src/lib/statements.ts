@@ -1,6 +1,7 @@
 /**
  * Simplified financial statements for a micro business (cash basis), suitable for loan applications.
  */
+import { expectedCash } from './books';
 import type { AppState, Entry } from './types';
 import { amortization } from './finance';
 import { invoiceBalance } from './invoices';
@@ -75,7 +76,7 @@ export function balanceSheet(state: AppState): BalanceSheet {
   const inventory = state.products.reduce((a, p) => a + Math.max(0, p.stock) * p.cost, 0);
   const savings = state.fund.contributions.reduce((a, c) => a + c.amount, 0);
   const assets: Line[] = [
-    { label: 'Cash on hand', amount: state.profile.cashOnHand },
+    { label: 'Cash on hand', amount: expectedCash(state) },
     { label: 'Cash in bank / e-wallet', amount: state.accountBalance },
     { label: 'Emergency fund savings', amount: savings },
     { label: 'Accounts receivable (utang & invoices)', amount: receivables },

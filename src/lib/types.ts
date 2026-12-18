@@ -170,6 +170,12 @@ export interface UiPrefs {
   sidebarCollapsed: boolean;
   locked?: boolean; // signed out: the PIN screen shows until the PIN is entered
   tour?: { basics?: 'done' | 'skipped'; seen?: string[]; off?: boolean }; // tutorials and Centi's tips
+  /** Last time the cash drawer was counted. Cash on hand = this amount + cash in − cash out since. */
+  cashCount?: { date: string; amount: number; baseline: number; estimated?: boolean };
+  /** A count that didn't match, waiting to be sorted out. */
+  cashMismatch?: { date: string; diff: number };
+  /** Book-check warnings the owner said are fine. */
+  okChecks?: string[];
 }
 
 export interface FundingSource {

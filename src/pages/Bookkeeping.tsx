@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { isPH } from '../lib/jurisdictions';
 import { intlSettings } from '../lib/filing';
 import { EXPENSE_CATS, SALE_CATS } from '../lib/categories';
@@ -8,6 +8,8 @@ import { download, monthKey, monthLabel, php, toCSV, today, uid, cur } from '../
 import type { Entry, PayMethod } from '../lib/types';
 import { Card, Empty, Field, Stat } from '../components/ui';
 import { ReceiptScanner } from '../components/ReceiptScanner';
+import { BooksCheckCard } from '../components/BooksCheck';
+import { postingOf, postingShort } from '../lib/books';
 
 const PERCENTAGE_TAX = 0.03; // non-VAT percentage tax rate (estimate only)
 
@@ -19,6 +21,21 @@ export default function Bookkeeping() {
   const [form, setForm] = useState({ type: 'sale' as Entry['type'], amount: '', category: SALE_CATS[0], method: 'cash' as PayMethod, date: today(), note: '' });
   const [quick, setQuick] = useState('');
   const [filterMonth, setFilterMonth] = useState(monthKey(today()));
+
+  // #/books?add=sale|expense opens the form ready for that kind of entry.
+  useEffect(() => {
+    const go = () => {
+      const m = window.location.hash.match(/add=(sale|expense)/);
+      if (!m) return;
+      const t = m[1] as Entry['type'];
+      setForm((f) => ({ ...f, type: t, category: (t === 'sale' ? SALE_CATS : EXPENSE_CATS)[0] }));
+      window.setTimeout(() => { const el = document.getElementById('new-entry'); el?.scrollIntoView({ behavior: 'smooth', block: 'start' }); el?.querySelector<HTMLInputElement>('input[type=number]')?.focus({ preventScroll: true }); }, 60);
+    };
+    go();
+    window.addEventListener('hashchange', go);
+    return () => window.removeEventListener('hashchange', go);
+  }, []);
+  const preview = Number(form.amount) > 0 ? postingOf({ type: form.type, amount: Number(form.amount), category: form.category, method: form.method }) : null;
 
   const months = useMemo(() => monthlySummaries(state.entries), [state.entries]);
   const sel = months.find((m) => m.month === filterMonth);
@@ -60,6 +77,7 @@ export default function Bookkeeping() {
 
   return (
     <div className="grid">
+      <BooksCheckCard />
       <Card title="Quick add" className="span-2">
         <form onSubmit={submitQuick} className="row">
           <input value={quick} onChange={(e) => setQuick(e.target.value)} placeholder='Type like you talk: "sale 1500 gcash" or "gastos 800 transport"' />
@@ -70,7 +88,7 @@ export default function Bookkeeping() {
 
       <ReceiptScanner categories={EXPENSE_CATS} />
 
-      <Card title="New entry">
+      <Card title="New entry" id="new-entry">
         <form onSubmit={submit} className="form">
           <div className="seg">
             {(['sale', 'expense'] as const).map((t) => (
@@ -100,6 +118,12 @@ export default function Bookkeeping() {
           <Field label="Note (optional)">
             <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
           </Field>
+          <div className="where-goes" aria-live="polite">
+            <b>Where this goes in your books</b>
+            {preview ? (
+              <ul>{preview.map((l, i) => <li key={i}><span className="chg">{l.change}</span><span><b>{php(l.amount)}</b> {l.change === '+' ? 'added to' : 'taken from'} <b>{l.account}</b> <span className="muted">({l.plain})</span></span></li>)}</ul>
+            ) : <span className="muted">Type an amount to see which accounts it changes.</span>}
+          </div>
           <button className="btn">Save entry</button>
         </form>
       </Card>
@@ -134,7 +158,7 @@ export default function Bookkeeping() {
         {shown.length === 0 ? <Empty>No entries for this month yet.</Empty> : (
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Via</th><th className="num">Amount</th><th /></tr></thead>
+              <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Via</th><th>Goes to</th><th className="num">Amount</th><th /></tr></thead>
               <tbody>
                 {shown.slice(0, 200).map((e) => (
                   <tr key={e.id}>
@@ -142,6 +166,7 @@ export default function Bookkeeping() {
                     <td><span className={`pill ${e.type}`}>{e.type}</span></td>
                     <td>{e.category}{e.note && <small className="muted"> · {e.note}</small>}</td>
                     <td>{e.method === 'ewallet' ? 'E-wallet' : e.method === 'bank' ? 'Bank' : 'Cash'}</td>
+                    <td className="muted small">{postingShort(e)}</td>
                     <td className={`num ${e.type === 'expense' ? 'neg' : ''}`}>{e.type === 'expense' ? '−' : ''}{php(e.amount)}</td>
                     <td><button className="link danger" onClick={() => remove(e.id)} aria-label="Delete entry">✕</button></td>
                   </tr>

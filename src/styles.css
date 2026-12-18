@@ -2068,3 +2068,63 @@ th { font-size: 0.64rem; }
 .backup-reminder span { flex: 1 1 260px; }
 .backup-reminder svg { color: var(--gold-text, var(--gold)); flex-shrink: 0; }
 .restore-row { margin: 10px 0 0; font-size: 0.88rem; text-align: center; opacity: 0.85; }
+
+/* The side menu (and its "+ New" menu) sits above the page cards. */
+.shell:not(.dock) > .sidebar { z-index: 20; }
+
+/* ---------- Books check ---------- */
+.books-check { display: grid; gap: 12px; }
+.books-check.bad { box-shadow: inset 0 0 0 1.5px var(--gold); }
+.bc-head { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
+.bc-head small { display: block; font-family: var(--mono, monospace); text-transform: uppercase; letter-spacing: 0.07em; font-size: 0.72rem; opacity: 0.7; }
+.bc-head b { font-size: 1.1rem; }
+.bc-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--gold) 20%, transparent); color: var(--gold-text, var(--gold)); }
+.bc-equation { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 4%, var(--card)); }
+.bc-equation div { display: grid; }
+.bc-equation small { font-size: 0.78rem; opacity: 0.7; }
+.bc-equation b { font-size: 1.05rem; }
+.bc-equation i { font-style: normal; font-size: 1.3rem; opacity: 0.5; }
+.bc-equation .bc-cash { margin-left: auto; text-align: right; }
+.bc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bc-list li { padding: 12px 14px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: 4px; }
+.bc-list li.fix { box-shadow: inset 4px 0 0 var(--ink), inset 0 0 0 1px var(--line); }
+.bc-list li.check { box-shadow: inset 4px 0 0 var(--gold), inset 0 0 0 1px var(--line); }
+.bc-list p { margin: 0; line-height: 1.45; }
+.bc-todo { font-size: 0.95rem; }
+.bc-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.8; }
+.cash-count { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--gold) 8%, var(--card)); }
+.cash-count p { margin: 0; }
+.cash-count input { max-width: 200px; }
+.cash-result { padding: 12px 14px; border-radius: 14px; margin: 0; display: grid; gap: 6px; }
+.cash-result.bad { background: color-mix(in srgb, var(--gold) 14%, var(--card)); box-shadow: inset 0 0 0 1.5px var(--gold); }
+.cash-result.ok { display: flex; align-items: center; gap: 6px; background: color-mix(in srgb, var(--gold) 10%, var(--card)); }
+.cash-result p { margin: 0; }
+.books-banner { display: flex; align-items: center; gap: 10px; padding: 10px 14px; margin: 0 0 14px; border-radius: 14px; background: var(--card); color: var(--ink); text-decoration: none; box-shadow: inset 4px 0 0 var(--gold), inset 0 0 0 1px var(--line); }
+.books-banner span { flex: 1; }
+.books-banner span b { margin-right: 6px; }
+.where-goes { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 4%, var(--card)); display: grid; gap: 4px; font-size: 0.9rem; }
+.where-goes > b { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.75; font-family: var(--mono, monospace); }
+.where-goes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.where-goes li { display: flex; gap: 6px; align-items: baseline; }
+.where-goes .chg { font-weight: 800; min-width: 1.1em; }
+.goes-to { display: block; font-size: 0.78rem; opacity: 0.7; }
+.type-plain { display: block; font-size: 0.78rem; opacity: 0.7; }
+
+/* ---------- My store ---------- */
+.store-page { display: grid; gap: 16px; }
+.store-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.store-tabs button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 12px 14px; border-radius: 16px; border: 0; background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; position: relative; font: inherit; }
+.store-tabs button span { display: grid; min-width: 0; }
+.store-tabs button small { opacity: 0.7; font-size: 0.78rem; }
+.store-tabs button em { margin-left: auto; font-style: normal; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--gold) 25%, transparent); white-space: nowrap; }
+.store-tabs button.on { background: var(--ink); color: var(--card); box-shadow: none; }
+.store-tabs button.on em { background: color-mix(in srgb, var(--card) 22%, transparent); }
+@media (max-width: 760px) {
+  .store-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .store-tabs button { padding: 10px 12px; }
+}
+@media (max-width: 760px) {
+  .store-tabs button { flex-wrap: wrap; gap: 4px 8px; }
+  .store-tabs button small { display: none; }
+  .store-tabs button em { margin-left: 0; }
+}

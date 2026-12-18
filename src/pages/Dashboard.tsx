@@ -1,5 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { expectedCash } from '../lib/books';
 import { BackupReminder } from '../components/Backup';
+import { BooksCheckCard } from '../components/BooksCheck';
 import {
   AlertTriangle, ArrowDownRight, ArrowUpRight, ChevronRight, Filter, Eye, EyeOff, FilePlus2, HandCoins, Landmark, LayoutGrid, Receipt, ScanLine, ShieldAlert, Search, ShieldCheck, ShoppingCart,
   SlidersHorizontal, Truck, Upload, Wallet, X,
@@ -90,7 +92,7 @@ export default function Dashboard() {
     const rest = sorted.slice(5).reduce((a, [, v]) => a + v, 0);
     return rest ? [...top, { label: 'Everything else', value: rest }] : top;
   }, [state.entries, cur]);
-  const cashNow = state.accountBalance + state.profile.cashOnHand;
+  const cashNow = state.accountBalance + expectedCash(state);
   const within = (d: string, from: number, to: number) => { const n = daysBetween(d, t); return n >= from && n < to; };
   const moneyIn = (from: number, to: number) => state.entries.filter((e) => e.type === 'sale' && within(e.date, from, to)).reduce((a, e) => a + e.amount, 0);
   const in30 = moneyIn(0, 30), inPrev30 = moneyIn(30, 60);
@@ -119,7 +121,7 @@ export default function Dashboard() {
     bank: (
       <Card title="Bank accounts" key="bank" action={<button className="link" onClick={() => go('banking')}>Go to banking →</button>}>
         <div className="acct-row"><span><b>Bank & e-wallet</b><small className="muted">Balance in Centimo</small></span><b>{A(state.accountBalance)}</b></div>
-        <div className="acct-row"><span><b>Cash on hand</b><small className="muted">Cash drawer</small></span><b>{A(state.profile.cashOnHand)}</b></div>
+        <div className="acct-row"><span><b>Cash on hand</b><small className="muted">Cash drawer</small></span><b>{A(expectedCash(state))}</b></div>
         <button className="acct-review" onClick={() => go('banking')}>
           {review.length ? <><b>{review.length} transaction(s)</b> to review</> : 'All bank transactions reviewed'} <ChevronRight size={15} />
         </button>
@@ -215,6 +217,7 @@ export default function Dashboard() {
   return (
     <div className={`home ${privacy ? 'privacy' : ''}`}>
       <BackupReminder kind="business" href="#/profile?backup" />
+      <BooksCheckCard compact />
       <div className="home-head">
         <div>
           <h1>{greeting()}, {state.profile.owner.split(' ')[0] || 'there'}!</h1>

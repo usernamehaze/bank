@@ -3,6 +3,7 @@ import { budgetStatus } from './budgets';
  * Accounting features: bills (accounts payable), recurring transactions, bank feed + rules,
  * chart of accounts, global search and the setup checklist.
  */
+import { expectedCash } from './books';
 import type { AppState, BankRule, BankTxn, Bill, Entry, RecurringFrequency, RecurringTxn } from './types';
 import { aging, daysBetween, invoiceBalance, invoiceStatus } from './invoices';
 import { inventoryValue, lowStock } from './inventory';
@@ -126,7 +127,7 @@ export function chartOfAccounts(state: AppState, today: string): Account[] {
   const ap = accountsPayable(state.bills);
   const loans = loansPayable(state);
   const assets: Account[] = [
-    { code: '1000', name: 'Cash on hand', type: 'Asset', detail: 'Cash drawer', balance: state.profile.cashOnHand },
+    { code: '1000', name: 'Cash on hand', type: 'Asset', detail: state.ui?.cashCount && !state.ui.cashCount.estimated ? `Counted ${state.ui.cashCount.date}, plus cash sales, minus cash spent since` : 'Cash drawer: starting amount, plus cash sales, minus cash spent', balance: expectedCash(state) },
     { code: '1010', name: 'Bank & e-wallet', type: 'Asset', detail: 'Bank and e-wallet balances', balance: state.accountBalance },
     { code: '1020', name: 'Emergency fund', type: 'Asset', detail: 'Savings set aside', balance: savings },
     { code: '1100', name: 'Accounts receivable', type: 'Asset', detail: 'Unpaid invoices and utang', balance: receivables },
