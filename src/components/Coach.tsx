@@ -194,7 +194,7 @@ export function Coach({ tours, progress: prog, setProgress, nudge: candidateNudg
   }
 
   const tip = offer
-    ? { key: `offer:${offer.id}`, text: `First time here? I can show you ${offer.topic} in ${offer.steps.length} quick steps.`, tour: offer.id }
+    ? { key: `offer:${offer.id}`, text: `First time here? I can show you ${offer.topic} ${offer.steps.length === 1 ? "in one quick look" : `in ${offer.steps.length} quick steps`}.`, tour: offer.id }
     : nudgeShown ? { key: `nudge:${nudgeShown.id}`, text: nudgeShown.text, tour: nudgeShown.tour } : null;
   if (!tip) return null;
   return (

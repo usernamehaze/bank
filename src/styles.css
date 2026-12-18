@@ -2128,3 +2128,15 @@ th { font-size: 0.64rem; }
   .store-tabs button small { display: none; }
   .store-tabs button em { margin-left: 0; }
 }
+
+/* ---------- Phone: keep the screen still, clear the status bar ---------- */
+html, body { overflow-x: hidden; max-width: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* iPhone zooms in on any text box under 16px and stays zoomed; keep every box at 16px */
+@media (max-width: 900px) { input, select, textarea, .auth3 .input-box input, .search-box input, .act-status select { font-size: 16px !important; } }
+/* the clock and battery sit on top of the page when installed; leave room for them */
+.topbar { padding-top: calc(0.7rem + env(safe-area-inset-top)); }
+.site-nav { padding-top: calc(0.85rem + env(safe-area-inset-top)); }
+.auth3-top { padding-top: calc(1.1rem + env(safe-area-inset-top)); }
+.onboard { padding-top: calc(2rem + env(safe-area-inset-top)); }
+.lock { padding-top: calc(1.5rem + env(safe-area-inset-top)); }
+.main { min-width: 0; }

@@ -149,6 +149,8 @@ npm run build      # static site in dist/ (deploy to Vercel, Netlify, GitHub Pag
 
 ### Install on a phone (PWA)
 
+Opened from the home screen, Centimo starts on the branded sign-in page (Sign up leads to the setup steps) until you sign in on that phone. After that it opens straight to the PIN lock. Every text box is 16px so iPhone doesn't zoom in, and the header leaves room for the clock and battery.
+
 Deploy `dist/` to any HTTPS host (Vercel, Netlify, GitHub Pages), open it on your phone, then:
 - **Android (Chrome):** tap **Install the app** on the website, or ⋮ menu → *Install app*
 - **iPhone (Safari):** Share → *Add to Home Screen*

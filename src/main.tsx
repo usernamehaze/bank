@@ -17,11 +17,14 @@ import { BankProvider } from './lib/bankStore';
 import { isStandalone } from './lib/device';
 import './styles.css';
 
+/** Set once someone signs in, signs up or restores on this device. The home-screen app opens on sign-in until then. */
+const SIGNED_IN = 'centimo.signedin';
+const signedIn = () => { try { return localStorage.getItem(SIGNED_IN) === '1'; } catch { return true; } };
+const markSignedIn = () => { try { localStorage.setItem(SIGNED_IN, '1'); } catch { /* private mode */ } };
+
 /** The public website lives at "#/"; the app lives at "#/dashboard", "#/books", etc. */
-const isSiteRoute = () => {
-  const h = window.location.hash;
-  return (h === '' || h === '#' || h === '#/') && !isStandalone();
-};
+const isHome = () => { const h = window.location.hash; return h === '' || h === '#' || h === '#/'; };
+const isSiteRoute = () => isHome() && (!isStandalone() || !signedIn());
 
 const isForBanks = () => window.location.hash.startsWith('#/for-banks');
 const isPayRoute = () => window.location.hash.startsWith('#/pay');
@@ -29,6 +32,9 @@ const isLenderRoute = () => window.location.hash.startsWith('#/lender?');
 const isAuthRoute = () => /^#\/(login|signup)/.test(window.location.hash);
 const isBankRoute = () => /^#\/bank(\/|$|\?)/.test(window.location.hash);
 const isSetupRoute = () => window.location.hash.startsWith('#/setup');
+/** Opened from the home screen without having signed in here: go to the branded sign-in, not the dashboard. */
+const needsSignIn = () => isStandalone() && !signedIn() && !isHome() && !isAuthRoute() && !isSetupRoute() && !isPayRoute() && !isLenderRoute() && !isForBanks();
+if (needsSignIn()) window.location.replace('#/login');
 
 function Root() {
   const { state } = useStore();
@@ -40,7 +46,12 @@ function Root() {
   const [bank, setBank] = useState(isBankRoute);
   const [forBanks, setForBanks] = useState(isForBanks);
   useEffect(() => {
+    let prev = window.location.hash;
     const on = () => {
+      const from = prev; prev = window.location.hash;
+      // Leaving sign-in / sign-up / setup for the app means someone signed in on this device.
+      if (/^#\/(login|signup|setup)/.test(from) && !isAuthRoute() && !isSetupRoute() && !isHome()) markSignedIn();
+      if (needsSignIn()) { window.location.replace('#/login'); return; }
       setSite(isSiteRoute());
       setPay(isPayRoute());
       setLender(isLenderRoute());
