@@ -23,20 +23,13 @@ export function CashCount({ onDone }: { onDone?: () => void }) {
     if (!(n >= 0) || v === '') return;
     let diff = 0;
     update((s) => { const r = countCash(s, n, today()); diff = r.diff; return r.state; });
-    window.setTimeout(() => { setResult(diff); if (Math.abs(diff) < 1) flash('Your cash matches', 'The drawer and your books agree.'); }, 0);
+    window.setTimeout(() => {
+      if (Math.abs(diff) < 1) { setResult(diff); flash('Your cash matches', 'The drawer and your books agree.'); return; }
+      // Not matching: the "Fix this" item at the top of the list says by how much and what to do.
+      onDone?.();
+      window.setTimeout(() => document.querySelector('.bc-list li.mismatch')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+    }, 0);
   };
-  if (result !== null && Math.abs(result) >= 1) {
-    return (
-      <div className="cash-result bad">
-        <b>{result < 0 ? `Short by ${php(-result)}` : `${php(result)} extra`}</b>
-        <p>{result < 0 ? 'There is less cash than your records say. Most often a cash expense (stock, transport, load) wasn’t written down.' : 'There is more cash than your records say. Most often a cash sale wasn’t written down.'}</p>
-        <div className="row gap wrap">
-          <a className="btn sm" href={`#/books?add=${result < 0 ? 'expense' : 'sale'}`} onClick={onDone}>Add the missing {result < 0 ? 'expense' : 'sale'}</a>
-          <button className="btn ghost sm" onClick={() => { update((s) => ({ ...s, ui: { ...s.ui, cashMismatch: undefined } })); flash('Count accepted', 'Centimo starts again from the amount you counted.'); setResult(null); onDone?.(); }}>I can’t find it — accept my count</button>
-        </div>
-      </div>
-    );
-  }
   if (result !== null) return <p className="cash-result ok"><CheckCircle2 size={16} /> Your cash matches your books. Nice!</p>;
   return (
     <form className="cash-count" onSubmit={submit}>
@@ -51,7 +44,7 @@ export function CashCount({ onDone }: { onDone?: () => void }) {
 
 /** What’s missing or doesn’t add up in the books, and what to do next. */
 export function BooksCheckCard({ compact = false }: { compact?: boolean }) {
-  const { state, update } = useStore();
+  const { state, update, flash } = useStore();
   const t = today();
   const coa = useMemo(() => chartOfAccounts(state, t), [state, t]);
   const own = coa.filter((a) => a.type === 'Asset').reduce((a, x) => a + x.balance, 0);
@@ -95,7 +88,7 @@ export function BooksCheckCard({ compact = false }: { compact?: boolean }) {
           {shown.map((i) => {
             const L = LEVEL[i.level];
             return (
-              <li key={i.id} className={i.level}>
+              <li key={i.id} className={`${i.level}${i.id.startsWith('mismatch') ? ' mismatch' : ''}`}>
                 <span className="bc-tag"><L.Icon size={14} /> {L.label}</span>
                 <b>{i.title}</b>
                 <p>{i.why}</p>
@@ -104,6 +97,7 @@ export function BooksCheckCard({ compact = false }: { compact?: boolean }) {
                   {i.action && (i.action.href.includes('count=1')
                     ? <button className="btn sm" onClick={() => { setCounting(true); document.getElementById('books-check')?.scrollIntoView({ behavior: 'smooth' }); }}>{i.action.label}</button>
                     : <a className="btn sm" href={i.action.href}>{i.action.label}</a>)}
+                  {i.id.startsWith('mismatch') && <button className="btn ghost sm" onClick={() => { update((x) => ({ ...x, ui: { ...x.ui, cashMismatch: undefined } })); flash('Count accepted', 'Centimo starts again from the amount you counted.'); }}>I can’t find it — accept my count</button>}
                   {i.canDismiss && <button className="btn ghost sm" onClick={() => fine(i.id)}>That’s right</button>}
                 </div>
               </li>
