@@ -92,7 +92,7 @@ export function Coach({ tours, progress: prog, setProgress, nudge: candidateNudg
     if (!step) return;
     let alive = true;
     let el: HTMLElement | null = null;
-    if (step.href && pathOf(window.location.hash) !== pathOf(step.href)) window.location.hash = step.href;
+    if (step.href && window.location.hash !== step.href) window.location.hash = step.href;
     const measure = () => { if (alive) setRect(el ? el.getBoundingClientRect() : null); };
     const t1 = window.setTimeout(() => {
       el = findTarget(step.target);

@@ -63,7 +63,7 @@ const INTEGRATIONS = [
 
 const PLANS = [
   { name: 'Free', price: '₱0', per: 'during the pilot', tag: 'Available now', points: ['Sell, stock, invoices & utang', 'Bookkeeping & receipt scanning', 'Tax helper & Filing Center', 'Scam & attack protection', 'Budgets & spending insights', 'Encrypted backup to your phone, Google Drive or iCloud'], cta: 'Start free', href: '#/signup', featured: true },
-  { name: 'Negosyo Plus', price: 'Planned', per: 'for growing businesses', tag: 'Coming later', points: ['Everything in Free', 'Several users and roles', 'Automatic sync across devices', 'Payroll helper', 'Priority help'], cta: 'Try the demo', href: '#/dashboard' },
+  { name: 'Negosyo Plus', price: 'Planned', per: 'for growing businesses', tag: 'Coming later', points: ['Everything in Free', 'Several users and roles', 'Sync across devices (not built yet)', 'Payroll helper', 'Priority help'], cta: 'Try the demo', href: '#/dashboard' },
   { name: 'For lenders', price: 'Planned', per: 'cooperatives & rural banks', tag: 'Pilot partners', points: ['Officer desk & bank dashboard', 'Record check: proven vs padded sales', 'Explainable risk scores', 'Loan pipeline & repayments', 'Member scam protection'], cta: 'Centimo for lenders', href: '#/for-banks' },
 ];
 

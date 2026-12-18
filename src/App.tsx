@@ -73,8 +73,6 @@ const R = (id: RouteId) => ROUTES.find((r) => r.id === id)!;
 
 const APPS: { id: string; label: string; icon: LucideIcon; items: RouteId[] }[] = [
   { id: 'accounting', label: 'Accounting', icon: BookOpen, items: ['banking', 'books', 'accounts', 'recurring'] },
-  { id: 'expenses', label: 'Expenses & Bills', icon: Wallet, items: ['bills'] },
-  { id: 'sales', label: 'Sales & Get Paid', icon: ShoppingCart, items: ['invoices', 'pos', 'inventory'] },
   { id: 'tax', label: 'Tax', icon: Receipt, items: ['tax', 'filing'] },
   { id: 'lending', label: 'Lending', icon: Landmark, items: ['credit', 'loans', 'share', 'lender'] },
   { id: 'goals', label: 'Savings & Goals', icon: PiggyBank, items: ['budgets', 'remit', 'fund'] },
@@ -96,6 +94,9 @@ const NEW_MENU: { title: string; items: { label: string; icon: LucideIcon; href:
   ] },
 ];
 
+/** Pages that live inside My store; the menu highlights My store when one is open. */
+const STORE_PAGES: RouteId[] = ['pos', 'inventory', 'invoices', 'bills'];
+const navOf = (r: RouteId): RouteId => (STORE_PAGES.includes(r) ? 'store' : r);
 const TABS: RouteId[] = ['dashboard', 'store', 'security'];
 /** Money and personal pages: Centimo asks for the PIN again before opening them. */
 export const PIN_PAGES: RouteId[] = ['banking', 'credit', 'loans', 'share', 'lender', 'filing', 'remit', 'profile'];
@@ -214,7 +215,7 @@ export default function App() {
   const navLink = (id: RouteId, sub = false, mark = false) => {
     const r = R(id);
     return (
-      <a key={id} href={`#/${id}`} className={`${id === route ? 'active' : ''} ${sub ? 'sub' : ''}`} data-bm={mark || undefined} aria-current={id === route && !mark ? 'page' : undefined} data-tip={collapsed ? r.label : undefined}>
+      <a key={id} href={`#/${id}`} className={`${id === navOf(route) ? 'active' : ''} ${sub ? 'sub' : ''}`} data-bm={mark || undefined} aria-current={id === navOf(route) && !mark ? 'page' : undefined} data-tip={collapsed ? r.label : undefined}>
         <r.icon size={sub ? 16 : 18} strokeWidth={2} /> <span className="nav-label">{r.label}</span>
         {id === 'security' && unread.length > 0 && <em className={`nav-count ${critical ? 'crit' : ''}`}>{unread.length}</em>}
         {id === 'banking' && reviewCount > 0 && <em className="nav-count">{reviewCount}</em>}
@@ -354,6 +355,7 @@ export default function App() {
                 <ol aria-label="Breadcrumb">
                   <li><a href="#/dashboard">Centimo</a></li>
                   {app && <li><a href={`#/${app.items[0]}`}>{app.label}</a></li>}
+                  {STORE_PAGES.includes(route) && <li><a href="#/store">My store</a></li>}
                   <li aria-current="page">{current.label}</li>
                 </ol>
               </div>
@@ -373,7 +375,7 @@ export default function App() {
         {DOCK_EXTRA.map((id) => <TabLink key={id} id={id} route={route} className="dock-extra" badge={id === 'banking' ? reviewCount : 0} />)}
         <button className="tab-new" onClick={() => setMenu('new')} aria-label="New"><span><Plus size={26} /></span></button>
         <TabLink id="security" route={route} badge={unread.length} crit={critical} />
-        <button className={moreOpen || !TABS.includes(route) ? 'on' : ''} onClick={() => setMoreOpen(true)}>
+        <button className={moreOpen || !TABS.includes(navOf(route)) ? 'on' : ''} onClick={() => setMoreOpen(true)}>
           <span className="tab-icon"><LayoutGrid size={22} /></span>More
         </button>
       </nav>
@@ -450,8 +452,9 @@ export default function App() {
 
 function TabLink({ id, route, badge = 0, crit = false, className = '' }: { id: RouteId; route: RouteId; badge?: number; crit?: boolean; className?: string }) {
   const r = R(id);
+  const on = navOf(route) === id;
   return (
-    <a href={`#/${id}`} className={`${route === id ? 'on' : ''} ${className}`} title={r.label} aria-current={route === id ? 'page' : undefined}>
+    <a href={`#/${id}`} className={`${on ? 'on' : ''} ${className}`} title={r.label} aria-current={on ? 'page' : undefined}>
       <span className="tab-icon"><r.icon size={22} />{badge > 0 && <i className={crit ? 'crit' : ''}>{badge}</i>}</span>
       {r.short}
     </a>

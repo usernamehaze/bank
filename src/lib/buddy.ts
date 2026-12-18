@@ -93,6 +93,8 @@ export function briefing(s: AppState, today: string): BuddyReply {
 
 const TOUR_WORDS: [RegExp, TourId, string][] = [
   [/\b(basic|basics|start|app|everything|around)\b/, 'basics', 'the basics'],
+  [/\b(store|tindahan|shop)\b/, 'store', 'your store'],
+  [/\b(balance|balanced|missing|mismatch|count|kulang|sobra|check my books|chart of accounts|accounts)\b/, 'bookscheck', 'checking your books'],
   [/\b(scan|receipt|resibo)\b/, 'books', 'scanning receipts'],
   [/\b(pos|sell|selling|benta|cashier|tinda)\b/, 'pos', 'selling'],
   [/\b(invoice|invoices|utang|singil)\b/, 'invoices', 'invoices and utang'],
@@ -108,10 +110,11 @@ const TOUR_WORDS: [RegExp, TourId, string][] = [
 
 const PAGES: [RegExp, string, string][] = [
   [/\b(scan|receipt|resibo)\b/, '#/books?scan', 'Scan a receipt'],
-  [/\b(pos|sell|cashier)\b/, '#/pos', 'Sell (POS)'],
-  [/\b(invoice|invoices|utang)\b/, '#/invoices', 'Invoices'],
-  [/\b(stock|inventory|products?)\b/, '#/inventory', 'Inventory'],
-  [/\b(bills?|suppliers?)\b/, '#/bills', 'Bills'],
+  [/\b(store|tindahan|shop)\b/, '#/store', 'My store'],
+  [/\b(pos|sell|cashier)\b/, '#/store?tab=sell', 'Sell'],
+  [/\b(invoice|invoices|utang)\b/, '#/store?tab=utang', 'Utang'],
+  [/\b(stock|inventory|products?)\b/, '#/store?tab=products', 'My products'],
+  [/\b(bills?|suppliers?)\b/, '#/store?tab=bills', 'What I owe'],
   [/\b(tax|bir)\b/, '#/tax', 'Tax'],
   [/\b(file|filing|returns?)\b/, '#/filing', 'Tax filing'],
   [/\b(credit|score)\b/, '#/credit', 'Credit score'],

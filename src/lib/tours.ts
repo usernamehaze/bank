@@ -5,7 +5,7 @@
 import type { AppState } from './types';
 import type { Mood } from '../components/Mascot';
 
-export type TourId = 'basics' | 'books' | 'pos' | 'invoices' | 'inventory' | 'bills' | 'tax' | 'credit' | 'budgets' | 'security' | 'reports';
+export type TourId = 'basics' | 'store' | 'bookscheck' | 'books' | 'pos' | 'invoices' | 'inventory' | 'bills' | 'tax' | 'credit' | 'budgets' | 'security' | 'reports';
 
 export interface TourStep {
   /** CSS selectors (first visible wins), or "card:<title words>" for the card with that heading. None = centred. */
@@ -31,24 +31,46 @@ export const TOURS: Record<TourId, Tour> = {
       { title: "That's the basics!", body: "As you use Centimo, I'll pop in now and then to show you the next feature, one at a time. No rush.", mood: 'cheer' },
     ],
   },
+  store: {
+    id: 'store', topic: 'your store', name: 'My store', route: 'store', blurb: 'Sell, products, utang and bills in one place', steps: [
+      { href: '#/store?tab=sell', target: '.store-tabs', title: 'Your whole store, one page', body: 'Four tabs: Sell, My products, Utang and What I owe. The little number on a tab tells you something needs you.', mood: 'wave' },
+      { target: '.store-tabs [role=tab]:nth-child(1)', title: 'Sell', body: 'Tap what the customer buys, then cash, GCash or utang. Stock and your books update by themselves.' },
+      { href: '#/store?tab=products', target: '.store-tabs [role=tab]:nth-child(2)', title: 'My products', body: 'Your prices and how many are left. Items running low show here so you can restock in time.' },
+      { href: '#/store?tab=utang', target: '.store-tabs [role=tab]:nth-child(3)', title: 'Utang: who owes you', body: 'Everyone who will pay later, how much, and how many days late. Tap Remind to send a polite message.' },
+      { href: '#/store?tab=bills', target: '.store-tabs [role=tab]:nth-child(4)', title: 'What I owe', body: 'Bills from your suppliers and when they are due. Paying on time helps your credit score.' },
+      { title: 'That’s your store!', body: 'Find it any time: My store in the menu, or Store at the bottom of your phone.', mood: 'cheer' },
+    ],
+  },
+  bookscheck: {
+    id: 'bookscheck', topic: 'checking your books', name: 'Books check', route: 'accounts', blurb: 'Find what’s missing and fix it', steps: [
+      { href: '#/accounts', target: '#books-check', title: 'I check your books for you', body: 'If something is missing or doesn’t add up, I list it here. You don’t need to know accounting.', mood: 'wave' },
+      { target: '.bc-equation', title: 'The one rule of the books', body: 'What you own, minus what you owe, is what is really yours. If a number here looks wrong, a sale or expense is probably missing.' },
+      { target: '.bc-list li, #books-check', title: 'What to fix, and how', body: '“Fix this” means a number is wrong. “Please check” means it might be. Each one tells you what to do, with a button to do it.' },
+      { target: '.bc-head button', title: 'Count your cash now and then', body: 'Count the money in your drawer and type it. If it’s short or extra, I help you find the missing sale or expense.' },
+      { target: '.coa-filter, card:Chart of accounts', title: 'The boxes your money goes in', body: 'Every sale and expense is sorted into these boxes for you, like “What you own” and “Running costs”. You never have to type here.' },
+      { title: 'Done!', body: 'When everything adds up, the Books check turns calm and says your books look complete.', mood: 'cheer' },
+    ],
+  },
   books: {
     id: 'books', topic: 'bookkeeping and receipt scanning', name: 'Bookkeeping & receipts', route: 'books', blurb: 'Record sales and expenses, scan receipts', steps: [
       { href: '#/books', target: 'card:Quick add', title: 'Step 1: Type it like you talk', body: 'Write "sale 1500 gcash" or "gastos 800 transport" and press Add. Centimo picks the category for you.' },
       { target: '.scan-btns, card:Scan a receipt', title: 'Step 2: Or snap the receipt', body: 'Take photo opens your camera. Centimo reads the store, total and VAT. Check them, then tap Save expense.' },
-      { target: 'card:Entries', title: 'Step 3: Everything in one list', body: 'All your records for the month. Fix or delete any entry here.' },
+      { target: '.where-goes', title: 'Step 3: See where it goes', body: 'Type an amount and I show exactly which part of your books changes, like “+₱350 to Cash on hand”.' },
+      { target: 'card:Entries', title: 'Step 4: Everything in one list', body: 'All your records for the month. The “Goes to” column shows where each one went. Fix or delete any entry here.' },
+      { target: '#books-check', title: 'Step 5: I check for mistakes', body: 'If something is missing or doesn’t add up, the Books check at the top tells you what to do next.' },
       { title: 'Connected', body: 'Every record feeds your Reports, your Tax estimate and your Credit score, so you only type it once.', mood: 'cheer' },
     ],
   },
   pos: {
     id: 'pos', topic: 'selling with the POS', name: 'Selling with POS', route: 'pos', blurb: 'Ring up sales and track stock', steps: [
-      { href: '#/pos', target: '.content .card', title: 'Step 1: Tap what the customer buys', body: 'Tap products to add them to the cart. Tap again to add more.' },
+      { href: '#/store?tab=sell', target: '.content .card', title: 'Step 1: Tap what the customer buys', body: 'Tap products to add them to the cart. Tap again to add more.' },
       { target: '.content .card:last-of-type, .content section:last-of-type', title: 'Step 2: Take the payment', body: 'Choose cash, e-wallet or utang, then finish the sale. Centimo works out the change.' },
       { title: 'Connected', body: 'Each sale lowers your stock in Inventory and is recorded in your Books automatically.', mood: 'cheer' },
     ],
   },
   invoices: {
     id: 'invoices', topic: 'invoices and utang', name: 'Invoices & utang', route: 'invoices', blurb: 'Bill customers and collect', steps: [
-      { href: '#/invoices', target: 'card:Invoices', title: 'Step 1: Create an invoice or utang', body: 'Use New invoice for formal billing, or Utang for a customer who will pay later.' },
+      { href: '#/store?tab=utang', target: 'card:Invoices', title: 'Step 1: Create an invoice or utang', body: 'Use New invoice for formal billing, or Utang for a customer who will pay later.' },
       { target: 'card:Customers who owe', title: 'Step 2: See who owes you', body: 'Everyone with a balance, and how many days late they are.' },
       { title: 'Step 3: Send a friendly reminder', body: 'Open an invoice and tap Remind. Centimo writes the message in English, Tagalog or Hiligaynon with a pay link.', mood: 'happy' },
       { title: 'Connected', body: 'Payments you receive go straight into your Books and count toward your credit score.', mood: 'cheer' },
@@ -56,14 +78,14 @@ export const TOURS: Record<TourId, Tour> = {
   },
   inventory: {
     id: 'inventory', topic: 'tracking your stock', name: 'Inventory', route: 'inventory', blurb: 'Products, stock and reorder alerts', steps: [
-      { href: '#/inventory', target: 'card:product', title: 'Step 1: Add a product', body: 'Name, cost, selling price and how many you have. Set a reorder level so I can warn you.' },
+      { href: '#/store?tab=products', target: 'card:product', title: 'Step 1: Add a product', body: 'Name, cost, selling price and how many you have. Set a reorder level so I can warn you.' },
       { target: 'card:Stock list', title: 'Step 2: Watch your stock', body: 'Items running low turn amber. Tap one to restock or edit it.' },
       { title: 'Connected', body: 'Products appear in Sell (POS), and every sale lowers the stock count.', mood: 'cheer' },
     ],
   },
   bills: {
     id: 'bills', topic: 'paying supplier bills', name: 'Bills & suppliers', route: 'bills', blurb: 'Pay suppliers on time', steps: [
-      { href: '#/bills', target: 'card:New bill', title: 'Step 1: Add a supplier bill', body: 'Enter what you owe and when it is due.' },
+      { href: '#/store?tab=bills', target: 'card:New bill', title: 'Step 1: Add a supplier bill', body: 'Enter what you owe and when it is due.' },
       { target: 'card:Bills to pay, card:All bills', title: 'Step 2: Pay before the due date', body: 'Slide to pay when you are ready. I remind you a few days before.' },
       { title: 'Connected', body: 'Paid bills become expenses in your Books, and paying on time raises your credit score.', mood: 'cheer' },
     ],
@@ -111,12 +133,14 @@ export interface Nudge<S = AppState> { id: string; tour: string; text: string; w
 
 export const NUDGES: Nudge[] = [
   { id: 'first-record', tour: 'books', text: 'You recorded your first entry! Want to see where it goes, and how to scan receipts?', when: (s) => s.entries.length >= 1 },
+  { id: 'store', tour: 'store', text: 'Your products, utang and bills are all in My store now. Want a quick look?', when: (s) => s.entries.length >= 2 },
   { id: 'credit', tour: 'credit', text: 'Your records are starting to build a credit score. Want to see it?', when: (s) => s.entries.length >= 5 },
   { id: 'products', tour: 'inventory', text: 'Selling the same items often? Add them as products so I can track your stock.', when: (s) => s.entries.filter((e) => e.type === 'sale').length >= 4 && !s.products.length },
   { id: 'budgets', tour: 'budgets', text: 'You have a few expenses now. A budget warns you before spending gets too high.', when: (s) => s.entries.filter((e) => e.type === 'expense').length >= 3 && !s.budgets.length },
   { id: 'invoices', tour: 'invoices', text: 'Do customers ever pay later (utang)? I can track it and send polite reminders.', when: (s) => s.entries.length >= 6 },
   { id: 'security', tour: 'security', text: 'Got a strange text about your e-wallet? I can check if it is a scam.', when: (s) => s.entries.length >= 2 },
   { id: 'tax', tour: 'tax', text: 'Your sales are adding up. Want a quick look at your tax estimate and deadlines?', when: (s) => s.entries.filter((e) => e.type === 'sale').length >= 8 },
+  { id: 'bookscheck', tour: 'bookscheck', text: 'Want me to show you how I check your books for missing numbers, and how to count your cash?', when: (s) => s.entries.length >= 10 || !!s.ui.cashMismatch },
   { id: 'reports', tour: 'reports', text: 'You have enough records for a real profit & loss report. Want to see it?', when: (s) => s.entries.length >= 12 },
 ];
 
