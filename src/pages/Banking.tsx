@@ -4,21 +4,11 @@ import { useStore } from '../lib/store';
 import { parseStatementCsv, suggestCategory } from '../lib/accounting';
 import { EXPENSE_CATS, SALE_CATS } from '../lib/categories';
 import { php2, uid } from '../lib/format';
-import type { AppState, BankTxn, Entry } from '../lib/types';
+import type { BankTxn } from '../lib/types';
+import { addBankLines } from '../lib/books';
 import { AllCaughtUp, Card, Empty, Field, Stat } from '../components/ui';
 
-/** Turn reviewed bank lines into book entries. */
-function addToBooks(s: AppState, ids: string[], cats: Record<string, string>): AppState {
-  const entries: Entry[] = [];
-  const bankFeed = s.bankFeed.map((t) => {
-    if (!ids.includes(t.id) || t.status !== 'review') return t;
-    const category = cats[t.id] ?? t.category ?? suggestCategory(t, s.bankRules) ?? (t.amount > 0 ? 'Other income' : 'Other');
-    const entryId = uid();
-    entries.push({ id: entryId, date: t.date, type: t.amount > 0 ? 'sale' : 'expense', amount: Math.abs(t.amount), category, method: t.account === 'ewallet' ? 'ewallet' : 'bank', note: t.description, ref: t.id });
-    return { ...t, status: 'added' as const, category, entryId };
-  });
-  return { ...s, bankFeed, entries: [...s.entries, ...entries] };
-}
+const addToBooks = addBankLines;
 
 export default function Banking() {
   const { state, update, flash } = useStore();

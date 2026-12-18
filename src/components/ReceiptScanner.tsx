@@ -23,6 +23,7 @@ export function ReceiptScanner({ categories }: { categories: string[] }) {
   const [showText, setShowText] = useState(false);
   const [form, setForm] = useState<{ merchant: string; date: string; total: string; vat: string; category: string; method: PayMethod; receiptNo: string } | null>(null);
   const [confidence, setConfidence] = useState(0);
+  const [checked, setChecked] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
 
   // "Scan a receipt" from the + menu opens #/books?scan: bring the scanner into view.
@@ -34,14 +35,16 @@ export function ReceiptScanner({ categories }: { categories: string[] }) {
 
   const fill = (r: ParsedReceipt) => {
     setConfidence(r.confidence);
+    setChecked(!!r.totalLabeled);
     setForm({
-      merchant: r.merchant ?? '',
+      // A hard-to-read photo gives junk names; leave the box empty rather than fill it with nonsense.
+      merchant: r.confidence >= 2 / 3 ? r.merchant ?? '' : '',
       date: r.date ?? today(),
       total: r.total !== undefined ? String(r.total) : '',
       vat: r.vat !== undefined ? String(r.vat) : '',
       category: categories.includes(r.category) ? r.category : 'Other',
       method: 'cash',
-      receiptNo: r.receiptNo ?? '',
+      receiptNo: r.confidence >= 2 / 3 ? r.receiptNo ?? '' : '',
     });
   };
 
@@ -109,10 +112,27 @@ export function ReceiptScanner({ categories }: { categories: string[] }) {
               <div><b>{label ?? 'Working'}…</b><div className="progress"><div className="progress-bar" style={{ width: `${Math.round(busy.progress * 100)}%` }} /></div><small className="muted">First scan downloads the reader (~7 MB), then it works offline.</small></div>
             </div>
           )}
-          {!busy && !form && <p className="muted">Snap a photo of any receipt or bill. Centimo reads the store, date, total and VAT, then saves it as an expense.</p>}
+          {!busy && !form && <>
+            <p className="muted">Snap a photo of any receipt or bill. Centimo reads the store, date, total and VAT, then saves it as an expense.</p>
+            <p className="muted small"><b>For the best reading:</b> flat receipt, good light, phone straight above, receipt filling the screen.</p>
+          </>}
           {form && (
             <form className="form" onSubmit={save}>
-              <p className={`note ${confidence < 1 ? 'warn' : ''}`}>{confidence === 1 ? <><CheckCircle2 size={15} className="ico" aria-hidden /> Read everything — please double-check.</> : <><AlertTriangle size={15} className="ico" aria-hidden /> Some details were unclear. Please check and fill in.</>}</p>
+              {confidence === 1 && checked
+                ? <p className="note"><CheckCircle2 size={15} className="ico" aria-hidden /> Read everything, and the total matches the receipt’s own maths. Please double-check.</p>
+                : confidence >= 2 / 3
+                  ? <p className="note warn"><AlertTriangle size={15} className="ico" aria-hidden /> Some details were unclear. Please check the boxes below and fill in what’s missing.</p>
+                  : (
+                    <div className="note warn scan-retry">
+                      <p><AlertTriangle size={15} className="ico" aria-hidden /> <b>The photo is hard to read.</b> Taking it again usually fixes this:</p>
+                      <ul>
+                        <li>Put the receipt flat on a dark table, in good light (no shadow from your phone).</li>
+                        <li>Hold the phone straight above it and fill the screen with the receipt.</li>
+                        <li>Tap the screen to focus and hold still.</li>
+                      </ul>
+                      <p className="muted small">Or type the total and date below.</p>
+                    </div>
+                  )}
               <Field label="Store / supplier"><input value={form.merchant} onChange={(e) => setForm({ ...form, merchant: e.target.value })} /></Field>
               <div className="row">
                 <Field label={`Total (${cur()})`}><input required type="number" min="0" step="0.01" inputMode="decimal" value={form.total} onChange={(e) => setForm({ ...form, total: e.target.value })} /></Field>

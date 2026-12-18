@@ -10,7 +10,8 @@
  */
 import type { AppState, Entry } from './types';
 import { invoiceBalance } from './invoices';
-import { billBalance } from './accounting';
+import { billBalance, suggestCategory } from './accounting';
+import { uid } from './format';
 
 const DAY = 86_400_000;
 const fmtDay = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
@@ -90,6 +91,46 @@ export interface BookIssue {
   action?: { label: string; href: string };
   /** Can the owner mark it as fine? */
   canDismiss?: boolean;
+  /** A safe change Centimo can make for the owner, explained in plain words before it is made. */
+  fix?: AutoFix;
+}
+
+export interface AutoFix {
+  label: string;
+  /** Exactly what will change. */
+  explain: string;
+  apply: (s: AppState) => AppState;
+}
+
+/** Turn bank / e-wallet lines waiting for review into sales and expenses. */
+export function addBankLines(s: AppState, ids: string[], cats: Record<string, string> = {}): AppState {
+  const entries: Entry[] = [];
+  const bankFeed = s.bankFeed.map((t) => {
+    if (!ids.includes(t.id) || t.status !== 'review') return t;
+    const category = cats[t.id] ?? t.category ?? suggestCategory(t, s.bankRules) ?? guessCategory(t.description, t.amount > 0 ? 'sale' : 'expense') ?? (t.amount > 0 ? 'Other income' : 'Other');
+    const entryId = uid();
+    entries.push({ id: entryId, date: t.date, type: t.amount > 0 ? 'sale' : 'expense', amount: Math.abs(t.amount), category, method: t.account === 'ewallet' ? 'ewallet' : 'bank', note: t.description, ref: t.id });
+    return { ...t, status: 'added' as const, category, entryId };
+  });
+  return { ...s, bankFeed, entries: [...s.entries, ...entries] };
+}
+
+const GUESS: [RegExp, string][] = [
+  [/\b(jeep|jeepney|grab|tricycle|trike|taxi|fare|pamasahe|plete|gas|gasoline|diesel|petron|shell|caltex|toll|parking|lbc|delivery fee)\b/i, 'Transport'],
+  [/\b(kuryente|electric|electricity|meralco|more power|power bill)\b/i, 'Electricity'],
+  [/\b(tubig|water|waterworks|water district)\b/i, 'Water'],
+  [/\b(rent|upa|renta|lease)\b/i, 'Rent'],
+  [/\b(sweldo|sahod|salary|salaries|helper|tindera|wage)\b/i, 'Salaries'],
+  [/\b(permit|bir|barangay clearance|mayor'?s|tax|buwis)\b/i, 'Taxes & permits'],
+  [/\b(freezer|ref|refrigerator|stove|kalan|scale|timbangan|equipment)\b/i, 'Equipment'],
+  [/\b(loan|hulog|amortization|utang sa bangko)\b/i, 'Loan payment'],
+  [/\b(plastic|supot|cups?|straw|packaging|bags?|tissue|sabon|cleaning|ballpen|paper)\b/i, 'Supplies'],
+  [/\b(stock|restock|paninda|supplier|wholesale|grocery|bigas|rice|sugar|asukal|softdrinks?|noodles|sardinas|sardines|coffee|kape|eggs?|itlog|flour|harina)\b/i, 'Inventory / restock'],
+];
+/** Best guess at an expense category from a note like "pamasahe sa palengke". */
+export function guessCategory(note: string | undefined, type: Entry['type']): string | undefined {
+  if (!note || type !== 'expense') return undefined;
+  return GUESS.find(([re]) => re.test(note))?.[1];
 }
 
 export interface BooksCheck {
@@ -114,10 +155,12 @@ export function booksCheck(s: AppState, today: string, own = 0, owe = 0): BooksC
     add({ id: `mismatch:${s.ui.cashMismatch.date}`, level: 'fix', title: d < 0 ? `Your cash is short by ${peso(d)}` : `You have ${peso(d)} more cash than the books say`,
       why: d < 0 ? 'The drawer had less than your records say should be there. Usually an expense wasn’t recorded, or a sale was typed too high.' : 'The drawer had more than your records say. Usually a sale wasn’t recorded.',
       todo: d < 0 ? `Think back to ${fmtDay(s.ui.cashMismatch.date)}: did you pay for something in cash (stock, transport, load)? Add it as an expense. If you can’t find it, accept the count.` : 'Add the sale you forgot. If you can’t find it, accept the count.',
-      action: { label: d < 0 ? 'Add a missing expense' : 'Add a missing sale', href: '#/books?add=' + (d < 0 ? 'expense' : 'sale') } });
+      action: { label: d < 0 ? 'Add a missing expense' : 'Add a missing sale', href: '#/books?add=' + (d < 0 ? 'expense' : 'sale') },
+      fix: { label: 'Accept my count', explain: `Keeps the ${peso(c?.amount ?? 0)} you counted as your real cash and clears this warning. Nothing else changes.`, apply: (x) => ({ ...x, ui: { ...x.ui, cashMismatch: undefined } }) } });
   }
   if (cash < 0) {
-    add({ id: 'cash-negative', level: 'fix', title: 'Your cash went below ₱0', why: 'A drawer can’t hold less than nothing, so something is missing: a cash sale, or money you put in.', todo: 'Add the missing cash sale, or count your drawer so Centimo starts again from the real amount.', action: { label: 'Count my cash', href: '#/books?count=1' } });
+    add({ id: 'cash-negative', level: 'fix', title: 'Your cash went below ₱0', why: 'A drawer can’t hold less than nothing, so something is missing: a cash sale, or money you put in.', todo: 'Add the missing cash sale, or count your drawer so Centimo starts again from the real amount.', action: { label: 'Count my cash', href: '#/books?count=1' },
+      fix: { label: 'Start my cash at ₱0', explain: 'Sets the cash in your drawer to ₱0 from today, so it is no longer below zero. Your sales and expenses stay the same. Count your cash later to put in the real amount.', apply: (x) => ({ ...x, profile: { ...x.profile, cashOnHand: 0 }, ui: { ...x.ui, cashCount: { date: today, amount: 0, baseline: netCash(x.entries), estimated: true }, cashMismatch: undefined } }) } });
   }
   if (!c || c.estimated) {
     add({ id: 'cash-never', level: 'tip', title: 'Count your cash drawer once', why: 'Then Centimo can tell you when a sale or expense was missed.', todo: 'Count the money in your drawer and type the total. Takes a minute.', action: { label: 'Count my cash', href: '#/books?count=1' } });
@@ -132,7 +175,8 @@ export function booksCheck(s: AppState, today: string, own = 0, owe = 0): BooksC
     const out = waiting.filter((t) => t.amount < 0).reduce((a, t) => a - t.amount, 0);
     add({ id: 'bank-waiting', level: 'fix', title: `${waiting.length} bank or e-wallet payment${waiting.length === 1 ? '' : 's'} not in your books yet`,
       why: `${inn ? `${peso(inn)} came in` : ''}${inn && out ? ' and ' : ''}${out ? `${peso(out)} went out` : ''} that your books don’t show, so your totals are off.`,
-      todo: 'Open each one and tap Add (it becomes a sale or expense), or Exclude if it’s personal or a transfer between your own accounts.', action: { label: 'Review payments', href: '#/banking' } });
+      todo: 'Open each one and tap Add (it becomes a sale or expense), or Exclude if it’s personal or a transfer between your own accounts.', action: { label: 'Review payments', href: '#/banking' },
+      fix: { label: 'Add them all to my books', explain: `Adds all ${waiting.length} as sales (money in) or expenses (money out), each with the category Centimo thinks fits. You can change any of them later in Bank transactions.`, apply: (x) => addBankLines(x, waiting.map((t) => t.id)) } });
   }
 
   // Days with no sales
@@ -160,7 +204,8 @@ export function booksCheck(s: AppState, today: string, own = 0, owe = 0): BooksC
     const x = dups[0][0];
     add({ id: `dup:${x.date}:${x.amount}:${x.category}`, level: 'check', title: `Maybe added twice: ${peso(x.amount)} ${x.category} on ${fmtDay(x.date)}`,
       why: 'Two entries with the same day, amount and category are often the same sale or expense typed twice.', todo: 'If it happened only once, delete one of them in Bookkeeping. If it really happened twice, tap “That’s right”.',
-      action: { label: 'See entries', href: '#/books' }, canDismiss: true });
+      action: { label: 'See entries', href: '#/books' }, canDismiss: true,
+      fix: { label: 'Delete the extra one', explain: `Deletes one of the two ${peso(x.amount)} ${x.category} entries on ${fmtDay(x.date)} and keeps the other.`, apply: (st) => ({ ...st, entries: st.entries.filter((e) => e.id !== dups[0][1].id) }) } });
   }
 
   // Amounts far bigger than usual (a typo, like an extra zero)
@@ -173,18 +218,22 @@ export function booksCheck(s: AppState, today: string, own = 0, owe = 0): BooksC
     if (median > 0 && e.amount >= median * 10 && e.amount >= 1000) {
       add({ id: `big:${e.id}`, level: 'check', title: `${peso(e.amount)} for ${e.category} on ${fmtDay(e.date)} is much bigger than usual`,
         why: `Your usual ${e.category} ${e.type === 'sale' ? 'sale' : 'cost'} is about ${peso(median)}. An extra zero is an easy mistake.`, todo: 'If it’s a typo, delete it and add the right amount. If it’s correct, tap “That’s right”.',
-        action: { label: 'See entries', href: '#/books' }, canDismiss: true });
+        action: { label: 'See entries', href: '#/books' }, canDismiss: true,
+        // An extra zero is the usual typo: offer the amount without it, when that looks normal.
+        fix: e.amount % 10 === 0 && e.amount / 10 <= median * 3 ? { label: `Change it to ${peso(e.amount / 10)}`, explain: `Changes this ${e.category} entry from ${peso(e.amount)} to ${peso(e.amount / 10)} (removes one zero).`, apply: (st) => ({ ...st, entries: st.entries.map((x) => (x.id === e.id ? { ...x, amount: e.amount / 10 } : x)) }) } : undefined });
       break;
     }
   }
 
   // Dated in the future
   const future = s.entries.filter((e) => e.date > today);
-  if (future.length) add({ id: 'future', level: 'fix', title: `${future.length} entr${future.length === 1 ? 'y is' : 'ies are'} dated in the future`, why: 'They count in a month that hasn’t happened yet, so this month looks wrong.', todo: 'Open Bookkeeping and fix the date.', action: { label: 'See entries', href: '#/books' } });
+  if (future.length) add({ id: 'future', level: 'fix', title: `${future.length} entr${future.length === 1 ? 'y is' : 'ies are'} dated in the future`, why: 'They count in a month that hasn’t happened yet, so this month looks wrong.', todo: 'Open Bookkeeping and fix the date.', action: { label: 'See entries', href: '#/books' },
+    fix: { label: 'Fix the dates', explain: 'Wrong year? Centimo changes it to this year. Otherwise it moves the entry to today.', apply: (st) => ({ ...st, entries: st.entries.map((e) => { if (e.date <= today) return e; const sameYear = today.slice(0, 4) + e.date.slice(4); return { ...e, date: sameYear <= today ? sameYear : today }; }) }) } });
 
   // Stock below zero
   const neg = s.products.filter((p) => p.stock < 0);
-  if (neg.length) add({ id: 'stock-negative', level: 'fix', title: `You sold more ${neg[0].name} than you have${neg.length > 1 ? ` (and ${neg.length - 1} more product${neg.length > 2 ? 's' : ''})` : ''}`, why: 'Stock can’t go below zero, so a restock was not recorded.', todo: 'Add the stock you bought in Products, and the money you paid as an Inventory / restock expense.', action: { label: 'Open products', href: '#/store?tab=products' } });
+  if (neg.length) add({ id: 'stock-negative', level: 'fix', title: `You sold more ${neg[0].name} than you have${neg.length > 1 ? ` (and ${neg.length - 1} more product${neg.length > 2 ? 's' : ''})` : ''}`, why: 'Stock can’t go below zero, so a restock was not recorded.', todo: 'Add the stock you bought in Products, and the money you paid as an Inventory / restock expense.', action: { label: 'Open products', href: '#/store?tab=products' },
+    fix: { label: 'Set stock to 0', explain: `Sets ${neg.map((p) => p.name).join(', ')} to 0 left. When you restock, add the new stock and what you paid.`, apply: (st) => ({ ...st, products: st.products.map((p) => (p.stock < 0 ? { ...p, stock: 0 } : p)) }) } });
 
   // Sales but no stock bought in 30 days
   const last30 = s.entries.filter((e) => Date.parse(today) - Date.parse(e.date) <= 30 * DAY);
@@ -197,7 +246,9 @@ export function booksCheck(s: AppState, today: string, own = 0, owe = 0): BooksC
   const exp = s.entries.filter((e) => e.type === 'expense' && e.date.startsWith(month));
   const other = exp.filter((e) => e.category === 'Other').reduce((a, e) => a + e.amount, 0);
   const total = exp.reduce((a, e) => a + e.amount, 0);
-  if (total > 0 && other / total > 0.2) add({ id: `other:${month}`, level: 'tip', title: `${peso(other)} of this month’s spending is “Other”`, why: 'Clear categories show where money goes and make taxes easier.', todo: 'Change “Other” to the real category (Transport, Supplies, Rent…).', action: { label: 'See entries', href: '#/books' }, canDismiss: true });
+  const sortable = exp.filter((e) => e.category === 'Other' && guessCategory(e.note, 'expense'));
+  if (total > 0 && other / total > 0.2) add({ id: `other:${month}`, level: 'tip', title: `${peso(other)} of this month’s spending is “Other”`, why: 'Clear categories show where money goes and make taxes easier.', todo: 'Change “Other” to the real category (Transport, Supplies, Rent…).', action: { label: 'See entries', href: '#/books' }, canDismiss: true,
+    fix: sortable.length ? { label: `Sort ${sortable.length} for me`, explain: `Reads the notes and moves ${sortable.length} “Other” expense${sortable.length === 1 ? '' : 's'} to the right category (for example “pamasahe” → Transport). The rest stay as they are.`, apply: (st) => ({ ...st, entries: st.entries.map((e) => (sortable.some((x) => x.id === e.id) ? { ...e, category: guessCategory(e.note, 'expense')! } : e)) }) } : undefined });
 
   // People who owe you / bills you owe, late
   const lateUtang = s.invoices.filter((i) => invoiceBalance(i) > 0 && i.dueDate < today);

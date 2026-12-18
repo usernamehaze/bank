@@ -1,7 +1,8 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { AlertTriangle, CheckCircle2, ChevronRight, Coins, Lightbulb, SearchCheck } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronRight, Coins, Lightbulb, SearchCheck, Undo2, Wand2 } from 'lucide-react';
+import type { AppState } from '../lib/types';
 import { useStore } from '../lib/store';
-import { booksCheck, countCash, expectedCash, type CheckLevel } from '../lib/books';
+import { booksCheck, countCash, expectedCash, type BookIssue, type CheckLevel } from '../lib/books';
 import { chartOfAccounts } from '../lib/accounting';
 import { php, today } from '../lib/format';
 
@@ -33,7 +34,7 @@ export function CashCount({ onDone }: { onDone?: () => void }) {
   if (result !== null) return <p className="cash-result ok"><CheckCircle2 size={16} /> Your cash matches your books. Nice!</p>;
   return (
     <form className="cash-count" onSubmit={submit}>
-      <p className="muted small">Your books say the drawer should have <b>{php(expected)}</b>. Count the bills and coins, then type the total.</p>
+      <p className="muted small">{expected < 0 ? <>Your books show <b>less than ₱0</b> in the drawer, so a sale or money you put in is missing.</> : <>Your books say the drawer should have <b>{php(expected)}</b>.</>} Count the bills and coins, then type the total.</p>
       <div className="row gap">
         <input type="number" min="0" step="0.01" inputMode="decimal" placeholder="Total counted" value={v} onChange={(e) => setV(e.target.value)} aria-label="Cash counted" />
         <button className="btn" disabled={v === ''}><Coins size={16} /> Check</button>
@@ -53,6 +54,16 @@ export function BooksCheckCard({ compact = false }: { compact?: boolean }) {
   const [counting, setCounting] = useState(() => window.location.hash.includes('count=1'));
   const [all, setAll] = useState(false);
   const problems = chk.issues.filter((i) => i.level !== 'tip');
+  const [ask, setAsk] = useState<string | 'all' | null>(null);
+  const [undo, setUndo] = useState<{ prev: AppState; what: string } | null>(null);
+  const fixable = chk.issues.filter((i) => i.fix);
+  const runFixes = (list: BookIssue[]) => {
+    const prev = state;
+    update((x) => list.reduce((acc, i) => (i.fix ? i.fix.apply(acc) : acc), x));
+    setUndo({ prev, what: list.length === 1 ? list[0].fix!.label : `${list.length} fixes` });
+    setAsk(null);
+    flash(list.length === 1 ? 'Fixed' : `${list.length} things fixed`, 'You can undo this from the Books check.');
+  };
   const fine = (id: string) => update((s) => ({ ...s, ui: { ...s.ui, okChecks: [...(s.ui.okChecks ?? []), id] } }));
 
   if (compact) {
@@ -76,6 +87,23 @@ export function BooksCheckCard({ compact = false }: { compact?: boolean }) {
         </span>
         <button className="btn ghost sm" onClick={() => setCounting((c) => !c)}><Coins size={15} /> {counting ? 'Close' : 'Count my cash'}</button>
       </header>
+      {undo && (
+        <div className="bc-undo" role="status">
+          <CheckCircle2 size={16} aria-hidden /> <span>Done: {undo.what}.</span>
+          <button className="btn ghost sm" onClick={() => { const p = undo.prev; update(() => p); setUndo(null); flash('Undone', 'Your books are back to how they were.'); }}><Undo2 size={14} /> Undo</button>
+        </div>
+      )}
+      {fixable.length > 1 && ask !== 'all' && (
+        <button className="btn bc-fixall" onClick={() => setAsk('all')}><Wand2 size={16} /> Fix everything I can ({fixable.length})</button>
+      )}
+      {ask === 'all' && (
+        <div className="bc-confirm">
+          <b>Centimo will make these changes:</b>
+          <ul>{fixable.map((i) => <li key={i.id}><b>{i.fix!.label}.</b> {i.fix!.explain}</li>)}</ul>
+          <p className="muted small">Things only you can do, like counting your cash or paying a bill, stay on the list. You can undo this.</p>
+          <div className="row gap wrap"><button className="btn sm" onClick={() => runFixes(fixable)}>Yes, fix these</button><button className="btn ghost sm" onClick={() => setAsk(null)}>Cancel</button></div>
+        </div>
+      )}
       <div className="bc-equation" aria-label="What you own minus what you owe">
         <div><small>What you own</small><b>{php(chk.own)}</b></div><i>−</i>
         <div><small>What you owe</small><b>{php(chk.owe)}</b></div><i>=</i>
@@ -93,11 +121,17 @@ export function BooksCheckCard({ compact = false }: { compact?: boolean }) {
                 <b>{i.title}</b>
                 <p>{i.why}</p>
                 <p className="bc-todo"><b>What to do:</b> {i.todo}</p>
+                {ask === i.id && i.fix && (
+                  <div className="bc-confirm">
+                    <p><b>{i.fix.label}:</b> {i.fix.explain}</p>
+                    <div className="row gap wrap"><button className="btn sm" onClick={() => runFixes([i])}>Yes, do it</button><button className="btn ghost sm" onClick={() => setAsk(null)}>Cancel</button></div>
+                  </div>
+                )}
                 <div className="row gap wrap">
+                  {i.fix && ask !== i.id && <button className="btn sm bc-fix" onClick={() => setAsk(i.id)}><Wand2 size={14} /> Fix it for me</button>}
                   {i.action && (i.action.href.includes('count=1')
                     ? <button className="btn sm" onClick={() => { setCounting(true); document.getElementById('books-check')?.scrollIntoView({ behavior: 'smooth' }); }}>{i.action.label}</button>
-                    : <a className="btn sm" href={i.action.href}>{i.action.label}</a>)}
-                  {i.id.startsWith('mismatch') && <button className="btn ghost sm" onClick={() => { update((x) => ({ ...x, ui: { ...x.ui, cashMismatch: undefined } })); flash('Count accepted', 'Centimo starts again from the amount you counted.'); }}>I can’t find it — accept my count</button>}
+                    : <a className={`btn sm ${i.fix ? 'ghost' : ''}`} href={i.action.href}>{i.action.label}</a>)}
                   {i.canDismiss && <button className="btn ghost sm" onClick={() => fine(i.id)}>That’s right</button>}
                 </div>
               </li>

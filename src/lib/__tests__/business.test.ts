@@ -1,5 +1,5 @@
 import { aging, customerBalances, decodePayLink, encodePayLink, invoiceBalance, invoiceStatus, nextInvoiceNumber, reminderText } from '../invoices';
-import { parseAmount, parseDate, parseReceipt } from '../receiptParser';
+import { fixDigits, parseAmount, parseDate, parseReceipt } from '../receiptParser';
 import { compareOptions, computeQuarter, graduatedTax, upcomingDeadlines } from '../tax';
 import { profitLoss } from '../statements';
 import { daysOfStock, itemPerformance, lowStock } from '../inventory';
@@ -131,5 +131,25 @@ describe('statements & inventory', () => {
     const sales = [{ id: 's', time: new Date().toISOString(), method: 'cash' as const, items: [{ productId: 'p1', name: 'Sardines', qty: 14, price: 26, cost: 20 }] }];
     expect(itemPerformance(sales)[0].profit).toBe(84);
     expect(daysOfStock(p, sales)).toBeCloseTo(6);
+  });
+});
+
+describe('receipt reader on blurry photos', () => {
+  it('fixes letters read as digits without touching words', () => {
+    expect(fixDigits('TOTAL 5I5.OO')).toBe('TOTAL 515.00');
+    expect(fixDigits('SALES INVOICE No. 004512')).toBe('SALES INVOICE No. 004512');
+    expect(fixDigits('Cash 1 000.00')).toBe('Cash 1000.00');
+    expect(fixDigits('Total 268,00')).toBe('Total 268.00');
+  });
+  it('trusts the receipt’s own maths over one blurry digit', () => {
+    const r = parseReceipt('PANAY WHOLESALE TRADING\nDate: 12/05/2026\nSUBTOTAL 1,791.50\nVATable Sales 1,599.55\nVAT 12% 191.95\nT0TAL AMOUNT DUE 1,791.58\nCASH 2,000.00\nCHANGE 208.50');
+    expect(r.total).toBe(1791.5);
+    expect(r.totalLabeled).toBe(true);
+  });
+  it('reads a total whose amount slipped to the next line', () => {
+    expect(parseReceipt('JARO HARDWARE\nTOTAL AMOUNT DUE\n515.00\nCASH 1,000.00').total).toBe(515);
+  });
+  it('uses cash minus change when the total line is unreadable', () => {
+    expect(parseReceipt('LA PAZ BATCHOY\nT#%L @#$ D%E\nCASH 500.00\nCHANGE 232.00').total).toBe(268);
   });
 });

@@ -61,3 +61,41 @@ describe('books check', () => {
     }
   });
 });
+
+describe('fix it for me', () => {
+  const base = () => withCashAnchor(emptyState({}), T);
+  const fixOf = (s: AppState, start: string) => booksCheck(s, T).issues.find((i) => i.id.startsWith(start))?.fix;
+  it('moves a wrong-year date back to this year', () => {
+    const s = { ...base(), entries: [entry({ date: '2027-06-01' })] };
+    const after = fixOf(s, 'future')!.apply(s);
+    expect(after.entries[0].date).toBe('2026-06-01');
+    expect(booksCheck(after, T).issues.some((i) => i.id === 'future')).toBe(false);
+  });
+  it('deletes one of two identical entries', () => {
+    const s = { ...base(), entries: [entry({ amount: 777 }), entry({ amount: 777 })] };
+    expect(fixOf(s, 'dup')!.apply(s).entries).toHaveLength(1);
+  });
+  it('brings cash below zero back to zero without touching entries', () => {
+    const s = { ...base(), entries: [entry({ type: 'expense', amount: 455, category: 'Transport' })] };
+    s.profile = { ...s.profile, cashOnHand: 0 };
+    const s2 = withCashAnchor({ ...s, ui: { ...s.ui, cashCount: undefined } }, T);
+    const s3 = { ...s2, entries: [...s2.entries, entry({ type: 'expense', amount: 455, category: 'Transport' })] };
+    expect(expectedCash(s3)).toBeLessThan(0);
+    const after = fixOf(s3, 'cash-negative')!.apply(s3);
+    expect(expectedCash(after)).toBe(0);
+    expect(after.entries).toHaveLength(s3.entries.length);
+  });
+  it('adds waiting bank lines as sales and expenses', () => {
+    const s0 = withCashAnchor(seedState(new Date(T + 'T00:00:00Z')), T);
+    const waiting = s0.bankFeed.filter((t) => t.status === 'review').length;
+    if (!waiting) return;
+    const after = fixOf(s0, 'bank-waiting')!.apply(s0);
+    expect(after.bankFeed.filter((t) => t.status === 'review')).toHaveLength(0);
+    expect(after.entries.length).toBe(s0.entries.length + waiting);
+  });
+  it('sorts "Other" expenses by their notes', () => {
+    const s = { ...base(), entries: [entry({ type: 'expense', amount: 500, category: 'Other', note: 'pamasahe sa palengke' }), entry({ type: 'expense', amount: 100, category: 'Supplies' })] };
+    const after = fixOf(s, 'other')!.apply(s);
+    expect(after.entries[0].category).toBe('Transport');
+  });
+});

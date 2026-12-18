@@ -2140,3 +2140,29 @@ html, body { overflow-x: hidden; max-width: 100%; -webkit-text-size-adjust: 100%
 .onboard { padding-top: calc(2rem + env(safe-area-inset-top)); }
 .lock { padding-top: calc(1.5rem + env(safe-area-inset-top)); }
 .main { min-width: 0; }
+.scan-retry { display: grid; gap: 6px; }
+.scan-retry p { margin: 0; }
+.scan-retry ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 3px; }
+/* Taller than the screen? Start at the top instead of spilling above it. */
+.auth3 { justify-content: safe center; }
+/* A dark strip behind the clock and battery, so nothing scrolls underneath them (older installs draw under the status bar) */
+body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #0a0a0a; z-index: 2000; pointer-events: none; }
+/* Sign-in on phones: header, then the card, top to bottom; never centred under the header */
+@media (max-width: 760px) {
+  .auth3 { justify-content: flex-start; padding-top: calc(0.5rem + env(safe-area-inset-top)); }
+  .auth3-top { position: static; width: 100%; padding: 0.6rem 0.25rem; }
+}
+/* Books check: automatic fixes */
+.bc-fixall { justify-self: start; }
+.bc-confirm { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--gold) 10%, var(--card)); box-shadow: inset 0 0 0 1.5px var(--gold); }
+.bc-confirm p, .bc-confirm ul { margin: 0; }
+.bc-confirm ul { padding-left: 1.1rem; display: grid; gap: 6px; line-height: 1.4; }
+.bc-undo { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--gold) 12%, var(--card)); }
+.bc-undo span { flex: 1; }
+/* Books check equation on phones: one line each, signs on the left */
+@media (max-width: 600px) {
+  .bc-equation { display: grid; grid-template-columns: 1.3em 1fr; align-items: baseline; gap: 4px 6px; }
+  .bc-equation > div { grid-column: 2; }
+  .bc-equation > i { grid-column: 1; font-size: 1.2rem; }
+  .bc-equation .bc-cash { grid-column: 1 / -1; margin: 6px 0 0; padding-top: 8px; border-top: 1px solid var(--line); text-align: left; }
+}

@@ -11,6 +11,8 @@ export interface ParsedReceipt {
   tin?: string;
   receiptNo?: string;
   category: string;
+  /** The total came from a line labelled TOTAL / AMOUNT DUE (or matched cash − change). */
+  totalLabeled?: boolean;
   confidence: number; // 0..1, share of key fields found
 }
 
@@ -61,21 +63,70 @@ export function parseDate(text: string): string | undefined {
   return undefined;
 }
 
-export function parseReceipt(text: string): ParsedReceipt {
-  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+/** Fix letters OCR often reads in place of digits, but only inside number-looking words. */
+export function fixDigits(line: string): string {
+  // A "word" here is a run of digits and look-alike letters that is not glued to other letters.
+  return line.replace(/(^|[^A-Za-z])([0-9OoQDSsIl|BZ](?:[0-9OoQDSsIl|BZ,.]|\s(?=\d))*[0-9OoQDSsIl|BZ])(?![A-Za-z])/g, (all, pre: string, tok: string) => {
+    const digits = (tok.match(/\d/g) ?? []).length;
+    const money = /[.,][0-9OoQDSsIl|BZ]{2}$/.test(tok); // ends like centavos: ".OO", ",5O"
+    if (digits < 2 || (!money && digits < tok.replace(/[\s,.]/g, '').length * 0.6)) return all;
+    return pre + tok.replace(/[OoQD]/g, '0').replace(/[Ss]/g, '5').replace(/[Il|]/g, '1').replace(/B/g, '8').replace(/Z/g, '2');
+  })
+    // "1 791.50" / "1791 .50" / "1791. 50" → "1791.50"; "268,00" (comma as decimal point) → "268.00"
+    .replace(/(\d)\s+(\d{3}[.,]\d{2})\b/g, '$1$2').replace(/(\d)\s*\.\s+(\d{2})\b/g, '$1.$2').replace(/(\d) \.(\d{2})\b/g, '$1.$2')
+    .replace(/\b(\d{1,3}(?:\.\d{3})*),(\d{2})\b(?!\d)/g, (_m, a: string, b: string) => `${a.replace(/\./g, '')}.${b}`);
+}
 
-  // Total: prefer explicit "TOTAL AMOUNT DUE" / "TOTAL" lines (not subtotal), take the last such amount.
-  let total: number | undefined;
-  const totalLines = lines.filter((l) => /\b(total|amount due|grand total|kabuuan)\b/i.test(l) && !/\b(sub\s?-?total|total (items|qty|quantity)|vat(able)?\s+sales)\b/i.test(l));
-  for (const l of totalLines) {
-    const amt = parseAmount(l.replace(/^.*?(total|amount due|kabuuan)/i, ''));
-    if (amt !== undefined) total = amt;
+const MONEY = /\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+\.\d{2}|\d+/g;
+const moneyIn = (l: string) => (l.match(MONEY) ?? []).map((x) => Number(x.replace(/,/g, ''))).filter((n) => Number.isFinite(n));
+const lastMoney = (l: string) => { const m = l.match(/\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+\.\d{2}/g); return m ? Number(m[m.length - 1].replace(/,/g, '')) : undefined; };
+
+const STRONG_TOTAL = /\b(amount\s*due|amt\.?\s*due|grand\s*t[o0]ta[l1i]|t[o0]ta[l1i]\s*(amount\s*)?due|net\s*amount|kabuuan|t[o0]ta[l1i]\s*amount)\b/i;
+const TOTAL = /\bt[o0]\s?t\s?a\s?[l1i|]\b/i;
+const NOT_TOTAL = /\b(sub\s?-?\s?t[o0]ta[l1i]|t[o0]ta[l1i]\s*(items?|qty|quantity|disc)|vat\s*-?able|vat\s*exempt|zero\s*rated)\b/i;
+
+export function parseReceipt(raw: string): ParsedReceipt {
+  const lines = raw.split(/\r?\n/).map((l) => fixDigits(l.trim())).filter(Boolean);
+  const text = lines.join('\n');
+
+  // Total: the amount on (or right after) a TOTAL / AMOUNT DUE line. "Amount due" beats a plain "total".
+  let total: number | undefined, totalLabeled = false, strength = 0;
+  lines.forEach((l, i) => {
+    if (NOT_TOTAL.test(l)) return;
+    const st = STRONG_TOTAL.test(l) ? 2 : TOTAL.test(l) ? 1 : 0;
+    if (!st) return;
+    const after = l.replace(/^.*?(due|amount|t[o0]\s?t\s?a\s?[l1i|]|kabuuan)/i, '');
+    let amt = lastMoney(after);
+    if (amt === undefined && lines[i + 1] && !/[a-z]{3,}/i.test(lines[i + 1])) amt = lastMoney(lines[i + 1]);
+    if (amt !== undefined && amt > 0 && st >= strength) { total = amt; totalLabeled = true; strength = st; }
+  });
+  // Check against cash paid minus change, when both are there.
+  const cashLine = lines.find((l) => /\b(cash|tendered|amount\s*paid|bayad)\b/i.test(l) && !/change/i.test(l));
+  const changeLine = lines.find((l) => /\b(change|sukli)\b/i.test(l));
+  const cash = cashLine ? lastMoney(cashLine) : undefined, change = changeLine ? lastMoney(changeLine) : undefined;
+  if (!totalLabeled && cash !== undefined && change !== undefined && cash > change) { total = Math.round((cash - change) * 100) / 100; totalLabeled = true; }
+  // Cross-check with the receipt's own maths (subtotal, VATable sales + VAT, cash − change).
+  // A blurry digit (0 read as 8 or 6) makes the total disagree; the value most sources agree on wins.
+  const labelled = (re: RegExp) => { const l = lines.find((x) => re.test(x)); return l ? lastMoney(l) : undefined; };
+  const sub = labelled(/\bsub\s?-?\s?t[o0]ta[l1i]\b/i);
+  const vatable = labelled(/\bvat\s*-?able\b/i);
+  const vatAmt = (() => { const l = lines.find((x) => /\bvat\b/i.test(x) && !/vat\s*-?able|exempt|reg|zero|\btin\b/i.test(x)); return l ? lastMoney(l.replace(/12\s?%/, '')) : undefined; })();
+  const sources: number[] = [];
+  if (total !== undefined && totalLabeled) sources.push(total);
+  if (cash !== undefined && change !== undefined && cash > change) sources.push(Math.round((cash - change) * 100) / 100);
+  if (sub !== undefined) sources.push(sub);
+  if (vatable !== undefined && vatAmt !== undefined) sources.push(Math.round((vatable + vatAmt) * 100) / 100);
+  if (sources.length >= 2) {
+    const votes = sources.map((v) => sources.filter((w) => Math.abs(w - v) < 0.02).length);
+    const most = Math.max(...votes);
+    if (most >= 2) { const agreed = sources[votes.indexOf(most)]; if (total === undefined || Math.abs(total - agreed) >= 0.02) { total = agreed; totalLabeled = true; } }
   }
   if (total === undefined) {
-    // Fallback: largest money-looking number with decimals.
-    const all = (text.match(/\d{1,3}(?:,\d{3})*\.\d{2}/g) ?? []).map((x) => Number(x.replace(/,/g, '')));
+    // Fallback: largest money-looking number with centavos, skipping cash paid and change.
+    const all = lines.filter((l) => !/\b(cash|tendered|change|sukli|tin|tel|no\.?|#)\b/i.test(l)).flatMap((l) => (l.match(/\d{1,3}(?:,\d{3})*\.\d{2}/g) ?? []).map((x) => Number(x.replace(/,/g, ''))));
     if (all.length) total = Math.max(...all);
   }
+  void moneyIn;
 
   // VAT amount: "VAT 12%  53.57" / "12% VAT: 53.57" — but not "VATable sales" / "VAT-exempt".
   let vat: number | undefined;
@@ -87,12 +138,17 @@ export function parseReceipt(text: string): ParsedReceipt {
   }
 
   const tin = text.match(/\bTIN\s*(?:#|no\.?|:)?\s*([0-9]{3}[- ]?[0-9]{3}[- ]?[0-9]{3}(?:[- ]?[0-9]{3,5})?)/i)?.[1]?.replace(/\s/g, '-');
-  const receiptNo = text.match(/\b(?:OR|SI|S\.I\.|O\.R\.|invoice|receipt)\s*(?:#|no\.?|number)?\s*:?\s*([A-Z0-9-]{3,})/i)?.[1];
+  const receiptNo = text.match(/\b(?:OR|SI|S\.I\.|O\.R\.|invoice|receipt)\s*(?:#|no\.?|number)?\s*:?\s*([A-Z0-9-]*\d[A-Z0-9-]*)/i)?.[1];
+  const receiptNoOk = receiptNo && receiptNo.replace(/\D/g, '').length >= 3 ? receiptNo : undefined;
 
   // Merchant: first line that looks like a name (letters, not an address/TIN/date line).
-  const merchant = lines.find(
-    (l) => /[a-z]{3,}/i.test(l) && !/\b(tin|vat|reg|tel|phone|st\.|street|brgy|barangay|city|date|time|cashier|receipt|invoice|official|sales)\b/i.test(l) && l.length <= 48,
-  );
+  const looksLikeName = (l: string) => {
+    const letters = (l.match(/[a-z]/gi) ?? []).length;
+    const words = (l.match(/[a-z]{3,}/gi) ?? []);
+    return letters >= l.replace(/\s/g, '').length * 0.7 && words.length >= 1 && words.join('').length >= 5 && l.length <= 48
+      && !/\b(tin|vat|reg|tel|phone|st\.|street|brgy|barangay|city|date|time|cashier|receipt|invoice|official|sales|thank)\b/i.test(l);
+  };
+  const merchant = lines.slice(0, 6).find(looksLikeName) ?? lines.find(looksLikeName);
 
   const category = CATEGORY_HINTS.find(([re]) => re.test(text))?.[1] ?? 'Other';
   const date = parseDate(text);
@@ -102,9 +158,10 @@ export function parseReceipt(text: string): ParsedReceipt {
     merchant: merchant?.replace(/[^\w\s&'.,-]/g, '').trim(),
     date,
     total,
+    totalLabeled,
     vat: vat !== undefined && total !== undefined && vat < total ? vat : undefined,
     tin,
-    receiptNo,
+    receiptNo: receiptNoOk,
     category,
     confidence: found / 3,
   };
