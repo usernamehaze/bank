@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react';
 import { Link2, MessageSquareText, Search, X } from 'lucide-react';
 import { useBank } from '../lib/bankStore';
 import { useStore } from '../lib/store';
-import { bandOf, earlyWarnings, loanPosition, type Borrower, type RiskBand } from '../lib/bank';
+import { bandOf, earlyWarnings, loanPosition, type Borrower, type RiskBand, recordCheckOf } from '../lib/bank';
 import { php, today } from '../lib/format';
 import { Empty, Gauge } from '../components/ui';
-import { BAND_LABEL, LoanDrawer, ReminderSheet, RiskBadge, StatusPill, WarningRow, useEscape } from './parts';
+import { BAND_LABEL, LoanDrawer, RecordBadge, RecordCheckPanel, ReminderSheet, RiskBadge, StatusPill, WarningRow, useEscape } from './parts';
 
 export default function Borrowers() {
   const { loans, borrowers } = useBank();
@@ -34,12 +34,13 @@ export default function Borrowers() {
         {rows.length === 0 ? <Empty>No borrowers match.</Empty> : (
           <div className="table-wrap">
             <table className="act-table bank-table">
-              <thead><tr><th>Borrower</th><th>Score</th><th className="num">Outstanding</th><th className="hide-sm">Next due</th><th>Status</th></tr></thead>
+              <thead><tr><th>Borrower</th><th>Score</th><th>Records</th><th className="num">Outstanding</th><th className="hide-sm">Next due</th><th>Status</th></tr></thead>
               <tbody>
                 {rows.map(({ b, outstanding, late, next, applying, active }, i) => (
                   <tr key={b.id} onClick={() => setOpen(b.id)} style={{ animationDelay: `${Math.min(i, 10) * 30}ms` }}>
                     <td><b>{b.business} {b.sharing && <Link2 size={13} className="ico" aria-label="Shares Centimo records" />}</b><small className="muted">{b.name} · {b.location}</small></td>
                     <td><RiskBadge score={b.score} /></td>
+                    <td><RecordBadge rc={recordCheckOf(b)} short /></td>
                     <td className="num nowrap">{outstanding ? php(outstanding) : '—'}</td>
                     <td className="hide-sm nowrap">{next ?? '—'}</td>
                     <td><span className={`status ${late > 30 ? 'overdue' : late ? 'pending' : 'completed'}`}>{late ? `${late} days late` : active ? 'Current' : applying ? 'Applicant' : 'No active loan'}</span></td>
@@ -84,6 +85,7 @@ export function BorrowerDrawer({ id, onClose }: { id: string; onClose: () => voi
           </dl>
         </div>
         {signals.length > 0 && <div className="stack tight">{signals.map((w) => <WarningRow key={w.id} w={w} borrower={b} />)}</div>}
+        <RecordCheckPanel b={b} />
         <h4 className="drawer-h">Loans</h4>
         <ul className="loan-list">
           {ls.map((l) => {

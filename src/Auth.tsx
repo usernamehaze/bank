@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useRestore } from './components/Backup';
 import { ArrowLeft, BadgeCheck, Building2, Eye, EyeOff, Landmark, Languages, Lock, ShieldCheck, Sparkles, Store, WifiOff } from 'lucide-react';
 import { useStore } from './lib/store';
 import { emptyState, seedState } from './lib/seed';
@@ -17,17 +18,19 @@ const norm = (s = '') => (/@/.test(s) ? s.trim().toLowerCase() : s.replace(/\D/g
 export const DEMO_LOGIN = {
   business: { contact: 'demo@centimo.app', pin: '4826', name: 'Rosa Dela Cruz' },
   bank: { contact: 'officer@centimo.app', pin: '4826', name: 'Demo Officer' },
+  manager: { contact: 'manager@centimo.app', pin: '4826', name: 'Demo Manager' },
   /** A business account with nothing in it: no sales, no customers, no alerts. */
   empty: { contact: 'new@centimo.app', pin: '4826', name: 'Juan Dela Cruz' },
 } as const;
 type DemoKind = keyof typeof DEMO_LOGIN;
+const DEMO_BANK = [DEMO_LOGIN.bank.contact, DEMO_LOGIN.manager.contact].map((c) => c.toLowerCase());
 
 const COPY = {
   business: {
     inTitle: 'Sign in', upTitle: 'Create account',
     inHead: <>Welcome <em>back!</em></>, inText: 'Your sales, books and scam alerts are right where you left them.',
     upHead: <>Every centimo <em>counts.</em></>, upText: 'Books, taxes, loans and scam protection for your business, in one app.',
-    points: [[Lock, 'Data stays on your device'], [WifiOff, 'Works offline'], [Languages, 'English, Tagalog & Hiligaynon']] as const,
+    points: [[Lock, 'Nothing leaves your phone until you share'], [WifiOff, 'Works offline'], [Languages, 'Catches scams in English, Tagalog & Hiligaynon']] as const,
     next: ['Business info', 'Verify ID', 'Link funding', 'Review'],
     contactLabel: 'Mobile number or email',
   },
@@ -102,7 +105,7 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
     const ok = await verifyPin(pin, saved.salt, saved.hash);
     setBusy(false);
     if (!ok) { setPin(''); return fail('That PIN is not right. Try again.'); }
-    if (role === 'bank') { setBank((s) => ({ ...s, locked: false })); window.location.hash = bank.setup ? '#/bank/portfolio' : '#/bank/setup'; }
+    if (role === 'bank') { setBank((s) => ({ ...s, locked: false })); window.location.hash = bank.setup ? '#/bank' : '#/bank/setup'; }
     else { update((s) => ({ ...s, ui: { ...s.ui, locked: false } })); window.location.hash = '#/dashboard'; }
   };
   /**
@@ -111,12 +114,19 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
    */
   const demoSignIn = async (kind: DemoKind) => {
     const d = DEMO_LOGIN[kind];
-    const isBank = kind === 'bank';
+    const isBank = kind === 'bank' || kind === 'manager';
+    const staffRole = kind === 'manager' ? 'Branch manager' : 'Loan officer';
     setRole(isBank ? 'bank' : 'business');
     const current = isBank ? { hash: bank.pinHash, contact: bank.contact } : { hash: state.account.pinHash, contact: state.account.contact };
     if (current.hash && norm(current.contact) === norm(d.contact)) {
-      if (isBank) { setBank((b) => ({ ...b, locked: false, setup: true })); window.location.hash = '#/bank/portfolio'; }
+      if (isBank) { setBank((b) => ({ ...b, locked: false, setup: true, role: staffRole })); window.location.hash = '#/bank'; }
       else { update((s) => ({ ...s, ui: { ...s.ui, locked: false } })); window.location.hash = '#/dashboard'; }
+      return;
+    }
+    // Switching between the two demo bank logins keeps the demo loan book; only who is signed in changes.
+    if (isBank && current.hash && DEMO_BANK.includes(norm(current.contact))) {
+      setBank((b) => ({ ...b, officer: d.name, contact: d.contact, role: staffRole, locked: false, setup: true }));
+      window.location.hash = '#/bank';
       return;
     }
     if (current.hash && !confirm('Signing in to the demo replaces the account saved on this device with sample data. Continue?')) return;
@@ -125,8 +135,8 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
     const hash = await hashPin(d.pin, salt);
     setBusy(false);
     if (isBank) {
-      setBank(() => ({ ...seedBank(today()), officer: d.name, contact: d.contact, pinSalt: salt, pinHash: hash, setup: true, locked: false, branch: 'Iloilo City main', instType: 'Rural bank', reminderLang: 'hil' }));
-      window.location.hash = '#/bank/portfolio';
+      setBank(() => ({ ...seedBank(today()), officer: d.name, contact: d.contact, role: staffRole, pinSalt: salt, pinHash: hash, setup: true, locked: false, branch: 'Iloilo City main', instType: 'Rural bank', reminderLang: 'hil' }));
+      window.location.hash = '#/bank';
       return;
     }
     const empty = kind === 'empty';
@@ -140,7 +150,8 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
     });
     window.location.hash = '#/dashboard';
   };
-  const fillDemo = (empty = false) => { const d = empty ? DEMO_LOGIN.empty : DEMO_LOGIN[role]; setWho(d.contact); setPin(d.pin); setErr(''); };
+  const restore = useRestore((kind) => { window.location.hash = kind === 'bank' ? '#/bank' : '#/dashboard'; });
+  const fillDemo = (kind: DemoKind) => { const d = DEMO_LOGIN[kind]; setWho(d.contact); setPin(d.pin); setErr(''); };
   const forgot = () => {
     if (!confirm('Forgot your PIN? For your safety, the only way back in is to erase what is saved on this device. Erase it now?')) return;
     if (role === 'bank') setBank((s) => ({ ...s, pinHash: undefined, pinSalt: undefined, contact: undefined, setup: false, locked: false }));
@@ -148,7 +159,7 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
     switchTo('up');
   };
   const demo = () => {
-    if (role === 'bank') { setBank((s) => ({ ...s, officer: s.officer || 'Demo Officer', setup: true, locked: false })); window.location.hash = '#/bank/portfolio'; }
+    if (role === 'bank') { setBank((s) => ({ ...s, officer: s.officer || 'Demo Officer', setup: true, locked: false })); window.location.hash = '#/bank'; }
     else window.location.hash = '#/dashboard';
   };
 
@@ -214,10 +225,21 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
             </div>
             <p className="switch-row">Don’t have an account? <button type="button" className="switch-btn" onClick={() => switchTo('up')}>Sign up</button></p>
             <div className="demo-login">
-              <div><span><b>{role === 'bank' ? 'Demo login' : 'Sample data'}</b> {DEMO_LOGIN[role].contact}</span><button type="button" className="link" onClick={() => fillDemo()}>Fill in</button></div>
-              {role === 'business' && <div><span><b>Empty account</b> {DEMO_LOGIN.empty.contact}</span><button type="button" className="link" onClick={() => fillDemo(true)}>Fill in</button></div>}
-              <small>PIN {DEMO_LOGIN[role].pin}{role === 'business' ? ' for both' : ''}</small>
+              {role === 'bank' ? (
+                <>
+                  <div><span><b>Loan officer</b> {DEMO_LOGIN.bank.contact}</span><button type="button" className="link" onClick={() => fillDemo('bank')}>Fill in</button></div>
+                  <div><span><b>Bank manager</b> {DEMO_LOGIN.manager.contact}</span><button type="button" className="link" onClick={() => fillDemo('manager')}>Fill in</button></div>
+                </>
+              ) : (
+                <>
+                  <div><span><b>Sample data</b> {DEMO_LOGIN.business.contact}</span><button type="button" className="link" onClick={() => fillDemo('business')}>Fill in</button></div>
+                  <div><span><b>Empty account</b> {DEMO_LOGIN.empty.contact}</span><button type="button" className="link" onClick={() => fillDemo('empty')}>Fill in</button></div>
+                </>
+              )}
+              <small>PIN {DEMO_LOGIN[role].pin} for both</small>
             </div>
+            <p className="restore-row">New phone? <button type="button" className="link" onClick={restore.pick}>Restore from a backup</button></p>
+            {restore.el}
           </form>
         </section>
 

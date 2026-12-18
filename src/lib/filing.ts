@@ -1,5 +1,5 @@
 /**
- * Filing Center: turns the tax engine into a schedule of returns that are auto-prepared
+ * Filing Center: turns the tax engine into a schedule of returns that are prepared
  * when their period ends, then tracked through filed → paid with proof.
  * Centimo prepares; the owner submits through the BIR's own channels (eBIRForms) and pays via an authorized channel.
  */

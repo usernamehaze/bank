@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
+import { requirePin } from '../components/PinPrompt';
 import { AlertTriangle, BadgeCheck, Banknote, CheckCircle2, Clock, FileWarning, Link2, MessageSquareText, ShieldAlert, X, XCircle } from 'lucide-react';
 import { useBank } from '../lib/bankStore';
 import { useStore } from '../lib/store';
-import { assess, bandOf, earlyWarnings, installmentOf, loanPosition, reminderText, type BankLoan, type Borrower, type RiskBand, type Warning } from '../lib/bank';
+import { assess, bandOf, recordCheckOf, earlyWarnings, installmentOf, loanPosition, reminderText, type BankLoan, type Borrower, type RiskBand, type Warning } from '../lib/bank';
 import { php, php2, today } from '../lib/format';
 import { Gauge, SlideToConfirm } from '../components/ui';
 import type { LoanStatus } from '../lib/types';
+import type { RecordCheck } from '../lib/recordCheck';
+import { ShieldQuestion, SearchCheck } from 'lucide-react';
 
 /** Close a drawer or sheet with the Escape key. */
 export function useEscape(onClose: () => void) {
@@ -28,6 +31,67 @@ export function StatusPill({ status }: { status: LoanStatus }) {
 export function SourceChip({ source }: { source: BankLoan['source'] }) {
   return source === 'centimo' ? <span className="src-chip"><Link2 size={12} /> Centimo records</span> : <span className="src-chip plain">Walk-in</span>;
 }
+/** Can you trust the numbers? A short badge for tables. */
+export function RecordBadge({ rc, short = false }: { rc: Pick<RecordCheck, 'level' | 'label' | 'summary'>; short?: boolean }) {
+  const Icon = rc.level === 'verified' ? BadgeCheck : rc.level === 'doubtful' ? ShieldAlert : ShieldQuestion;
+  return <span className={`trust-badge trust-${rc.level}`} title={rc.summary}><Icon size={13} aria-hidden /> {short ? (rc.level === 'verified' ? 'Proven' : rc.level === 'doubtful' ? 'Padded?' : 'Check') : rc.label}</span>;
+}
+
+/** The record check in full: verdict, how the sales split, every warning sign and what to ask for. */
+export function RecordCheckPanel({ b, compact = false }: { b: Borrower; compact?: boolean }) {
+  return <RecordCheckView rc={recordCheckOf(b, php)} reported={b.avgMonthlySales} compact={compact} />;
+}
+
+export function RecordCheckView({ rc, reported, compact = false }: { rc: RecordCheck; reported: number; compact?: boolean }) {
+  const S = rc.proven + rc.typed + rc.doubtful || 1;
+  const e = rc.evidence;
+  return (
+    <section className={`record-check trust-${rc.level}`} aria-label="Record check">
+      <header>
+        <span className="rc-icon">{rc.level === 'verified' ? <BadgeCheck size={20} /> : rc.level === 'doubtful' ? <ShieldAlert size={20} /> : <SearchCheck size={20} />}</span>
+        <span><small>Record check · can you trust these numbers?</small><b>{rc.label}</b></span>
+        <em className="rc-trust" aria-label={`Trust ${rc.trust} out of 100`}>{rc.trust}<small>/100</small></em>
+      </header>
+      <p className="rc-summary">{rc.summary}</p>
+      <div className="rc-bar" role="img" aria-label={`Proven ${php(rc.proven)}, typed by owner ${php(rc.typed)}, doubtful ${php(rc.doubtful)} a month`}>
+        <i className="proven" style={{ width: `${(rc.proven / S) * 100}%` }} />
+        <i className="typed" style={{ width: `${(rc.typed / S) * 100}%` }} />
+        <i className="doubt" style={{ width: `${(rc.doubtful / S) * 100}%` }} />
+      </div>
+      <ul className="rc-legend">
+        <li><i className="proven" /> Proven by statements <b>{php(rc.proven)}</b></li>
+        <li><i className="typed" /> Typed by owner <b>{php(rc.typed)}</b></li>
+        <li><i className="doubt" /> Looks padded <b>{php(rc.doubtful)}</b></li>
+      </ul>
+      <p className="rc-count">Sales you can count on: <b>{php(rc.countable)}</b> a month <small className="muted">(they report {php(reported)})</small></p>
+      {!compact && (
+        <>
+          {rc.flags.length > 0 ? (
+            <ol className="rc-flags">
+              {rc.flags.map((f) => (
+                <li key={f.id} className={f.severity}>
+                  <b>{f.severity === 'high' ? 'Red flag' : 'Check'} · {f.title}</b>
+                  <p>{f.detail}</p>
+                  <p className="rc-ask"><b>Ask for:</b> {f.ask}</p>
+                </li>
+              ))}
+            </ol>
+          ) : <p className="muted small">No signs of padding found.</p>}
+          <dl className="rc-facts">
+            <div><dt>Matched to statements</dt><dd>{Math.round(e.verifiedShare * 100)}%</dd></div>
+            <div><dt>Rung up at the till</dt><dd>{Math.round(e.tillShare * 100)}%</dd></div>
+            <div><dt>Digital vs statement</dt><dd>{e.statementGap === null ? 'No statement' : e.statementGap > 9 ? 'Over 9×' : `${e.statementGap.toFixed(2)}×`}</dd></div>
+            <div><dt>Month before applying</dt><dd>{e.spike >= 1 ? '+' : ''}{Math.round((e.spike - 1) * 100)}%</dd></div>
+            <div><dt>Kept after stock</dt><dd>{e.impliedMargin === null ? 'No stock recorded' : `${Math.round(e.impliedMargin * 100)}%`}</dd></div>
+            <div><dt>Months of records</dt><dd>{e.months}</dd></div>
+          </dl>
+          <p className="fine">Centimo can’t see inside a business. This compares what the owner typed with their statements, till and stock. A low result means “verify first”, not “decline”.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
 export const SEV_ICON = { critical: ShieldAlert, warning: AlertTriangle, info: Clock } as const;
 
 export function WarningRow({ w, borrower, onOpen }: { w: Warning; borrower?: Borrower; onOpen?: () => void }) {
@@ -49,15 +113,21 @@ export function LoanDrawer({ loanId, onClose }: { loanId: string; onClose: () =>
   useEscape(onClose);
   const [notes, setNotes] = useState(l?.notes ?? '');
   const [declining, setDeclining] = useState(false);
+  const [slideKey, setSlideKey] = useState(0);
   const [reason, setReason] = useState('Repayment would be too heavy for current income');
   const signals = useMemo(() => (b ? earlyWarnings({ loans, borrowers }, today(), php).filter((w) => w.borrowerId === b.id && w.loanId !== l?.id) : []), [b, loans, borrowers, l?.id]);
   if (!l || !b) return null;
   const a = assess(l, b);
   const pos = loanPosition(l, today());
   const t = today();
-  const decide = (status: LoanStatus, msg: string, extra: Partial<BankLoan> = {}) => {
+  const decide = async (status: LoanStatus, msg: string, extra: Partial<BankLoan> = {}) => {
+    if (status !== 'review') {
+      const verb = status === 'approved' ? `approve ${php(l.amount)}` : status === 'rejected' ? 'decline' : status === 'disbursed' ? `disburse ${php(l.amount)}` : 'change';
+      if (!(await requirePin('bank', bank.pinSalt, bank.pinHash, `Enter your PIN to ${verb}`, `${l.id} · ${b.business}. Decisions are signed with your staff PIN.`))) { setSlideKey((k) => k + 1); return false; }
+    }
     patchLoan(l.id, { status, decidedAt: t, notes: notes || undefined, ...extra });
     flash(msg, `${l.id} · ${b.business}`, 'info');
+    return true;
   };
   return (
     <div className="drawer-backdrop" onClick={onClose}>
@@ -77,6 +147,7 @@ export function LoanDrawer({ loanId, onClose }: { loanId: string; onClose: () =>
           </dl>
         </div>
         <p className="muted small">For: {l.purpose}</p>
+        <RecordCheckPanel b={b} />
 
         {l.status === 'disbursed' ? (
           <div className="loan-pos">
@@ -132,10 +203,10 @@ export function LoanDrawer({ loanId, onClose }: { loanId: string; onClose: () =>
                   {['Repayment would be too heavy for current income', 'Documents are incomplete', 'Records are too short to assess', 'Existing loans are past due'].map((r) => <option key={r}>{r}</option>)}
                 </select>
               </label>
-              <div className="row gap"><button className="btn" onClick={() => { decide('rejected', 'Application declined', { notes: `${reason}${notes ? ` · ${notes}` : ''}` }); setDeclining(false); }}>Confirm decline</button><button className="btn ghost" onClick={() => setDeclining(false)}>Cancel</button></div>
+              <div className="row gap"><button className="btn" onClick={async () => { if (await decide('rejected', 'Application declined', { notes: `${reason}${notes ? ` · ${notes}` : ''}` })) setDeclining(false); }}>Confirm decline</button><button className="btn ghost" onClick={() => setDeclining(false)}>Cancel</button></div>
             </div>
           )}
-          {l.status === 'approved' && <SlideToConfirm label={`Slide to disburse ${php(l.amount)}`} doneLabel="Disbursed" onConfirm={() => decide('disbursed', 'Loan disbursed', { disbursedAt: t })} />}
+          {l.status === 'approved' && <SlideToConfirm key={slideKey} label={`Slide to disburse ${php(l.amount)}`} doneLabel="Disbursed" onConfirm={() => decide('disbursed', 'Loan disbursed', { disbursedAt: t })} />}
           {l.status === 'rejected' && <button className="btn ghost block" onClick={() => decide('review', 'Reopened for review')}>Reopen</button>}
         </div>
         <p className="fine"><Banknote size={14} /> {bank.institution}</p>

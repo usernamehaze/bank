@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import Site from './Site';
+import ForBanks from './ForBanks';
 import PayPage from './PayPage';
 import LenderPage from './LenderPage';
 import Onboarding from './Onboarding';
@@ -10,6 +11,7 @@ import Auth from './Auth';
 import BankRoot from './bank/BankApp';
 import { applyLook } from './lib/look';
 import { captureShare } from './lib/shared';
+import { PinPromptHost } from './components/PinPrompt';
 import { StoreProvider, useStore } from './lib/store';
 import { BankProvider } from './lib/bankStore';
 import { isStandalone } from './lib/device';
@@ -21,6 +23,7 @@ const isSiteRoute = () => {
   return (h === '' || h === '#' || h === '#/') && !isStandalone();
 };
 
+const isForBanks = () => window.location.hash.startsWith('#/for-banks');
 const isPayRoute = () => window.location.hash.startsWith('#/pay');
 const isLenderRoute = () => window.location.hash.startsWith('#/lender?');
 const isAuthRoute = () => /^#\/(login|signup)/.test(window.location.hash);
@@ -35,6 +38,7 @@ function Root() {
   const [setup, setSetup] = useState(isSetupRoute);
   const [auth, setAuth] = useState(isAuthRoute);
   const [bank, setBank] = useState(isBankRoute);
+  const [forBanks, setForBanks] = useState(isForBanks);
   useEffect(() => {
     const on = () => {
       setSite(isSiteRoute());
@@ -43,7 +47,8 @@ function Root() {
       setSetup(isSetupRoute());
       setAuth(isAuthRoute());
       setBank(isBankRoute());
-      if (!window.location.hash.startsWith('#/') || window.location.hash === '#/') window.scrollTo(0, 0);
+      setForBanks(isForBanks());
+      if (!window.location.hash.startsWith('#/') || window.location.hash === '#/' || isForBanks()) window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
@@ -51,6 +56,7 @@ function Root() {
   if (pay) return <PayPage />;
   if (lender) return <LenderPage />;
   if (site) return <Site />;
+  if (forBanks) return <ForBanks />;
   if (auth) return <Auth />;
   if (bank) return <BankRoot />;
   if (state.account.pinHash && state.ui.locked) return <LockScreen />;
@@ -66,6 +72,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <StoreProvider>
       <BankProvider>
         <Root />
+        <PinPromptHost />
       </BankProvider>
     </StoreProvider>
   </React.StrictMode>,

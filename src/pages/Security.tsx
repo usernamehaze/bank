@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { requirePin } from '../components/PinPrompt';
 import { Bell, MessageSquareWarning, Link2, Send, KeyRound, ClipboardList, Flag, CheckCircle2, Smartphone, Bot, LockOpen, Plane, LogOut, Lock, ClipboardPaste, Share2 } from 'lucide-react';
 import { takeShared } from '../lib/shared';
 import { isStandalone } from '../lib/device';
 import { useStore, type NewAlert } from '../lib/store';
-import { analyzeMessage, type MessageResult, breakdown, SCAM_SUMMARY } from '../lib/scamDetector';
+import { analyzeMessage, type MessageResult, breakdown, SCAM_SUMMARY, SAFE_TITLE } from '../lib/scamDetector';
 import { checkUrl, type UrlResult } from '../lib/urlChecker';
 import { checkLogin, checkTransfer, type Detection } from '../lib/monitors';
 import { php, timeAgo, uid, cur } from '../lib/format';
@@ -168,7 +169,7 @@ function MessageScanner({ notify }: { notify: Notify }) {
     const r = analyzeMessage(t, s);
     setRes(r);
     setScanned({ text: t, sender: s.trim() });
-    if (shared && r.level === 'safe') notify('message', [{ severity: 'info', title: 'Shared message looks safe', detail: 'No scam signs found. Still never share your OTP or PIN.' }]);
+    if (shared && r.level === 'safe') notify('message', [{ severity: 'info', title: `Shared message: ${SAFE_TITLE.toLowerCase()}`, detail: 'Not a guarantee. Never share your OTP or PIN.' }]);
     if (r.level !== 'safe') {
       notify('message', [{
         severity: r.level === 'dangerous' ? 'critical' : 'warning',
@@ -220,7 +221,7 @@ function MessageScanner({ notify }: { notify: Notify }) {
       </Card>
       <Card title="Result">
         {!res ? <Empty>Scan a message to see if it’s a scam. Works with English, Tagalog and Hiligaynon.</Empty> : (
-          <RiskPanel score={res.score} level={res.level} title={res.level === 'safe' ? 'Looks safe' : res.category}>
+          <RiskPanel score={res.score} level={res.level} title={res.level === 'safe' ? SAFE_TITLE : res.category}>
             {res.level !== 'safe' && SCAM_SUMMARY[res.category] && <p className="scam-summary"><b>Why this is a scam:</b> {SCAM_SUMMARY[res.category]}</p>}
             {res.findings.length > 0 && <MessageBreakdown text={scanned.text} sender={scanned.sender} findings={res.findings} />}
             {res.links.length > 0 && (
@@ -292,7 +293,7 @@ function LinkChecker({ notify }: { notify: Notify }) {
       </Card>
       <Card title="Result">
         {!res ? <Empty>Paste a link to check for look-alike bank sites, hidden destinations and other phishing tricks.</Empty> : (
-          <RiskPanel score={res.score} level={res.level} title={res.official ? 'Official website' : res.level === 'safe' ? 'No red flags' : res.level === 'dangerous' ? 'Do not open this link' : 'Be careful'}>
+          <RiskPanel score={res.score} level={res.level} title={res.official ? 'Official website' : res.level === 'safe' ? 'No known red flags' : res.level === 'dangerous' ? 'Do not open this link' : 'Be careful'}>
             <p><b>Domain:</b> <code>{res.host || '—'}</code></p>
             <ul className="flags">{res.findings.map((f) => <li key={f.label}>{f.points > 0 ? <Flag size={14} className="ico" aria-hidden /> : <CheckCircle2 size={14} className="ico" aria-hidden />} {f.label}{f.points > 0 && <small> +{f.points}</small>}</li>)}</ul>
           </RiskPanel>
@@ -316,10 +317,11 @@ function TransferGuard() {
     setF({ ...f, amount: '', recipient: '' });
   };
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     const amount = Number(f.amount);
     if (!amount || !f.recipient.trim()) return;
+    if (!(await requirePin('business', state.account.pinSalt, state.account.pinHash, `Enter your PIN to send ${php(amount)}`, `To ${f.recipient.trim()} via ${f.channel}.`))) return;
     if (amount > state.accountBalance) {
       notify('transaction', [{ severity: 'info', title: 'Insufficient balance', detail: `You only have ${php(state.accountBalance)}.` }]);
       return;

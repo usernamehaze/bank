@@ -1,5 +1,6 @@
 import { amortization, monthlyPayment } from './finance';
 import type { LoanStatus } from './types';
+import { checkRecords, evidenceForSeed, type RecordCheck, type RecordEvidence } from './recordCheck';
 
 /** Bank / cooperative side of Centimo: a lender's portfolio, applications, collections and early warnings. */
 
@@ -22,6 +23,8 @@ export interface Borrower {
   lastRecordDays: number; // days since the last bookkeeping entry
   scamIncidents: number; // scam attempts flagged on the member's phone in the last 30 days
   sharing: boolean; // has an active Centimo share with this lender
+  /** Proof behind the records (statements, till) and signs of padding. Demo borrowers get steady made-up values. */
+  evidence?: RecordEvidence;
 }
 
 export interface Payment { date: string; amount: number }
@@ -220,7 +223,10 @@ export function earlyWarnings(s: Pick<BankState, 'loans' | 'borrowers'>, today: 
 }
 
 // ---------- applications ----------
-export interface Assessment { score: number; band: RiskBand; installment: number; dsr: number; docsDone: number; recommendation: 'approve' | 'review' | 'decline'; reasons: string[] }
+/** Can the lender trust this borrower's numbers? */
+export const recordCheckOf = (b: Borrower, fmt?: (n: number) => string): RecordCheck => checkRecords(b.evidence ?? evidenceForSeed(b), b.avgMonthlySales, fmt);
+
+export interface Assessment { score: number; band: RiskBand; installment: number; dsr: number; docsDone: number; recommendation: 'approve' | 'review' | 'decline'; reasons: string[]; records: RecordCheck }
 
 /** Affordability and a suggested decision for an application. The officer always decides. */
 export function assess(l: BankLoan, b: Borrower): Assessment {
@@ -234,8 +240,13 @@ export function assess(l: BankLoan, b: Borrower): Assessment {
   if (b.salesTrend <= -0.2) reasons.push(`Sales down ${Math.round(-b.salesTrend * 100)}%`);
   if (b.filingRate < 0.75) reasons.push('Tax filings often late');
   if (!reasons.length) reasons.push('Affordable, documents complete, records up to date');
-  const recommendation = band === 'high' && dsr > 0.45 ? 'decline' : band === 'low' && dsr <= 0.35 && !l.missingDocs.length ? 'approve' : 'review';
-  return { score: b.score, band, installment, dsr, docsDone, recommendation, reasons };
+  const records = recordCheckOf(b);
+  if (records.level === 'doubtful') reasons.unshift('Records look padded: verify the sales before deciding');
+  else if (records.level === 'check' && reasons[0]?.startsWith('Affordable')) reasons[0] = 'Affordable and documents complete, but most sales are not proven by statements';
+  let recommendation: Assessment['recommendation'] = band === 'high' && dsr > 0.45 ? 'decline' : band === 'low' && dsr <= 0.35 && !l.missingDocs.length ? 'approve' : 'review';
+  // Never suggest approving on numbers that look padded.
+  if (recommendation === 'approve' && records.level === 'doubtful') recommendation = 'review';
+  return { score: b.score, band, installment, dsr, docsDone, recommendation, reasons, records };
 }
 
 /** Polite repayment reminder, in the borrower's language. */

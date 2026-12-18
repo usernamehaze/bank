@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { BackupPanel } from '../components/Backup';
+import { ReauthSetting } from '../components/PinPrompt';
+import { HardDriveDownload } from 'lucide-react';
 import { BadgeCheck, Bell, Copy, Gift, KeyRound, Lock, LogOut, Moon, Pencil, RotateCcw, Share2, ShieldCheck, Star, Sun, Trash2, UserRound, Wallet } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useTheme } from '../lib/device';
@@ -100,6 +103,7 @@ export default function Profile() {
     flash(r === 'granted' ? 'Phone alerts on' : 'Phone alerts off', r === 'granted' ? 'You will get alerts even when Centimo is in the background.' : 'You can turn them on later in your browser settings.');
   };
 
+  useEffect(() => { if (window.location.hash.includes('backup')) window.setTimeout(() => document.getElementById('backup')?.parentElement?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200); }, []);
   return (
     <div className="grid profile">
       <Card className="span-2 profile-hero">
@@ -158,6 +162,7 @@ export default function Profile() {
           {a.kyc.status !== 'verified' && <button onClick={() => setKycOpen((o) => !o)}><BadgeCheck size={18} /> Verify identity</button>}
           <a href="#/security"><ShieldCheck size={18} /> Security Center</a>
         </div>
+        {a.pinHash && <ReauthSetting />}
         {pinOpen && (
           <div className="stack">
             {a.pinHash && <Field label="Current PIN"><input type="password" inputMode="numeric" maxLength={6} value={oldPin} onChange={(e) => setOldPin(e.target.value.replace(/\D/g, ''))} /></Field>}
@@ -174,6 +179,11 @@ export default function Profile() {
             <button className="btn" onClick={verifyId} disabled={idNumber.replace(/[^0-9a-z]/gi, '').length < 6}>Verify (demo)</button>
           </div>
         )}
+      </Card>
+
+      <Card title={<><HardDriveDownload size={18} /> Backup & restore</>} className="span-2" >
+        <div id="backup" />
+        <BackupPanel kind="business" />
       </Card>
 
       <Card title={<><Bell size={18} /> Notifications</>}>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import {
-  AlertTriangle, Building2, GraduationCap, ChevronRight, ClipboardList, FileSearch, Globe, HandCoins, Info, LayoutDashboard, LayoutGrid, Lock, LogOut, Moon, Palette, PanelLeftClose, Settings, ShieldAlert, ShieldCheck, Sun, Users, X, type LucideIcon,
+  AlertTriangle, Briefcase, Building2, GraduationCap, ChevronRight, ClipboardList, FileSearch, Globe, HandCoins, Info, LayoutDashboard, LayoutGrid, Lock, LogOut, Moon, Palette, PanelLeftClose, Settings, ShieldAlert, ShieldCheck, Sun, Users, X, type LucideIcon,
 } from 'lucide-react';
 import { useBank } from '../lib/bankStore';
 import { useStore } from '../lib/store';
@@ -8,12 +8,14 @@ import { useTheme } from '../lib/device';
 import { useLook } from '../lib/look';
 import { LookButton, openLook } from '../components/LookMenu';
 import { earlyWarnings } from '../lib/bank';
-import { initials } from '../lib/account';
+import { initials, verifyPin } from '../lib/account';
+import { PinWall } from '../components/PinPrompt';
 import { php, today } from '../lib/format';
 import { usePill } from '../components/usePill';
 import Auth from '../Auth';
 import BankOnboarding from './BankOnboarding';
 import Portfolio from './Portfolio';
+import Desk from './Desk';
 import Applications from './Applications';
 import Borrowers from './Borrowers';
 import Collections from './Collections';
@@ -29,10 +31,11 @@ import { bankBriefing, bankRespond } from '../lib/bankBuddy';
 import { BANK_NUDGES, BANK_TOURS } from '../lib/bankTours';
 import { pickNudge } from '../lib/tours';
 
-export type BankRoute = 'portfolio' | 'applications' | 'borrowers' | 'collections' | 'warnings' | 'protection' | 'reports' | 'settings';
-interface R { id: BankRoute; label: string; short: string; icon: LucideIcon; Page: ComponentType; blurb: string; group: string }
+export type BankRoute = 'desk' | 'portfolio' | 'applications' | 'borrowers' | 'collections' | 'warnings' | 'protection' | 'reports' | 'settings';
+interface R { id: BankRoute; label: string; short: string; icon: LucideIcon; Page: ComponentType; blurb: string; group: string; /** Only for this kind of staff. */ for?: 'officer' | 'manager' }
 export const BANK_ROUTES: R[] = [
-  { id: 'portfolio', label: 'Portfolio', short: 'Portfolio', icon: LayoutDashboard, Page: Portfolio, blurb: 'Your loan book at a glance', group: 'Overview' },
+  { id: 'desk', label: 'My desk', short: 'Desk', icon: Briefcase, Page: Desk, blurb: 'Your work today: decide, check, collect', group: 'Overview', for: 'officer' },
+  { id: 'portfolio', label: 'Bank dashboard', short: 'Dashboard', icon: LayoutDashboard, Page: Portfolio, blurb: 'The whole loan book, risk and your team', group: 'Overview', for: 'manager' },
   { id: 'applications', label: 'Applications', short: 'Apply', icon: ClipboardList, Page: Applications, blurb: 'Review, decide and disburse', group: 'Lending' },
   { id: 'borrowers', label: 'Borrowers', short: 'Borrowers', icon: Users, Page: Borrowers, blurb: 'Every member with a loan or application', group: 'Lending' },
   { id: 'collections', label: 'Collections', short: 'Collect', icon: HandCoins, Page: Collections, blurb: 'Due this week, overdue and paid', group: 'Lending' },
@@ -41,12 +44,18 @@ export const BANK_ROUTES: R[] = [
   { id: 'reports', label: 'Shared reports', short: 'Reports', icon: FileSearch, Page: SharedReports, blurb: 'Open a report a business shared with you', group: 'Risk' },
   { id: 'settings', label: 'Settings', short: 'Settings', icon: Settings, Page: BankSettings, blurb: 'Institution, staff PIN and demo data', group: 'Workspace' },
 ];
-const TABS: BankRoute[] = ['portfolio', 'applications', 'collections', 'warnings'];
+/** Managers and treasurers see the whole bank; officers, analysts and collectors get their own desk. */
+/** Pages with personal or institution-wide data ask for the staff PIN again. */
+const PIN_PAGES: BankRoute[] = ['settings', 'reports'];
+export const isManager = (role: string) => /manager|treasurer|head|director|president/i.test(role);
+export const homeOf = (role: string): BankRoute => (isManager(role) ? 'portfolio' : 'desk');
+const forRole = (role: string) => BANK_ROUTES.filter((r) => !r.for || r.for === (isManager(role) ? 'manager' : 'officer'));
+const tabsFor = (role: string): BankRoute[] => [homeOf(role), 'applications', 'collections', 'warnings'];
 
 const routeOf = (): BankRoute | 'login' | 'signup' | 'setup' => {
   const h = window.location.hash.replace(/^#\/bank\/?/, '').split(/[/?]/)[0];
   if (h === 'login' || h === 'signup' || h === 'setup') return h;
-  return (BANK_ROUTES.some((r) => r.id === h) ? h : 'portfolio') as BankRoute;
+  return (BANK_ROUTES.some((r) => r.id === h) ? h : 'home') as BankRoute;
 };
 export const bankGo = (id: BankRoute, query = '') => { window.location.hash = `#/bank/${id}${query}`; };
 
@@ -67,10 +76,10 @@ function BankGate() {
   if (route === 'setup' && bank.pinHash && !bank.locked) return <BankOnboarding />;
   if (!bank.setup || (bank.pinHash && bank.locked) || route === 'login' || route === 'signup' || route === 'setup')
     return <Auth initialRole="bank" initialMode={route === 'signup' || (!bank.pinHash && route === 'setup') ? 'up' : 'in'} />;
-  return <BankShell route={route as BankRoute} />;
+  return <BankShell route={(route as string) === 'home' ? homeOf(bank.role) : (route as BankRoute)} />;
 }
 
-const bankRoute = () => window.location.hash.replace(/^#\/bank\/?/, '').split(/[/?]/)[0] || 'portfolio';
+const bankRoute = () => window.location.hash.replace(/^#\/bank\/?/, '').split(/[/?]/)[0];
 
 function BankShell({ route }: { route: BankRoute }) {
   const { bank, setBank, loans, borrowers } = useBank();
@@ -91,7 +100,10 @@ function BankShell({ route }: { route: BankRoute }) {
   useEffect(() => { setMore(false); }, [route]);
   const view = { bank, loans, borrowers };
 
-  const groups = [...new Set(BANK_ROUTES.map((r) => r.group))];
+  const routes = forRole(bank.role);
+  const TABS = tabsFor(bank.role);
+  const home = homeOf(bank.role);
+  const groups = [...new Set(routes.map((r) => r.group))];
   return (
     <div className={`shell bank-shell ${collapsed ? 'collapsed' : ''} ${look.nav === 'dock' ? 'dock' : ''}`}>
       <aside className="sidebar">
@@ -106,7 +118,7 @@ function BankShell({ route }: { route: BankRoute }) {
           {groups.map((g) => (
             <div key={g} className="nav-group">
               <span className="nav-heading">{g}</span>
-              {BANK_ROUTES.filter((r) => r.group === g).map((r) => (
+              {routes.filter((r) => r.group === g).map((r) => (
                 <a key={r.id} href={`#/bank/${r.id}`} className={r.id === route ? 'active' : ''} aria-current={r.id === route ? 'page' : undefined} data-tip={collapsed ? r.label : undefined}>
                   <r.icon size={18} /> <span className="nav-label">{r.label}</span>
                   {count(r.id) > 0 && <em className={`nav-count ${r.id === 'warnings' ? 'crit' : ''}`}>{count(r.id)}</em>}
@@ -140,16 +152,18 @@ function BankShell({ route }: { route: BankRoute }) {
           </div>
         </header>
         <main className="content" key={route}>
-          {route === 'portfolio' && (
+          {(route === 'portfolio' || route === 'desk') && (
             <div className="page-head trail-only"><div className="crumbs"><ol aria-label="Breadcrumb"><li>{bank.institution}</li><li>{cur.group}</li><li aria-current="page">{cur.label}</li></ol></div></div>
           )}
-          {route !== 'portfolio' && (
+          {route !== 'portfolio' && route !== 'desk' && (
             <div className="page-head">
-              <div className="crumbs"><ol aria-label="Breadcrumb"><li><a href="#/bank/portfolio">{bank.institution}</a></li><li>{cur.group}</li><li aria-current="page">{cur.label}</li></ol></div>
+              <div className="crumbs"><ol aria-label="Breadcrumb"><li><a href={`#/bank/${home}`}>{bank.institution}</a></li><li>{cur.group}</li><li aria-current="page">{cur.label}</li></ol></div>
               <h1>{cur.label}</h1><small className="muted">{cur.blurb}</small>
             </div>
           )}
-          <Page />
+          {bank.pinHash && PIN_PAGES.includes(route)
+            ? <PinWall key={route} scope="bank" what={cur.label} verify={(p) => verifyPin(p, bank.pinSalt, bank.pinHash)}><Page /></PinWall>
+            : <Page />}
         </main>
       </div>
 
@@ -162,7 +176,7 @@ function BankShell({ route }: { route: BankRoute }) {
             </a>
           );
         })}
-        {BANK_ROUTES.filter((r) => !TABS.includes(r.id) && r.id !== 'settings').map((r) => (
+        {routes.filter((r) => !TABS.includes(r.id) && r.id !== 'settings').map((r) => (
           <a key={r.id} href={`#/bank/${r.id}`} className={`dock-extra ${route === r.id ? 'on' : ''}`} title={r.label}><span className="tab-icon"><r.icon size={22} /></span>{r.short}</a>
         ))}
         <button className={more || !TABS.includes(route) ? 'on' : ''} onClick={() => setMore(true)}><span className="tab-icon"><LayoutGrid size={22} /></span>More</button>
@@ -173,7 +187,7 @@ function BankShell({ route }: { route: BankRoute }) {
             <div className="sheet-grip" />
             <div className="row-between"><h3>{bank.institution}</h3><button className="icon-btn" onClick={() => setMore(false)} aria-label="Close"><X size={18} /></button></div>
             <div className="sheet-grid">
-              {BANK_ROUTES.filter((r) => !TABS.includes(r.id)).map((r) => (
+              {routes.filter((r) => !TABS.includes(r.id)).map((r) => (
                 <a key={r.id} href={`#/bank/${r.id}`}><span className="sheet-icon"><r.icon size={22} /></span><b>{r.label}</b><small>{r.blurb}</small></a>
               ))}
             </div>
@@ -199,7 +213,7 @@ function BankShell({ route }: { route: BankRoute }) {
         progress={bank.tour ?? {}}
         setProgress={(fn) => setBank((b) => ({ ...b, tour: fn(b.tour ?? {}) }))}
         nudge={pickNudge(BANK_NUDGES, view, bank.tour ?? {})}
-        routeKey={bankRoute}
+        routeKey={() => bankRoute() || home}
         storageKey="centi.bank.nudged"
       />
       <div className="toasts" aria-live="assertive">

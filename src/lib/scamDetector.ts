@@ -268,8 +268,12 @@ export function analyzeMessage(text: string, sender = ''): MessageResult {
   return { score, level, category, findings, links, advice: adviceFor(category, level) };
 }
 
+/** Shown when nothing matched: never a promise that the message is safe. */
+export const SAFE_TITLE = 'No known scam signs';
+export const SAFE_NOTE = "No known scam signs — but that's not a guarantee. New scams appear every day. Never share your OTP or PIN, and if it asks for money, call the sender on a number you already know.";
+
 export function adviceFor(category: ScamCategory, level: RiskLevel): string[] {
-  if (level === 'safe') return ['No strong scam signs found. Stay careful: banks and e-wallets never ask for your OTP or PIN.'];
+  if (level === 'safe') return [SAFE_NOTE];
   const common = [
     'Do NOT click links, reply, or call numbers in this message.',
     'Never share your OTP, PIN or password — not even with someone claiming to be bank staff.',

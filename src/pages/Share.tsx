@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { requirePin } from '../components/PinPrompt';
 import { Ban, Check, Copy, Eye, Fingerprint, Info, Link2, Lock, Share2 } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { buildSnapshot, consentStatus, encodeSnapshot, LENDERS, SCOPES, shareLink } from '../lib/share';
@@ -31,6 +32,7 @@ export default function Share() {
 
   const create = async () => {
     if (!scopes.length || !lender.trim()) return;
+    if (!(await requirePin('business', state.account.pinSalt, state.account.pinHash, 'Enter your PIN to share your records', `${lender.trim()} will see what you picked, for ${days} days.`))) return;
     const snap = buildSnapshot(state, { scopes, lender: lender.trim(), purpose: purpose.trim(), days });
     const { token, fingerprint } = await encodeSnapshot(snap);
     const consent: Consent = {

@@ -25,7 +25,7 @@ export default function Warnings() {
         <div><b className="sev-n critical">{sevCount('critical')}</b><span>Act now</span></div>
         <div><b className="sev-n warning">{sevCount('warning')}</b><span>Watch</span></div>
         <div><b className="sev-n info">{sevCount('info')}</b><span>For your information</span></div>
-        <p className="muted small">Signals come from repayments and from the records members share through Centimo: sales, bookkeeping, tax filing and blocked scams. They show trouble weeks before a missed payment.</p>
+        <p className="muted small">Signals come from repayments and from the records members share through Centimo: sales, bookkeeping, tax filing and scams caught. They show trouble weeks before a missed payment.</p>
       </section>
       <section className="card span-2">
         <div className="act-tools">

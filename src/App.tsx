@@ -37,8 +37,9 @@ import Accounts from './pages/Accounts';
 import Recurring from './pages/Recurring';
 import Profile from './pages/Profile';
 import Budgets from './pages/Budgets';
-import { initials } from './lib/account';
+import { initials, verifyPin } from './lib/account';
 import { usePill } from './components/usePill';
+import { PinWall, requirePin } from './components/PinPrompt';
 import { go, type RouteId } from './lib/nav';
 
 interface Route { id: RouteId; label: string; short: string; icon: LucideIcon; Page: ComponentType; blurb: string }
@@ -55,7 +56,7 @@ const ROUTES: Route[] = [
   { id: 'pos', label: 'Sell', short: 'Sell', icon: ShoppingCart, Page: Pos, blurb: 'Point of sale' },
   { id: 'inventory', label: 'Products & Inventory', short: 'Stock', icon: Package, Page: Inventory, blurb: 'Products & low-stock alerts' },
   { id: 'tax', label: 'Tax Helper', short: 'Tax', icon: Receipt, Page: Tax, blurb: 'Estimates & deadlines, PH and abroad' },
-  { id: 'filing', label: 'Filing Center', short: 'Filing', icon: FileCheck2, Page: Filing, blurb: 'Auto-prepared tax returns, file & pay' },
+  { id: 'filing', label: 'Filing Center', short: 'Filing', icon: FileCheck2, Page: Filing, blurb: 'Returns prepared from your books, ready to file' },
   { id: 'credit', label: 'Credit Score', short: 'Score', icon: TrendingUp, Page: CreditScore, blurb: 'Your score and how to raise it' },
   { id: 'loans', label: 'Loans', short: 'Loans', icon: HandCoins, Page: Loans, blurb: 'Apply, review & repay' },
   { id: 'share', label: 'Share with Lender', short: 'Share', icon: Share2, Page: Share, blurb: 'You choose what a bank sees' },
@@ -94,6 +95,8 @@ const NEW_MENU: { title: string; items: { label: string; icon: LucideIcon; href:
 ];
 
 const TABS: RouteId[] = ['dashboard', 'pos', 'security'];
+/** Money and personal pages: Centimo asks for the PIN again before opening them. */
+export const PIN_PAGES: RouteId[] = ['banking', 'credit', 'loans', 'share', 'lender', 'filing', 'remit', 'profile'];
 const DOCK_EXTRA: RouteId[] = ['books', 'invoices', 'inventory', 'reports', 'credit'];
 
 const routeFromHash = (): RouteId => {
@@ -198,7 +201,7 @@ export default function App() {
   };
   const markAllRead = () => update((s) => ({ ...s, alerts: s.alerts.map((a) => ({ ...a, read: true })) }));
   const onInstall = async () => { if (mode === 'prompt') await install(); else setInstallHelp(true); };
-  const onReset = () => { if (confirm('Reset all data back to the demo store?')) reset(); };
+  const onReset = async () => { if (confirm('Reset all data back to the demo store?') && await requirePin('business', state.account.pinSalt, state.account.pinHash, 'Enter your PIN to reset all data')) reset(); };
   const reviewCount = state.bankFeed.filter((t) => t.status === 'review').length;
   const logOut = () => {
     close();
@@ -354,7 +357,9 @@ export default function App() {
               <h1>{current.label}</h1><small className="muted">{current.blurb}</small>
             </div>
           )}
-          <Page />
+          {state.account.pinHash && PIN_PAGES.includes(route)
+            ? <PinWall key={route} scope="business" what={current.label} verify={(p) => verifyPin(p, state.account.pinSalt, state.account.pinHash)}><Page /></PinWall>
+            : <Page />}
         </main>
       </div>
 

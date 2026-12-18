@@ -75,7 +75,7 @@ export default function BankOnboarding() {
           <ul className="ready-list">
             {READY.map((s, i) => <li key={s} className={i < done ? 'done' : i === done ? 'now' : ''}><span>{i < done ? <Check size={16} /> : i === done ? <Loader2 size={16} className="spin" /> : null}</span>{s}</li>)}
           </ul>
-          <a className={`btn lg block ${fin ? '' : 'disabled'}`} href="#/bank/portfolio" aria-disabled={!fin} onClick={(e) => !fin && e.preventDefault()}>Open workspace</a>
+          <a className={`btn lg block ${fin ? '' : 'disabled'}`} href="#/bank" aria-disabled={!fin} onClick={(e) => !fin && e.preventDefault()}>Open workspace</a>
         </div>
       </div>
     );

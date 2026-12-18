@@ -196,7 +196,7 @@ export function seedState(now = new Date()): AppState {
     },
     claims: [],
     alerts: [
-      { id: 'a1', time: iso(2, 21, 14), severity: 'warning', source: 'message', title: 'Phishing SMS blocked', detail: 'A text pretending to be your e-wallet asked for your OTP. It was flagged and not opened.', read: false },
+      { id: 'a1', time: iso(2, 21, 14), severity: 'warning', source: 'message', title: 'Phishing SMS caught', detail: 'A text pretending to be your e-wallet asked for your OTP. It was flagged and not opened.', read: false },
       { id: 'a2', time: iso(6, 9, 3), severity: 'info', source: 'system', title: 'Security tip', detail: 'Turn on biometric login and never share your OTP — even with "bank staff".', read: true },
     ],
     transfers: [

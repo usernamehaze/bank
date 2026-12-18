@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react';
+import { RecordCheckView } from '../bank/parts';
+import { checkRecords } from '../lib/recordCheck';
 import { Building2, ClipboardPaste, FilePlus2, Info, XCircle } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { decodeSnapshot, isExpired, tokenFromInput, type Snapshot } from '../lib/share';
@@ -88,6 +90,11 @@ export default function LenderPortal({ onAttach }: { onAttach?: (snap: Snapshot,
         )}
       </Card>
 
+      {report && report.snap.records && report.snap.score && (
+        <Card className="span-2" title="Can you trust these numbers?">
+          <RecordCheckView rc={checkRecords(report.snap.records, report.snap.score.avgMonthlySales, php)} reported={report.snap.score.avgMonthlySales} />
+        </Card>
+      )}
       {report && (
         <Card className="span-2">
           <LenderReport snap={report.snap} fingerprint={report.fingerprint} />

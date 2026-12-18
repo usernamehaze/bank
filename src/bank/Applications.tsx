@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useBank } from '../lib/bankStore';
-import { assess, daysBetweenISO } from '../lib/bank';
+import { assess, daysBetweenISO, recordCheckOf } from '../lib/bank';
 import { php, today } from '../lib/format';
 import { Empty, Stat } from '../components/ui';
-import { LoanDrawer, RiskBadge, SourceChip, StatusPill } from './parts';
+import { LoanDrawer, RecordBadge, RiskBadge, SourceChip, StatusPill } from './parts';
 import type { LoanStatus } from '../lib/types';
 
 const TABS: { id: string; label: string; statuses: LoanStatus[] }[] = [
@@ -31,6 +31,7 @@ export default function Applications() {
   }, [loans, borrower, tab, q, sort, t]);
   const queue = loans.filter((l) => l.status === 'submitted' || l.status === 'review');
   const count = (id: string) => loans.filter((l) => TABS.find((x) => x.id === id)!.statuses.includes(l.status)).length;
+  const queueChecks = queue.map((l) => borrower(l.borrowerId)).filter(Boolean).map((b) => recordCheckOf(b!));
   const avgWait = queue.length ? queue.reduce((a, l) => a + daysBetweenISO(l.appliedAt, t), 0) / queue.length : 0;
 
   return (
@@ -38,7 +39,7 @@ export default function Applications() {
       <div className="stats span-2">
         <Stat label="To review" value={queue.length} sub={`${php(queue.reduce((a, l) => a + l.amount, 0))} requested`} />
         <Stat label="Average wait" value={`${avgWait.toFixed(1)} days`} sub="since applying" />
-        <Stat label="From Centimo records" value={queue.filter((l) => l.source === 'centimo').length} sub="backed by daily bookkeeping" />
+        <Stat label="Records to double-check" value={queueChecks.filter((r) => r.level !== 'verified').length} sub={`${queueChecks.filter((r) => r.level === 'doubtful').length} look padded`} tone={queueChecks.some((r) => r.level === 'doubtful') ? 'warn' : undefined} />
         <Stat label="Approved, to disburse" value={count('approved')} />
       </div>
       <section className="card span-2">
@@ -52,13 +53,14 @@ export default function Applications() {
         {rows.length === 0 ? <Empty>Nothing here.</Empty> : (
           <div className="table-wrap">
             <table className="act-table bank-table apps-table">
-              <thead><tr><th>Applicant</th><th className="num">Amount</th><th>Score</th><th className="hide-sm">Share of profit</th><th className="hide-sm">Documents</th><th className="hide-sm">Waiting</th><th>{tab === 'queue' ? 'Suggested' : 'Status'}</th></tr></thead>
+              <thead><tr><th>Applicant</th><th className="num">Amount</th><th>Score</th><th>Records</th><th className="hide-sm">Share of profit</th><th className="hide-sm">Documents</th><th className="hide-sm">Waiting</th><th>{tab === 'queue' ? 'Suggested' : 'Status'}</th></tr></thead>
               <tbody>
                 {rows.map(({ l, b, a, waiting }, i) => (
                   <tr key={l.id} onClick={() => setOpen(l.id)} style={{ animationDelay: `${Math.min(i, 10) * 30}ms` }}>
                     <td><b>{b.business}</b><small className="muted">{b.name} · {l.id}</small><SourceChip source={l.source} /></td>
                     <td className="num nowrap"><b>{php(l.amount)}</b><small className="muted">{l.termMonths} months</small></td>
                     <td><RiskBadge score={b.score} /></td>
+                    <td><RecordBadge rc={a.records} short /></td>
                     <td className={`hide-sm ${a.dsr > 0.45 ? 'req' : ''}`}>{a.dsr > 5 ? '—' : `${Math.round(a.dsr * 100)}%`}</td>
                     <td className="hide-sm"><span className="docs-meter"><i style={{ width: `${a.docsDone * 100}%` }} /></span><small className="muted">{l.docs.length}/{l.docs.length + l.missingDocs.length}</small></td>
                     <td className="hide-sm nowrap">{waiting} d</td>
@@ -69,7 +71,7 @@ export default function Applications() {
             </table>
           </div>
         )}
-        <p className="fine">Suggestions come from score, affordability and documents. Your officers make every decision.</p>
+        <p className="fine">Suggestions come from score, affordability, documents and the record check (how much of the sales is proven by statements). Your officers make every decision.</p>
       </section>
       {open && <LoanDrawer loanId={open} onClose={() => setOpen(null)} />}
     </div>

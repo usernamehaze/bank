@@ -8,6 +8,7 @@
  * Limits of a no-backend design, stated honestly in the UI: expiry is enforced by the viewer page, and "revoke"
  * cannot recall a link already sent. A production version would serve the report from a server that checks consent.
  */
+import { evidenceFromEntries, type RecordEvidence } from './recordCheck';
 import type { AppState, Consent, ShareScope } from './types';
 import { scoreBusiness } from './creditScore';
 import { monthlySummaries } from './finance';
@@ -56,6 +57,8 @@ export interface Snapshot {
     country?: string;
     currency?: string;
   };
+  /** Proof behind the records and signs of padding, for the lender's record check. */
+  records?: RecordEvidence;
   score?: {
     score: number;
     grade: string;
@@ -141,6 +144,8 @@ export function buildSnapshot(
       affordableMonthlyPayment: Math.round(r.affordableMonthlyPayment), recommendedLoan: Math.round(r.recommendedLoan), monthsOfRecords: r.monthsOfRecords,
       factors: r.factors.map((f) => ({ label: f.label, weight: f.weight, score: Math.round(f.score * 100) / 100, detail: f.detail })),
     };
+    // Always sent with the score, so a lender can see how much of it is proven.
+    snap.records = evidenceFromEntries(state.entries, state.bankFeed ?? [], today);
   }
   if (has('statements')) {
     const from = addDays(today, -365);

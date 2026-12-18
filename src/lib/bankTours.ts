@@ -8,8 +8,8 @@ const nav = (id: string) => `.tabbar a[href="#/bank/${id}"], .sidebar a[href="#/
 export const BANK_TOURS: Record<string, Tour> = {
   basics: {
     id: 'basics', topic: 'the basics', name: 'The basics', blurb: 'Your workspace in 6 steps', steps: [
-      { href: '#/bank/portfolio', title: "Hi, I'm Centi!", body: "I help loan officers keep on top of the whole loan book. Here's your workspace in six quick steps.", mood: 'wave' },
-      { target: 'card:Lent vs collected, .content .card', title: 'Your portfolio at a glance', body: 'Money out, money back, PAR 30 and aging, updated from every payment you record.' },
+      { href: '#/bank', title: "Hi, I'm Centi!", body: "I help bank staff keep on top of their loans. Here's your workspace in six quick steps.", mood: 'wave' },
+      { target: '.desk-kpis, .kpis, .content .card', title: 'Your dashboard', body: 'Loan officers get My desk: what to decide, records to double-check, who to collect from. Managers get the bank dashboard: the whole loan book, risk and the team.' },
       { target: nav('applications'), title: 'Applications', body: 'Businesses apply with their real Centimo records. Review, approve or decline, then disburse.' },
       { target: nav('collections'), title: 'Collections', body: "Who's due this week and who's late. Record payments and send reminders in Hiligaynon, Tagalog or English." },
       { target: nav('warnings'), title: 'Early warnings', body: 'Signals like a sales drop or missed tax filings, before a loan goes bad.' },
@@ -52,7 +52,7 @@ export const BANK_TOURS: Record<string, Tour> = {
   },
   protection: {
     id: 'protection', topic: 'member protection', name: 'Member protection', route: 'protection', blurb: 'Scams aimed at members', steps: [
-      { href: '#/bank/protection', target: 'card:What scams members face, .content .card', title: 'Step 1: What members face', body: 'The scams blocked on members\' phones this month, by type.' },
+      { href: '#/bank/protection', target: 'card:What scams members face, .content .card', title: 'Step 1: What members face', body: 'The scams members caught with Centimo this month, by type.' },
       { title: 'Step 2: Send an advisory', body: 'Write one warning and send it to every member, in their language. A scam loss hurts repayment too.', mood: 'wow' },
     ],
   },

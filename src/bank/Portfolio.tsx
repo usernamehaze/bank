@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
+import { requirePin } from '../components/PinPrompt';
+import { BackupReminder } from '../components/Backup';
 import { ArrowUpRight, ChevronRight, Download } from 'lucide-react';
 import { useBank } from '../lib/bankStore';
-import { addMonthsISO, earlyWarnings, lendingFlow, loanPosition, portfolio, assess } from '../lib/bank';
+import { addMonthsISO, earlyWarnings, lendingFlow, loanPosition, portfolio, assess, recordCheckOf } from '../lib/bank';
 import { download, php, today, toCSV } from '../lib/format';
 import { Card, CountUp } from '../components/ui';
 import { FlowChart } from '../components/FlowChart';
-import { LoanDrawer, RiskBadge, WarningRow } from './parts';
+import { LoanDrawer, RecordBadge, RiskBadge, WarningRow } from './parts';
 import { bankGo } from './BankApp';
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
@@ -30,16 +32,37 @@ export default function Portfolio() {
   const collectedPrev = loans.flatMap((l) => l.payments).filter((p) => p.date.slice(0, 7) === lastMonthSameDay.slice(0, 7) && p.date <= lastMonthSameDay).reduce((a, p) => a + p.amount, 0);
   const collChange = collectedPrev ? (pf.collectedThisMonth - collectedPrev) / collectedPrev : 0;
 
-  const exportCsv = () => download(`portfolio-${t}.csv`, toCSV(loans.filter((l) => l.status === 'disbursed').map((l) => {
+  // Bank level: how much of the loan book rests on proven records, and how each officer's desk looks.
+  const active = loans.filter((l) => l.status === 'disbursed').map((l) => ({ l, p: loanPosition(l, t), b: borrower(l.borrowerId) })).filter((x) => x.b && !x.p.closed);
+  const quality = (['verified', 'check', 'doubtful'] as const).map((lv) => {
+    const xs = active.filter((x) => recordCheckOf(x.b!).level === lv);
+    return { lv, count: xs.length, amount: xs.reduce((a, x) => a + x.p.outstanding, 0) };
+  });
+  const qTotal = quality.reduce((a, q) => a + q.amount, 0) || 1;
+  const team = officerTeam(bank.officer).map((name, i) => {
+    const mine = loans.filter((l) => officerIndex(l.id) === i);
+    const pos = mine.filter((l) => l.status === 'disbursed').map((l) => loanPosition(l, t));
+    return {
+      name,
+      queue: mine.filter((l) => l.status === 'submitted' || l.status === 'review').length,
+      late: pos.filter((p) => p.daysLate > 0).length,
+      outstanding: pos.reduce((a, p) => a + p.outstanding, 0),
+      padded: mine.filter((l) => (l.status === 'submitted' || l.status === 'review') && borrower(l.borrowerId) && recordCheckOf(borrower(l.borrowerId)!).level === 'doubtful').length,
+    };
+  });
+
+  const exportCsv = async () => (await requirePin('bank', bank.pinSalt, bank.pinHash, 'Enter your PIN to export the loan book', 'The file has every borrower’s name and balance.')) && download(`portfolio-${t}.csv`, toCSV(loans.filter((l) => l.status === 'disbursed').map((l) => {
     const p = loanPosition(l, t); const b = borrower(l.borrowerId);
     return { loan: l.id, borrower: b?.name, business: b?.business, score: b?.score, amount: l.amount, term: l.termMonths, disbursed: l.disbursedAt, outstanding: Math.round(p.outstanding), paid: p.paidCount, days_late: p.daysLate, arrears: Math.round(p.arrears) };
   })));
 
   return (
     <div className="home bank-home">
+      <BackupReminder kind="bank" href="#/bank/settings?backup" />
       <div className="home-head">
         <div>
           <h1>{greeting()}, {bank.officer.split(' ')[0] || 'there'}!</h1>
+          <span className="dash-kind">Bank dashboard · {bank.role}</span>
           <small className="muted">{bank.institution} · {new Date().toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric' })}</small>
         </div>
         <div className="row">
@@ -111,6 +134,20 @@ export default function Portfolio() {
             })}
           </ul>
         </Card>
+        <Card title="How much of the book is proven" className="book-proof">
+          <div className="rc-bar">{quality.map((q) => <i key={q.lv} className={q.lv === 'verified' ? 'proven' : q.lv === 'check' ? 'typed' : 'doubt'} style={{ width: `${(q.amount / qTotal) * 100}%` }} />)}</div>
+          <ul className="risk-legend">
+            {quality.map((q) => <li key={q.lv}><RecordBadge rc={{ level: q.lv, label: q.lv === 'verified' ? 'Backed by statements' : q.lv === 'check' ? 'Partly proven' : 'Looked padded', summary: '' }} /><b>{php(q.amount)}</b><small className="muted">{q.count} loans</small></li>)}
+          </ul>
+          <p className="fine">Outstanding loans by the record check of the borrower: proven by bank or e-wallet statements, partly proven, or showing signs of padding.</p>
+        </Card>
+        <Card title="Your team" action={<span className="muted small">Officers' desks</span>}>
+          <div className="table-wrap"><table className="bank-table team-table">
+            <thead><tr><th>Officer</th><th className="num">To decide</th><th className="num">Padded?</th><th className="num">Late</th></tr></thead>
+            <tbody>{team.map((m) => <tr key={m.name}><td><b>{m.name}</b></td><td className="num">{m.queue}</td><td className={`num ${m.padded ? 'req' : ''}`}>{m.padded}</td><td className={`num ${m.late ? 'req' : ''}`}>{m.late}</td></tr>)}</tbody>
+          </table></div>
+          <p className="fine">Demo: loans are shared between three fictional officers.</p>
+        </Card>
         <Card title="Due & overdue" className="full" action={<a className="link" href="#/bank/collections">Collections →</a>}>
           <div className="table-wrap">
             <table className="act-table bank-table">
@@ -134,3 +171,7 @@ export default function Portfolio() {
     </div>
   );
 }
+
+/** Demo team: three fictional loan officers; each loan belongs to one of them. */
+export const officerTeam = (_manager: string) => ['Ana Reyes (demo)', 'Marco Lim (demo)', 'Jun Torres (demo)'];
+export const officerIndex = (loanId: string) => (Number(loanId.replace(/\D/g, '')) || 0) % 3;

@@ -37,7 +37,7 @@ export default function Protection() {
       <div className="stats span-2">
         <Stat label="Members" value={mp.members} sub="with loans or applications" />
         <Stat label="Targeted this month" value={mp.targeted} sub={`${Math.round((mp.targeted / Math.max(1, mp.members)) * 100)}% of members`} tone={mp.targeted ? 'warn' : 'good'} />
-        <Stat label="Scam attempts blocked" value={mp.blocked} sub="on members’ phones" tone="good" />
+        <Stat label="Scam attempts caught" value={mp.blocked} sub="on members’ phones" tone="good" />
         <Stat label="Advisories sent" value={bank.advisories.length} />
       </div>
       <section className="card">
@@ -45,7 +45,7 @@ export default function Protection() {
         <ul className="aging">
           {mp.types.map((t, i) => <li key={t.type}><span>{t.type}</span><span className="aging-bar"><i className="ag-scam" style={{ width: `${(t.count / maxType) * 100}%`, animationDelay: `${i * 60}ms` }} /></span><b>{t.count}</b></li>)}
         </ul>
-        <p className="fine">Counts of attempts the Centimo app blocked or flagged. Members choose whether to share this with you.</p>
+        <p className="fine">Counts of scam texts and links members checked in Centimo and it flagged. Centimo can't block texts; members check the ones they get. Members choose whether to share this with you.</p>
       </section>
       <section className="card">
         <h3><Users size={17} /> Members to check on</h3>

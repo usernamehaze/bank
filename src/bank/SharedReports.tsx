@@ -18,7 +18,7 @@ export default function SharedReports() {
         id, name: snap.business.owner, business: snap.business.name, industry: snap.business.type, location: snap.business.location,
         score: snap.score?.score ?? 600, memberSince: t, avgMonthlySales: Math.round(snap.score?.avgMonthlySales ?? 0), avgMonthlyNet: Math.round(snap.score?.avgMonthlyNet ?? 0),
         salesTrend: 0, digitalShare: 0, filingRate: snap.business.tinOnFile ? 1 : 0.5, lastRecordDays: snap.business.lastRecord ? Math.max(0, Math.round((Date.parse(t) - Date.parse(snap.business.lastRecord)) / 86_400_000)) : 30,
-        scamIncidents: 0, sharing: true,
+        scamIncidents: 0, sharing: true, evidence: snap.records,
       };
       const loanId = `PL-${2100 + bank.loans.length}`;
       const docs = [`Centimo shared report (${fingerprint})`, 'Bookkeeping records'];

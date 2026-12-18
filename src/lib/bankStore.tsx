@@ -5,6 +5,7 @@ import { today } from './format';
 import { scoreBusiness } from './creditScore';
 import { monthlySummaries } from './finance';
 import type { AppState, LoanApp } from './types';
+import { evidenceFromEntries } from './recordCheck';
 
 const KEY = 'centimo.bank.v1';
 
@@ -32,6 +33,7 @@ export function appBorrower(s: AppState): Borrower {
     digitalShare: s.entries.filter((e) => e.type === 'sale').length ? s.entries.filter((e) => e.type === 'sale' && e.method !== 'cash').length / s.entries.filter((e) => e.type === 'sale').length : 0,
     filingRate: 1, lastRecordDays: lastEntry ? Math.max(0, Math.round((Date.parse(today()) - Date.parse(lastEntry)) / 86_400_000)) : 99,
     scamIncidents: s.alerts.filter((a) => a.severity !== 'info').length, sharing: s.consents.some((c) => !c.revokedAt && c.expiresAt > new Date().toISOString()),
+    evidence: evidenceFromEntries(s.entries, s.bankFeed ?? [], today(), [...s.loans].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]?.createdAt.slice(0, 10)),
   };
 }
 

@@ -41,7 +41,8 @@ const PAGES: [RegExp, string, string][] = [
   [/\b(protection|scams?|advisory)\b/, '#/bank/protection', 'Member protection'],
   [/\b(reports?|shared)\b/, '#/bank/reports', 'Shared reports'],
   [/\b(settings?|pin|workspace)\b/, '#/bank/settings', 'Settings'],
-  [/\b(portfolio|home|dashboard)\b/, '#/bank/portfolio', 'Portfolio'],
+  [/\b(desk|home|dashboard)\b/, '#/bank', 'Your dashboard'],
+  [/\b(portfolio|bank dashboard)\b/, '#/bank/portfolio', 'Bank dashboard'],
 ];
 
 const TOUR_WORDS: [RegExp, string][] = [
@@ -153,7 +154,7 @@ export function bankRespond(v: BankView, input: string, today: string): BuddyRep
   if (/\b(scams?|protection|fraud|phishing|members? safe)\b/.test(t)) {
     const m = memberProtection(v.borrowers);
     return {
-      mood: m.targeted ? 'wow' : 'cheer', text: `${m.targeted} of ${m.members} members were targeted by scams this month; Centimo blocked ${m.blocked} attempts on their phones.`,
+      mood: m.targeted ? 'wow' : 'cheer', text: `${m.targeted} of ${m.members} members were targeted by scams this month; Centimo flagged ${m.blocked} attempts they checked.`,
       lines: m.types.slice(0, 3).map((x) => ({ label: x.type, value: String(x.count) })),
       actions: [{ kind: 'go', href: '#/bank/protection', label: 'Send members an advisory' }],
     };

@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { BackupReminder } from '../components/Backup';
 import {
   AlertTriangle, ArrowDownRight, ArrowUpRight, ChevronRight, Filter, Eye, EyeOff, FilePlus2, HandCoins, Landmark, LayoutGrid, Receipt, ScanLine, ShieldAlert, Search, ShieldCheck, ShoppingCart,
   SlidersHorizontal, Truck, Upload, Wallet, X,
@@ -213,6 +214,7 @@ export default function Dashboard() {
 
   return (
     <div className={`home ${privacy ? 'privacy' : ''}`}>
+      <BackupReminder kind="business" href="#/profile?backup" />
       <div className="home-head">
         <div>
           <h1>{greeting()}, {state.profile.owner.split(' ')[0] || 'there'}!</h1>

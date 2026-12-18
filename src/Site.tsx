@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   ArrowRight, BookOpen, Building2, FileCheck2, Check, FileBarChart, Receipt, ShoppingCart, Users, CloudLightning, Download, KeyRound, Landmark, Languages, Link2, Lock, Menu, MessageSquareWarning,
   Moon, Plane, Send, ShieldCheck, Smartphone, Sun, TrendingUp, WifiOff, X, Flag, CheckCircle2, Bell, Trophy, FileSpreadsheet, Printer, MessageCircle, Fingerprint, BadgeCheck, CreditCard, UserPlus, Store, Sparkles } from 'lucide-react';
-import { analyzeMessage } from './lib/scamDetector';
+import { analyzeMessage, SAFE_TITLE } from './lib/scamDetector';
 import { useInstall, useTheme } from './lib/device';
 import { Badge, riskColor } from './components/ui';
 import { InstallHelp } from './components/InstallHelp';
@@ -49,7 +49,7 @@ const RESULTS = [
   { value: '7', label: 'credit-score factors', sub: 'each one explained, each one improvable' },
   { value: '7', label: 'tax setups', sub: 'Philippines (BIR) plus 6 other countries' },
   { value: '3', label: 'languages', sub: 'English, Tagalog and Hiligaynon' },
-  { value: '0', label: 'bytes uploaded', sub: 'your records stay on your device' },
+  { value: '0', label: 'bytes uploaded', sub: 'until you choose to share a report' },
 ];
 
 const INTEGRATIONS = [
@@ -62,9 +62,9 @@ const INTEGRATIONS = [
 ];
 
 const PLANS = [
-  { name: 'Free', price: '₱0', per: 'during the pilot', tag: 'Available now', points: ['Sell, stock, invoices & utang', 'Bookkeeping & receipt scanning', 'Tax helper & Filing Center', 'Scam & attack protection', 'Budgets & spending insights'], cta: 'Start free', href: '#/signup', featured: true },
-  { name: 'Negosyo Plus', price: 'Planned', per: 'for growing businesses', tag: 'Coming later', points: ['Everything in Free', 'Several users and roles', 'Cloud backup across devices', 'Payroll helper', 'Priority help'], cta: 'Try the demo', href: '#/dashboard' },
-  { name: 'For lenders', price: 'Planned', per: 'cooperatives & rural banks', tag: 'Pilot partners', points: ['Lender portal & shared reports', 'Explainable risk scores', 'Loan pipeline & repayments', 'Member scam protection'], cta: 'Open the bank workspace', href: '#/bank' },
+  { name: 'Free', price: '₱0', per: 'during the pilot', tag: 'Available now', points: ['Sell, stock, invoices & utang', 'Bookkeeping & receipt scanning', 'Tax helper & Filing Center', 'Scam & attack protection', 'Budgets & spending insights', 'Encrypted backup to your phone, Google Drive or iCloud'], cta: 'Start free', href: '#/signup', featured: true },
+  { name: 'Negosyo Plus', price: 'Planned', per: 'for growing businesses', tag: 'Coming later', points: ['Everything in Free', 'Several users and roles', 'Automatic sync across devices', 'Payroll helper', 'Priority help'], cta: 'Try the demo', href: '#/dashboard' },
+  { name: 'For lenders', price: 'Planned', per: 'cooperatives & rural banks', tag: 'Pilot partners', points: ['Officer desk & bank dashboard', 'Record check: proven vs padded sales', 'Explainable risk scores', 'Loan pipeline & repayments', 'Member scam protection'], cta: 'Centimo for lenders', href: '#/for-banks' },
 ];
 
 const SAMPLES = [
@@ -102,7 +102,7 @@ export default function Site() {
         <nav className={menu ? 'open' : ''} onClick={() => setMenu(false)}>
           <a href="#features" onClick={(e) => { e.preventDefault(); document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' }); }}>Features</a>
           <a href="#security" onClick={(e) => { e.preventDefault(); document.getElementById('security')?.scrollIntoView({ behavior: 'smooth' }); }}>Security</a>
-          <a href="#lenders" onClick={(e) => { e.preventDefault(); document.getElementById('lenders')?.scrollIntoView({ behavior: 'smooth' }); }}>For banks</a>
+          <a href="#/for-banks">For banks</a>
           <a href="#how" onClick={(e) => { e.preventDefault(); document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' }); }}>How it works</a>
           <a href="#pricing" onClick={(e) => { e.preventDefault(); document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' }); }}>Pricing</a>
           <a href="#faq" onClick={(e) => { e.preventDefault(); document.getElementById('faq')?.scrollIntoView({ behavior: 'smooth' }); }}>FAQ</a>
@@ -119,7 +119,7 @@ export default function Site() {
         <div className="hero-copy">
           <span className="eyebrow">Built in Iloilo for Filipino small businesses</span>
           <h1>Every centimo counts.<br /><span>Guard every one.</span></h1>
-          <p>Centimo keeps your books, builds your credit score, gets you loan-ready — and stops scammers before they reach your money.</p>
+          <p>Centimo turns your daily sales into a credit score and a loan you can get — and helps you spot scam texts before you pay.</p>
           <div className="hero-cta">
             <a href="#/dashboard" className="btn lg">Try the live demo <ArrowRight size={18} /></a>
             <button className="btn lg ghost" onClick={onInstall} disabled={mode === 'installed'}>
@@ -127,9 +127,9 @@ export default function Site() {
             </button>
           </div>
           <ul className="hero-points">
-            <li><Languages size={16} /> English, Tagalog & Hiligaynon</li>
+            <li><Languages size={16} /> Catches scams in English, Tagalog & Hiligaynon</li>
             <li><WifiOff size={16} /> Works offline</li>
-            <li><Lock size={16} /> Data stays on your device</li>
+            <li><Lock size={16} /> Nothing leaves your phone until you share</li>
           </ul>
         </div>
         <PhoneMockup />
@@ -184,12 +184,12 @@ export default function Site() {
                   <div className="ring" style={{ ['--p' as string]: res.score, ['--c' as string]: riskColor(res.level) }}><b>{res.score}</b><small>risk</small></div>
                   <div>
                     <Badge kind={res.level} />
-                    <h3>{res.level === 'safe' ? 'Looks safe' : res.category}</h3>
+                    <h3>{res.level === 'safe' ? SAFE_TITLE : res.category}</h3>
                   </div>
                 </div>
                 <ul className="flags">
                   {res.findings.slice(0, 4).map((f) => <li key={f.label}><Flag size={14} className="ico" aria-hidden /> {f.label}</li>)}
-                  {res.findings.length === 0 && <li><CheckCircle2 size={14} className="ico" aria-hidden /> No scam patterns found</li>}
+                  {res.findings.length === 0 && <li><CheckCircle2 size={14} className="ico" aria-hidden /> Nothing matched the scams we know</li>}
                 </ul>
                 <p className="demo-advice">{res.advice[0]}</p>
               </>
@@ -237,29 +237,9 @@ export default function Site() {
         </ul>
       </section>
 
-      <section id="lenders" className="section section-tint">
-        <div className="split">
-          <div>
-            <span className="eyebrow">For cooperatives & rural banks</span>
-            <h2>Lend to the businesses others can’t see</h2>
-            <p>Most micro-businesses have no credit bureau record. Centimo turns their daily records into an explainable score you can act on.</p>
-            <ul className="checks-list">
-              <li><Check size={18} /> Digital applications with document checklists</li>
-              <li><Check size={18} /> Explainable risk score on every application</li>
-              <li><Check size={18} /> Approval pipeline, amortization and repayment tracking</li>
-              <li><Check size={18} /> Members protected from scams that cause defaults</li>
-            </ul>
-            <div className="hero-cta"><a href="#/bank" className="btn lg">Open the bank workspace <ArrowRight size={18} /></a><a href="#/bank/reports" className="btn lg ghost">Open a shared report</a></div>
-          </div>
-          <div className="lender-card">
-            <div className="row-between"><b>L-1003 · Gonzaga Bakeshop</b><Badge kind="warning">Medium risk</Badge></div>
-            <p className="muted">₱120,000 · 24 months · New oven</p>
-            <div className="mini-steps"><span className="done">Submitted</span><span className="done">Review</span><span>Approved</span><span>Disbursed</span></div>
-            <div className="lender-score"><span>Credit score</span><b>611</b></div>
-            <div className="progress"><div className="progress-bar warn" style={{ width: '56%' }} /></div>
-            <p className="note warn">Missing: Barangay permit, Proof of address</p>
-          </div>
-        </div>
+      <section id="lenders" className="section fb-strip">
+        <div><span className="eyebrow">For cooperatives & rural banks</span><h3>Lend to businesses others can’t see — and know which numbers are real.</h3><p className="muted">Separate dashboards for loan officers and managers, plus a record check that shows how much of a borrower’s sales is proven.</p></div>
+        <a href="#/for-banks" className="btn lg">Centimo for lenders <ArrowRight size={18} /></a>
       </section>
 
       <section className="section">
@@ -276,7 +256,7 @@ export default function Site() {
           <ul className="platforms">
             <li><Smartphone /> <div><b>Android & iPhone</b><small>Install from the browser — no app store needed</small></div></li>
             <li><WifiOff /> <div><b>Offline-ready</b><small>Keeps working with weak or no signal</small></div></li>
-            <li><ShieldCheck /> <div><b>Private by design</b><small>Your records stay on your device</small></div></li>
+            <li><ShieldCheck /> <div><b>Private by design</b><small>Your records stay on your phone. Nothing leaves it until you send a report link.</small></div></li>
           </ul>
         </div>
       </section>
@@ -356,7 +336,7 @@ function PhoneMockup() {
         </div>
         <div className="ph-alert">
           <ShieldCheck size={18} />
-          <div><b>Scam text blocked</b><small>“Your GCash will be suspended…” asked for your OTP.</small></div>
+          <div><b>Scam text caught</b><small>“Your GCash will be suspended…” asked for your OTP.</small></div>
         </div>
         <div className="ph-row">
           <div className="ph-card"><small>Credit score</small><b>743</b><span className="good">Good</span></div>

@@ -1,4 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { requirePin } from '../components/PinPrompt';
+import { BackupPanel } from '../components/Backup';
+import { ReauthSetting } from '../components/PinPrompt';
 import { ArrowLeftRight, Lock, RotateCcw } from 'lucide-react';
 import { useBank } from '../lib/bankStore';
 import { useStore } from '../lib/store';
@@ -39,6 +42,7 @@ export default function BankSettings() {
     flash(bank.pinHash ? 'Staff PIN changed' : 'Staff PIN set');
   };
 
+  useEffect(() => { if (window.location.hash.includes('backup')) window.setTimeout(() => document.getElementById('backup')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200); }, []);
   return (
     <div className="grid">
       <form className="card" onSubmit={saveProfile}>
@@ -60,11 +64,19 @@ export default function BankSettings() {
           {bank.pinHash && <button type="button" className="btn ghost" onClick={() => { setBank((s) => ({ ...s, locked: true })); window.location.hash = '#/bank/login'; }}><Lock size={16} /> Lock now</button>}
         </div>
       </form>
+      <section className="card span-2" id="backup">
+        <h3>Backup & restore</h3>
+        <BackupPanel kind="bank" />
+      </section>
+      <section className="card">
+        <h3>Staff PIN</h3>
+        <ReauthSetting />
+      </section>
       <section className="card span-2">
         <h3>Demo data</h3>
         <p className="muted small">The portfolio is fictional: 22 Iloilo businesses with made-up names and numbers. Applications made in the business app on this device show up here too.</p>
         <div className="row gap wrap">
-          <button className="btn ghost" onClick={() => { if (confirm('Reset the demo portfolio? Your decisions and payments will be cleared.')) { reset(); flash('Demo portfolio reset'); } }}><RotateCcw size={16} /> Reset demo portfolio</button>
+          <button className="btn ghost" onClick={async () => { if (confirm('Reset the demo portfolio? Your decisions and payments will be cleared.') && await requirePin('bank', bank.pinSalt, bank.pinHash, 'Enter your PIN to reset the portfolio')) { reset(); flash('Demo portfolio reset'); } }}><RotateCcw size={16} /> Reset demo portfolio</button>
           <a className="btn ghost" href="#/home"><ArrowLeftRight size={16} /> Open the business app</a>
         </div>
       </section>

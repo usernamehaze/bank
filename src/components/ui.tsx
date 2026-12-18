@@ -28,7 +28,7 @@ export function Stat({ label, value, sub, tone }: { label: string; value: ReactN
 }
 
 const SEV_LABEL: Record<Severity | RiskLevel, string> = {
-  info: 'Info', warning: 'Warning', critical: 'Critical', safe: 'Safe', suspicious: 'Suspicious', dangerous: 'Dangerous',
+  info: 'Info', warning: 'Warning', critical: 'Critical', safe: 'Low risk', suspicious: 'Suspicious', dangerous: 'Dangerous',
 };
 
 export function Badge({ kind, children }: { kind: Severity | RiskLevel | 'neutral' | 'good'; children?: ReactNode }) {
