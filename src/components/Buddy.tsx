@@ -155,13 +155,13 @@ export function Buddy({ greet, reply, onRecord, onUndo, subtitle = 'Your money b
   return (
     <>
       <button className={`buddy-fab ${open ? 'open' : ''} ${away && !open ? 'away' : ''}`} onClick={() => setOpen((o) => !o)} aria-label={open ? 'Close Centi' : 'Ask Centi, your money buddy'} aria-expanded={open}>
-        <Mascot mood={open ? 'happy' : 'wave'} size={50} className="on-dark" />
+        <Mascot head mood={open ? 'happy' : 'wave'} size={50} className="on-dark" />
       </button>
       {open && (
         <div className="buddy-backdrop" onClick={() => setOpen(false)}>
           <section className="buddy" role="dialog" aria-modal="true" aria-label="Centi, your money buddy" onClick={(e) => e.stopPropagation()}>
             <header className="buddy-head">
-              <Mascot mood={lastCenti?.reply?.mood ?? 'happy'} size={46} />
+              <Mascot head mood={lastCenti?.reply?.mood ?? 'happy'} size={46} />
               <div><h3>Centi</h3><small>{typing ? <span className="typing-status">● Typing…</span> : subtitle}</small></div>
               <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Close"><X size={18} /></button>
             </header>

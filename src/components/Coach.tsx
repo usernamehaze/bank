@@ -177,7 +177,7 @@ export function Coach({ tours, progress: prog, setProgress, nudge: candidateNudg
           : <div className="coach-dim" />}
         <div className={`coach-card ${rect ? '' : 'center'}`} style={style} ref={cardRef} tabIndex={-1} key={`${run.id}-${run.i}`}>
           <div className="coach-head">
-            <Mascot mood={step.mood ?? (last ? 'cheer' : 'happy')} size={52} />
+            <Mascot live key={step.title} mood={step.mood ?? (last ? 'cheer' : 'happy')} size={84} />
             <div><small>{tour.name} · {run.i + 1} of {tour.steps.length}</small><h3>{step.title}</h3></div>
             <button className="icon-btn" onClick={() => end('skipped')} aria-label="Close tutorial"><X size={16} /></button>
           </div>
@@ -199,7 +199,7 @@ export function Coach({ tours, progress: prog, setProgress, nudge: candidateNudg
   if (!tip) return null;
   return (
     <div className="centi-tip" role="status">
-      <Mascot mood="wave" size={44} />
+      <Mascot live mood="wave" size={68} />
       <div>
         <p>{tip.text}</p>
         <div className="row">

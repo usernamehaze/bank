@@ -424,7 +424,7 @@ export default function App() {
               <a href="#/profile"><UserRound size={18} /> Profile & linked accounts <ChevronRight size={16} /></a>
               <button onClick={() => { setMoreOpen(false); setTasksOpen(true); }}><ListChecks size={18} /> Tasks & setup <ChevronRight size={16} /></button>
               <a href="#/setup"><ClipboardCheck size={18} /> Business setup <ChevronRight size={16} /></a>
-              <button onClick={() => { setMoreOpen(false); askCenti('tutorials'); }}><span className="sheet-mascot"><Mascot size={20} /></span> Tutorials with Centi <ChevronRight size={16} /></button>
+              <button onClick={() => { setMoreOpen(false); askCenti('tutorials'); }}><span className="sheet-mascot"><Mascot head size={22} /></span> Tutorials with Centi <ChevronRight size={16} /></button>
               {mode !== 'installed' && <button onClick={onInstall}><Download size={18} /> Install app on this phone <ChevronRight size={16} /></button>}
               <button onClick={() => { setMoreOpen(false); openLook(); }}><Palette size={18} /> Theme & layout <ChevronRight size={16} /></button>
               <button onClick={onReset}><RotateCcw size={18} /> Reset demo data <ChevronRight size={16} /></button>

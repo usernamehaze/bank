@@ -1704,7 +1704,21 @@ ol.howto { padding-left: 1.2rem; margin: 0.4rem 0 1rem; display: grid; gap: 0.45
 @keyframes m-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
 @keyframes m-tie-swing { 0%, 100% { rotate: -4deg; } 50% { rotate: 6deg; } }
 @keyframes m-wave { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-22deg); } }
-@media (prefers-reduced-motion: reduce) { .mascot * { animation: none !important; } }
+/* tours and tutorials: the whole dog, alive */
+.mascot.m-live { animation: m-pop .55s cubic-bezier(.3, 1.6, .5, 1) both; }
+.mascot.m-live .m-tail { transform-box: fill-box; transform-origin: 0% 100%; animation: m-wag .45s ease-in-out infinite alternate; }
+.mascot.m-live .m-head { transform-box: view-box; transform-origin: 100px 160px; animation: m-tilt 3.6s ease-in-out infinite; }
+.mascot.m-live.m-think .m-head { animation-name: m-tilt-think; }
+.mascot.m-live .m-ear-l { transform-box: fill-box; transform-origin: 80% 8%; animation: m-flop 2.4s ease-in-out infinite; }
+.mascot.m-live .m-ear-r { transform-box: fill-box; transform-origin: 30% 100%; animation: m-twitch 3.2s ease-in-out infinite; }
+.mascot.m-live.m-sleep .m-tail, .mascot.m-live.m-sleep .m-ear-r { animation: none; }
+@keyframes m-pop { from { opacity: 0; transform: scale(.55) translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes m-wag { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+@keyframes m-tilt { 0%, 100% { rotate: 0deg; } 30% { rotate: -7deg; } 65% { rotate: 4deg; } }
+@keyframes m-tilt-think { 0%, 100% { rotate: -9deg; } 50% { rotate: -12deg; } }
+@keyframes m-flop { 0%, 100% { rotate: 0deg; } 50% { rotate: 10deg; } }
+@keyframes m-twitch { 0%, 82%, 100% { rotate: 0deg; } 88% { rotate: 12deg; } 94% { rotate: -4deg; } }
+@media (prefers-reduced-motion: reduce) { .mascot, .mascot * { animation: none !important; } }
 
 /* ---------- Centi: floating buddy + chat ---------- */
 .buddy-fab { position: fixed; right: 22px; bottom: 22px; z-index: 60; width: 66px; height: 66px; border-radius: 50%; border: 1px solid var(--gold-line); background: var(--black); display: grid; place-items: center; cursor: pointer; box-shadow: 0 10px 30px color-mix(in srgb, var(--black) 35%, transparent), 0 0 0 4px color-mix(in srgb, var(--gold) 14%, transparent); transition: transform .2s cubic-bezier(.3,1.5,.5,1); }

@@ -7,20 +7,23 @@ export type Mood = 'happy' | 'wave' | 'think' | 'wow' | 'cheer' | 'sleep';
 
 const FUR = '#b5793f', DARK = '#8c5a2b', CREAM = '#f6ead6', INNER = '#e8b99a', INK = '#1b1208', COLLAR = '#c0392b';
 
-/** `head`: just Centi's head and collar, no body: for small round spots like the menu. */
-export function Mascot({ mood = 'happy', size = 64, className = '', title, head = false }: { mood?: Mood; size?: number; className?: string; title?: string; head?: boolean }) {
+/** `head`: just Centi's head and collar, no body: for small round spots like the corner button.
+ *  `live`: the whole dog with extra motion (tail wag, ear flop, head tilt, pop-in), for tours and tutorials. */
+export function Mascot({ mood = 'happy', size = 64, className = '', title, head = false, live = false }: { mood?: Mood; size?: number; className?: string; title?: string; head?: boolean; live?: boolean }) {
   const closed = mood === 'cheer' || mood === 'sleep';
   const up = mood === 'cheer';
   const waving = mood === 'wave';
   const eyeY = mood === 'think' ? 94 : 98;
   const eyeR = mood === 'wow' ? 10 : 8;
   return (
-    <svg className={`mascot m-${mood} ${className}`} width={size} height={size} viewBox={head ? '10 18 180 180' : '-18 14 236 236'} role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
+    <svg className={`mascot m-${mood} ${live ? 'm-live' : ''} ${className}`} width={size} height={size} viewBox={head ? '10 18 180 180' : '-18 14 236 236'} role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
       <g className="m-body">
         {!head && <>
           {/* tail */}
-          <path d="M146 214 Q182 206 176 170" stroke={FUR} strokeWidth="13" fill="none" strokeLinecap="round" />
-          <circle cx="176" cy="168" r="7.5" fill={CREAM} />
+          <g className="m-tail">
+            <path d="M146 214 Q182 206 176 170" stroke={FUR} strokeWidth="13" fill="none" strokeLinecap="round" />
+            <circle cx="176" cy="168" r="7.5" fill={CREAM} />
+          </g>
           {/* body and white chest */}
           <ellipse cx="100" cy="202" rx="47" ry="40" fill={FUR} />
           <ellipse cx="100" cy="208" rx="26" ry="29" fill={CREAM} />
@@ -33,10 +36,13 @@ export function Mascot({ mood = 'happy', size = 64, className = '', title, head 
         {/* collar (under the head) */}
         <path d="M58 152 Q100 176 142 152 L142 166 Q100 190 58 166Z" fill={COLLAR} />
         {/* perky ear, head, floppy ear */}
-        <path d="M150 80 L154 26 L114 58Z" fill={FUR} />
-        <path d="M146 70 L148 40 L124 58Z" fill={INNER} />
+        <g className="m-head">
+        <g className="m-ear-r">
+          <path d="M150 80 L154 26 L114 58Z" fill={FUR} />
+          <path d="M146 70 L148 40 L124 58Z" fill={INNER} />
+        </g>
         <ellipse cx="100" cy="106" rx="62" ry="56" fill={FUR} />
-        <path d="M74 58 Q40 50 26 84 Q16 116 30 134 Q44 146 54 124 Q60 98 82 70Z" fill={DARK} />
+        <path className="m-ear-l" d="M74 58 Q40 50 26 84 Q16 116 30 134 Q44 146 54 124 Q60 98 82 70Z" fill={DARK} />
         <path d="M100 56 Q90 80 92 110 L108 110 Q110 80 100 56Z" fill={CREAM} />
         <ellipse cx="100" cy="132" rx="31" ry="22" fill={CREAM} />
         {/* face */}
@@ -67,6 +73,7 @@ export function Mascot({ mood = 'happy', size = 64, className = '', title, head 
                 <path d="M93 136 Q100 154 107 136Z" fill="#e8737a" />
                 <path className="m-line thin" d="M100 127 Q100 137 89 139 M100 127 Q100 137 111 139" />
               </>}
+        </g>
         </g>
         {/* coin tag */}
         <circle cx="100" cy="178" r="14" fill="#e9c349" stroke="#a9841c" strokeWidth="2.5" />

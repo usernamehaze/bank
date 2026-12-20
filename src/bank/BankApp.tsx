@@ -192,7 +192,7 @@ function BankShell({ route }: { route: BankRoute }) {
               ))}
             </div>
             <div className="sheet-list">
-              <button onClick={() => { setMore(false); askCenti('tutorials'); }}><span className="sheet-mascot"><Mascot size={20} /></span> Tutorials with Centi <ChevronRight size={16} /></button>
+              <button onClick={() => { setMore(false); askCenti('tutorials'); }}><span className="sheet-mascot"><Mascot head size={22} /></span> Tutorials with Centi <ChevronRight size={16} /></button>
               <button onClick={() => { setMore(false); openLook(); }}><Palette size={18} /> Theme & layout <ChevronRight size={16} /></button>
               <a href="#/dashboard"><LayoutGrid size={18} /> Switch to the business app <ChevronRight size={16} /></a>
               <a href="#/"><Globe size={18} /> Website <ChevronRight size={16} /></a>
