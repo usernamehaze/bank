@@ -121,7 +121,7 @@ export default function Bookkeeping() {
           <div className="where-goes" aria-live="polite">
             <b>Where this goes in your books</b>
             {preview ? (
-              <ul>{preview.map((l, i) => <li key={i}><span className="chg">{l.change}</span><span><b>{php(l.amount)}</b> {l.change === '+' ? 'added to' : 'taken from'} <b>{l.account}</b> <span className="muted">({l.plain})</span></span></li>)}</ul>
+              <ul>{preview.map((l, i) => <li key={i}><span className="chg">{l.change}</span><span><b className="money">{php(l.amount)}</b> {l.change === '+' ? 'added to' : 'taken from'} <b>{l.account}</b> <span className="muted">({l.plain})</span></span></li>)}</ul>
             ) : <span className="muted">Type an amount to see which accounts it changes.</span>}
           </div>
           <button className="btn">Save entry</button>
@@ -149,7 +149,7 @@ export default function Bookkeeping() {
           <div key={cat} className="row-between bar-row">
             <span>{cat}</span>
             <div className="mini-bar"><i style={{ width: `${(amt / (sel?.expenses || 1)) * 100}%` }} /></div>
-            <b>{php(amt)}</b>
+            <b className="money">{php(amt)}</b>
           </div>
         ))}
       </Card>

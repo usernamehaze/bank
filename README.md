@@ -243,7 +243,23 @@ The mark is a **split coin**: a coin cut on a slant with the right half lifted, 
 
 > Estimates (tax, credit score, loan amount) are for guidance only and are not financial, tax or legal advice. Tax rates follow the TRAIN law schedule effective 2023 (graduated rates, 8% option, 3% percentage tax, 12% VAT, ₱3M threshold). Verify against current BIR rules before filing.
 
+## 🧭 Everyday shortcuts
+
+- **Hide amounts:** one eye button at the top hides every peso amount on money pages (Home, My store, reports, loans and more). Books and the chart of accounts stay visible.
+- **No ₱0 boxes:** Home only shows boxes that have something in them. A new store sees a short "start here" card.
+- **Quick add on My store:** each tab has a small form at the top: person, item and price. It saves a sale, a product, an utang (due in 7 days) or something you owe.
+- **Scan a receipt** from the + button or Home opens the camera straight away.
+- **Scam checker:** the paste box comes first, then the result, then the protection status.
+- **Chart of accounts in 5 boxes:** what you own, what you owe, truly yours, money earned and money spent. The full list is one tap away for accountants.
+- **Updates itself:** the installed app checks for a new version when you open it. Profile shows the version.
+
+<img src="docs/screens/centimo/301-mobile-home-privacy.png" width="240" alt="Home with amounts hidden"> <img src="docs/screens/centimo/302-mobile-accounts-simple.png" width="240" alt="Chart of accounts in 5 boxes"> <img src="docs/screens/centimo/303-mobile-security.png" width="240" alt="Scam checker with paste box first">
+
 ## 💾 Backups and asking for the PIN again
+
+Making a backup has two steps so it works on iPhone too: tap **Make a backup** and enter your PIN, then choose **Save to Files** (iPhone), **Download to this device**, or **Google Drive / iCloud / email**.
+
+<img src="docs/screens/centimo/307-desktop-backup-ready.png" width="420" alt="Backup ready to save">
 
 - **Backup & restore (free):** Profile → Backup (business) and Settings → Backup (bank). Download an encrypted file (AES-GCM, key from your PIN), save it to Google Drive or iCloud through the phone's share sheet, and restore it on a new phone from the sign-in screen ("New phone? Restore from a backup"). A reminder shows if you've never backed up or it's been over a week.
 - **PIN again:** money and personal pages (banking, credit score, loans, sharing, filing, remittance, profile) and actions (sending money, sharing a report, applying for a loan, resetting data) ask for the PIN again. Choose *every time*, *after 2 minutes* or *after 10 minutes*. Five wrong tries means a 30-second wait.

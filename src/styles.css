@@ -1182,7 +1182,7 @@ ol.howto { padding-left: 1.2rem; margin: 0.4rem 0 1rem; display: grid; gap: 0.45
 .privacy .cf-tip b, .privacy .cf-grid em { filter: blur(5px); }
 
 /* ---------- Home KPI cards ---------- */
-.kpis { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: 1rem; margin: 0.4rem 0 0.4rem; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin: 0.4rem 0 0.4rem; }
 .kpi { position: relative; display: flex; flex-direction: column; gap: 0.2rem; padding: 1.05rem 1.1rem 0; border-radius: 20px; background: var(--card); border: 1px solid var(--line); overflow: hidden; animation: rise 0.45s cubic-bezier(.2,.7,.2,1) both; }
 .kpi:nth-child(2) { animation-delay: 60ms; } .kpi:nth-child(3) { animation-delay: 120ms; } .kpi:nth-child(4) { animation-delay: 180ms; }
 .kpi-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.86rem; font-weight: 650; }
@@ -2166,3 +2166,34 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
   .bc-equation > i { grid-column: 1; font-size: 1.2rem; }
   .bc-equation .bc-cash { grid-column: 1 / -1; margin: 6px 0 0; padding-top: 8px; border-top: 1px solid var(--line); text-align: left; }
 }
+
+/* Privacy: one eye button hides every peso amount on money pages */
+.privacy-btn.on { color: var(--brand); background: var(--brand-soft, rgba(16,185,129,.12)); }
+.hide-money :is(.stat-value, .num, .kpi-val, .money, .big-num, .big, .tile-price, .cmp-val, .store-tabs em, .cf-tip b, .cf-grid em, .chart, .amount, .bal) {
+  filter: blur(7px); user-select: none; transition: filter .15s;
+}
+.hide-money :is(input, select, textarea) { filter: none; }
+
+/* Backup: step 2, choose where to save */
+.backup-ready { border: 1.5px solid var(--good); border-radius: 14px; padding: 0.9rem 1rem; display: grid; gap: 0.6rem; background: color-mix(in srgb, var(--good) 8%, transparent); }
+.backup-ready > p { margin: 0; display: flex; gap: 0.5rem; align-items: center; font-weight: 600; }
+.backup-ready .btn { justify-content: center; }
+.starter { display: grid; gap: 0.5rem; }
+.starter h3 { margin: 0; }
+.starter p { margin: 0; }
+.starter-links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.3rem; }
+.quick-add { display: grid; gap: 0.55rem; margin: 0.8rem 0; border: 1.5px dashed var(--brand); }
+.quick-title { display: flex; align-items: center; gap: 0.35rem; }
+.quick-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; align-items: end; }
+.quick-fields label { display: grid; gap: 0.25rem; font-size: 0.85rem; font-weight: 600; }
+.quick-fields input { width: 100%; }
+@media (max-width: 640px) { .quick-fields { grid-template-columns: 1fr 1fr; } .quick-fields label:not(.qa-price), .quick-fields .btn { grid-column: 1 / -1; } }
+.coa-simple { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.8rem; margin: 0.6rem 0 0.9rem; }
+.coa-box { border: 1px solid var(--line); border-radius: 14px; padding: 0.9rem 1rem; display: grid; gap: 0.25rem; align-content: start; }
+.coa-box-title { font-weight: 700; }
+.coa-box-val { font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+.coa-box-val.good { color: var(--good); } .coa-box-val.bad { color: var(--bad); }
+.coa-yours { background: var(--brand-soft); }
+.coa-box ul { list-style: none; margin: 0.4rem 0 0; padding: 0.4rem 0 0; border-top: 1px dashed var(--line); display: grid; gap: 0.2rem; font-size: 0.88rem; }
+.coa-box li { display: flex; justify-content: space-between; gap: 0.6rem; }
+.coa-box li span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }

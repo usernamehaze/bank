@@ -21,11 +21,43 @@ export default function Accounts() {
   const accounts = useMemo(() => chartOfAccounts(state, today()), [state]);
   const shown = accounts.filter((a) => (filter === 'All' || a.type === filter) && (!q || a.name.toLowerCase().includes(q.toLowerCase()) || a.code.includes(q)));
   const year = today().slice(0, 4);
+  const [full, setFull] = useState(false);
+  const sum = (types: AccountType[]) => accounts.filter((a) => types.includes(a.type)).reduce((t, a) => t + a.balance, 0);
+  const own = sum(['Asset']), owe = sum(['Liability']);
+  const BOXES: { key: string; title: string; say: string; types: AccountType[]; value: number; tone?: string }[] = [
+    { key: 'own', title: 'What you own', say: 'Cash, bank, stock and utang people will pay you.', types: ['Asset'], value: own },
+    { key: 'owe', title: 'What you owe', say: 'Bills, loans and anything you still have to pay.', types: ['Liability'], value: owe },
+    { key: 'yours', title: 'Truly yours', say: 'What you own minus what you owe.', types: [], value: own - owe, tone: own - owe >= 0 ? 'good' : 'bad' },
+    { key: 'earned', title: `Money earned in ${year}`, say: 'All your sales and other income this year.', types: ['Income'], value: sum(['Income']) },
+    { key: 'spent', title: `Money spent in ${year}`, say: 'What your goods cost plus running costs like rent and power.', types: ['Cost of sales', 'Expense'], value: sum(['Cost of sales', 'Expense']) },
+  ];
 
   return (
     <div className="grid">
       <BooksCheckCard />
-      <Card title="Chart of accounts" className="span-2" action={
+      <Card title="Your money in 5 boxes" className="span-2">
+        <p className="muted">Centimo sorts every sale, expense, bill and utang for you. You don’t need to type anything here.</p>
+        <div className="coa-simple">
+          {BOXES.map((b) => {
+            const parts = accounts.filter((a) => b.types.includes(a.type) && Math.abs(a.balance) >= 0.005).sort((x, y) => Math.abs(y.balance) - Math.abs(x.balance));
+            return (
+              <div key={b.key} className={`coa-box coa-${b.key}`}>
+                <span className="coa-box-title">{b.title}</span>
+                <b className={`coa-box-val ${b.tone ?? ''}`}>{php2(b.value)}</b>
+                <small className="muted">{b.say}</small>
+                {parts.length > 0 && (
+                  <ul>
+                    {parts.slice(0, 4).map((a) => <li key={a.code + a.name}>{LINK[a.name] ? <a href={LINK[a.name]}>{a.name}</a> : <span>{a.name}</span>}<span>{php2(a.balance)}</span></li>)}
+                    {parts.length > 4 && <li className="muted">+ {parts.length - 4} more</li>}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <button className="btn ghost sm" onClick={() => setFull((x) => !x)} aria-expanded={full}>{full ? 'Hide the full list' : 'Show all accounts (for accountants)'}</button>
+      </Card>
+      {full && <Card title="Chart of accounts" className="span-2" action={
         <button className="btn ghost sm" onClick={() => download(`chart-of-accounts-${today()}.csv`, toCSV(accounts.map((a) => ({ Code: a.code, Account: a.name, Type: a.type, Detail: a.detail, Balance: a.balance.toFixed(2) }))))}><Download size={14} /> Export</button>
       }>
         <p className="muted">This is the list of “boxes” your money is sorted into. Centimo fills them in for you every time you record a sale, an expense, a bill, an utang or stock. You don’t need to type here. Income and expense boxes count {year} so far.</p>
@@ -59,7 +91,7 @@ export default function Accounts() {
             </tbody>
           </table>
         </div>
-      </Card>
+      </Card>}
     </div>
   );
 }

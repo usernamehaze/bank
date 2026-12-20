@@ -50,19 +50,6 @@ export default function Security() {
 
   return (
     <div className="grid">
-      <Card title="Protection status">
-        <Gauge value={safety} min={0} max={100} label={safety >= 80 ? 'Protected' : safety >= 50 ? 'At risk' : 'Action needed'} color={safety >= 80 ? 'var(--good)' : safety >= 50 ? 'var(--warn)' : 'var(--bad)'} />
-        <div className="row center wrap">
-          {notifPerm === 'granted' ? <Badge kind="good">Phone/desktop alerts on</Badge> : notifPerm !== 'unsupported' && <button className="btn ghost" onClick={enableNotifications}><Bell size={16} className="ico" aria-hidden /> Turn on device alerts</button>}
-        </div>
-      </Card>
-      <div className="stats">
-        <Stat label="Unread critical" value={crit} tone={crit ? 'bad' : 'good'} />
-        <Stat label="Unread warnings" value={warn} tone={warn ? 'warn' : 'good'} />
-        <Stat label="Alerts (7 days)" value={last7.length} />
-        <Stat label="Account balance" value={php(state.accountBalance)} />
-      </div>
-
       <div className="tabs span-2" role="tablist">
         {([
           ['message', <><MessageSquareWarning size={16} className="ico" aria-hidden /> Scam message scanner</>],
@@ -99,6 +86,18 @@ export default function Security() {
           )}
         </Card>
       )}
+
+      <Card title="Protection status">
+        <Gauge value={safety} min={0} max={100} label={safety >= 80 ? 'Protected' : safety >= 50 ? 'At risk' : 'Action needed'} color={safety >= 80 ? 'var(--good)' : safety >= 50 ? 'var(--warn)' : 'var(--bad)'} />
+        <div className="row center wrap">
+          {notifPerm === 'granted' ? <Badge kind="good">Phone/desktop alerts on</Badge> : notifPerm !== 'unsupported' && <button className="btn ghost" onClick={enableNotifications}><Bell size={16} className="ico" aria-hidden /> Turn on device alerts</button>}
+        </div>
+      </Card>
+      <div className="stats">
+        <Stat label="Unread critical" value={crit} tone={crit ? 'bad' : 'good'} />
+        <Stat label="Unread warnings" value={warn} tone={warn ? 'warn' : 'good'} />
+        <Stat label="Alerts (7 days)" value={last7.length} />
+      </div>
 
       <Card title="Stay safe: the 5 golden rules" className="span-2">
         <ol className="tips cols">
@@ -202,8 +201,7 @@ function MessageScanner({ notify }: { notify: Notify }) {
 
   return (
     <>
-      <PhoneScanCard />
-      <Card title="Paste a text, chat or email">
+      <Card title="Paste a text, chat or email" className="span-2">
         {fromPhone && <p className="shared-note"><Share2 size={15} className="ico" aria-hidden /> Shared from your phone and scanned.</p>}
         <div className="row-actions"><button type="button" className="btn ghost" onClick={pasteAndScan}><ClipboardPaste size={16} className="ico" aria-hidden /> Paste &amp; scan what I copied</button></div>
         {pasteNote && <p className="muted small">{pasteNote}</p>}
@@ -219,7 +217,7 @@ function MessageScanner({ notify }: { notify: Notify }) {
           ))}
         </div>
       </Card>
-      <Card title="Result">
+      <Card title="Result" className="span-2">
         {!res ? <Empty>Scan a message to see if it’s a scam. Works with English, Tagalog and Hiligaynon.</Empty> : (
           <RiskPanel score={res.score} level={res.level} title={res.level === 'safe' ? SAFE_TITLE : res.category}>
             {res.level !== 'safe' && SCAM_SUMMARY[res.category] && <p className="scam-summary"><b>Why this is a scam:</b> {SCAM_SUMMARY[res.category]}</p>}
@@ -235,6 +233,7 @@ function MessageScanner({ notify }: { notify: Notify }) {
           </RiskPanel>
         )}
       </Card>
+      <PhoneScanCard />
     </>
   );
 }
@@ -369,7 +368,7 @@ function TransferGuard() {
         {held ? (
           <div className="risk-panel risk-dangerous">
             <h3><Lock size={20} className="ico" aria-hidden /> Transfer on hold</h3>
-            <p><b>{php(held.tx.amount)}</b> to <b>{held.tx.recipient}</b> via {held.tx.channel}</p>
+            <p><b className="money">{php(held.tx.amount)}</b> to <b>{held.tx.recipient}</b> via {held.tx.channel}</p>
             <ul className="flags">{held.detections.map((d) => <li key={d.rule}><Badge kind={d.severity} /> <b>{d.title}.</b> {d.detail}</li>)}</ul>
             <p className="note warn">Is someone on the phone telling you to do this? Hang up. Scammers pressure you to act fast.</p>
             <div className="row">

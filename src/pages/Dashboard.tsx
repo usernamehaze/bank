@@ -3,9 +3,10 @@ import { expectedCash } from '../lib/books';
 import { BackupReminder } from '../components/Backup';
 import { BooksCheckCard } from '../components/BooksCheck';
 import {
-  AlertTriangle, ArrowDownRight, ArrowUpRight, ChevronRight, Filter, Eye, EyeOff, FilePlus2, HandCoins, Landmark, LayoutGrid, Receipt, ScanLine, ShieldAlert, Search, ShieldCheck, ShoppingCart,
+  AlertTriangle, ArrowDownRight, ArrowUpRight, ChevronRight, Filter, FilePlus2, HandCoins, Landmark, LayoutGrid, Package, Receipt, ScanLine, ShieldAlert, Search, ShieldCheck, ShoppingCart,
   SlidersHorizontal, Truck, Upload, Wallet, X,
 } from 'lucide-react';
+import { openReceiptCamera } from '../lib/pendingScan';
 import { useStore } from '../lib/store';
 import { monthlySummaries } from '../lib/finance';
 import { scoreBusiness } from '../lib/creditScore';
@@ -34,7 +35,7 @@ const ACTIONS = [
 ];
 const MORE_ACTIONS = [
   { label: 'Import bank statement', icon: Upload, href: '#/banking' },
-  { label: 'Scan a receipt', icon: ScanLine, href: '#/books' },
+  { label: 'Scan a receipt', icon: ScanLine, href: '#/books?scan' },
   { label: 'Receive payment', icon: Wallet, href: '#/invoices' },
   { label: 'Pay a bill', icon: HandCoins, href: '#/bills' },
   { label: 'File a tax return', icon: Landmark, href: '#/filing' },
@@ -102,6 +103,23 @@ export default function Dashboard() {
   const budgets = budgetStatus(state.budgets, state.entries, t);
   const budgetLimit = budgets.reduce((a, b) => a + b.budget.limit, 0);
   const budgetSpent = budgets.reduce((a, b) => a + b.spent, 0);
+
+  // Hide boxes that would only show ₱0. A new store sees a short "start here" card instead of a wall of zeros.
+  const hasEntries = state.entries.length > 0;
+  const zero: Partial<Record<WidgetId, boolean>> = {
+    activity: !hasEntries && state.invoices.length === 0 && state.bills.length === 0,
+    bank: state.accountBalance === 0 && expectedCash(state) === 0 && review.length === 0,
+    pnl: !cur || (cur.sales === 0 && cur.expenses === 0),
+    expenses: expenseCats.length === 0,
+    cashflow: !hasEntries,
+    sales: !cur?.sales,
+    invoices: ar.total === 0 && paid30 === 0,
+    bills: ap.unpaid === 0,
+    credit: !hasEntries,
+    fund: fundTotal === 0,
+  };
+  const kpiShow = { cash: cashNow !== 0, profit: !!cur?.net, owed: ar.total > 0, budget: budgetLimit > 0 };
+  const anyKpi = Object.values(kpiShow).some(Boolean);
 
   const toggleWidget = (id: WidgetId) => update((s) => ({ ...s, ui: { ...s.ui, hiddenWidgets: s.ui.hiddenWidgets.includes(id) ? s.ui.hiddenWidgets.filter((x) => x !== id) : [...s.ui.hiddenWidgets, id] } }));
 
@@ -225,17 +243,14 @@ export default function Dashboard() {
         </div>
         <div className="row">
           <button className="btn ghost sm" onClick={() => setCustomise(true)}><SlidersHorizontal size={15} /> Customise</button>
-          <button className={`btn ghost sm ${privacy ? 'on' : ''}`} onClick={() => update((s) => ({ ...s, ui: { ...s.ui, privacy: !s.ui.privacy } }))} aria-pressed={privacy}>
-            {privacy ? <EyeOff size={15} /> : <Eye size={15} />} Privacy
-          </button>
         </div>
       </div>
 
       <div className="create-row">
         <span className="muted create-label">Create actions</span>
         <div className="chips scroll">
-          {ACTIONS.map((a) => <a key={a.label} className="chip" href={a.href}><a.icon size={15} className="ico" /> {a.label}</a>)}
-          {showAll && MORE_ACTIONS.map((a) => <a key={a.label} className="chip" href={a.href}><a.icon size={15} className="ico" /> {a.label}</a>)}
+          {ACTIONS.map((a) => <a key={a.label} className="chip" href={a.href} onClick={a.href === '#/books?scan' ? (e) => { e.preventDefault(); openReceiptCamera(); } : undefined}><a.icon size={15} className="ico" /> {a.label}</a>)}
+          {showAll && MORE_ACTIONS.map((a) => <a key={a.label} className="chip" href={a.href} onClick={a.href === '#/books?scan' ? (e) => { e.preventDefault(); openReceiptCamera(); } : undefined}><a.icon size={15} className="ico" /> {a.label}</a>)}
           <button className="chip" onClick={() => setShowAll((x) => !x)}><LayoutGrid size={15} className="ico" /> {showAll ? 'Show less' : 'Show all'}</button>
         </div>
       </div>
@@ -251,36 +266,48 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="kpis">
-        <div className="kpi kpi-hero">
+      {!anyKpi && !hasEntries && (
+        <div className="card starter">
+          <h3>Let's get your store started</h3>
+          <p className="muted">Your numbers will show here once you add something. Start with any one of these:</p>
+          <div className="starter-links">
+            <a className="btn" href="#/store?tab=sell"><ShoppingCart size={17} /> Record a sale</a>
+            <a className="btn ghost" href="#/store?tab=products"><Package size={17} /> Add my products</a>
+            <a className="btn ghost" href="#/store?tab=utang"><HandCoins size={17} /> Write down utang</a>
+          </div>
+        </div>
+      )}
+
+      {anyKpi && <div className="kpis">
+        {kpiShow.cash && <div className="kpi kpi-hero">
           <div className="kpi-top"><span>Total cash</span><Delta value={cashChange} /></div>
           <p className="kpi-val">{A(cashNow)}</p>
           <small>Bank, e-wallet and cash drawer · money in vs the 30 days before</small>
           <a className="kpi-foot" href="#/banking">See details <ChevronRight size={15} /></a>
-        </div>
-        <div className="kpi">
+        </div>}
+        {kpiShow.profit && <div className="kpi">
           <div className="kpi-top"><span>Profit this month</span>{profitChange != null && <Delta value={profitChange} />}</div>
           <p className="kpi-val">{A(cur?.net ?? 0)}</p>
           <small className="muted">vs the same days last month</small>
           <a className="kpi-foot" href="#/reports">View report <ChevronRight size={15} /></a>
-        </div>
-        <div className="kpi">
+        </div>}
+        {kpiShow.owed && <div className="kpi">
           <div className="kpi-top"><span>Owed to you</span>{overdueInv.length > 0 && <em className="kpi-badge warn">{overdueInv.length} overdue</em>}</div>
           <p className="kpi-val">{A(ar.total)}</p>
           <small className="muted">Unpaid invoices and utang</small>
           <a className="kpi-foot" href="#/invoices">Collect payments <ChevronRight size={15} /></a>
-        </div>
-        <div className="kpi">
+        </div>}
+        {kpiShow.budget && <div className="kpi">
           <div className="kpi-top"><span>Budget left</span>{budgetLimit > 0 && <em className={`kpi-badge ${budgetSpent > budgetLimit ? 'warn' : ''}`}>{Math.floor((budgetSpent / budgetLimit) * 100)}% used</em>}</div>
           <p className="kpi-val">{A(Math.max(0, budgetLimit - budgetSpent))}</p>
           <small className="muted">{budgetLimit ? `of ${fmt(budgetLimit)} this month` : 'No budgets set yet'}</small>
           <a className="kpi-foot" href="#/budgets">{budgetLimit ? 'Analyse spending' : 'Set a budget'} <ChevronRight size={15} /></a>
-        </div>
-      </div>
+        </div>}
+      </div>}
 
       <h2 className="glance">Business at a glance</h2>
       <div className="widgets">
-        {WIDGETS.filter(([id]) => show(id)).map(([id]) => widgets[id])}
+        {WIDGETS.filter(([id]) => show(id) && !zero[id]).map(([id]) => widgets[id])}
         {WIDGETS.every(([id]) => !show(id)) && <Empty>All widgets are hidden. Use Customise to bring them back.</Empty>}
       </div>
 

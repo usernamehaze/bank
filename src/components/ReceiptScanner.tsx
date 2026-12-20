@@ -3,6 +3,7 @@ import { Camera, FileText, ImageUp, Loader2, ScanLine, CheckCircle2, AlertTriang
 import { useStore } from '../lib/store';
 import { parseReceipt, type ParsedReceipt } from '../lib/receiptParser';
 import { recognizeReceipt, thumbnail, UnreadableImage } from '../lib/ocr';
+import { SCAN_EVENT, takePending } from '../lib/pendingScan';
 import { php, today, uid, cur } from '../lib/format';
 import type { PayMethod } from '../lib/types';
 import { Card, Field } from './ui';
@@ -66,6 +67,15 @@ export function ReceiptScanner({ categories }: { categories: string[] }) {
       setBusy(null);
     }
   };
+
+  // A photo taken from "Scan a receipt" in the + menu: read it right away.
+  useEffect(() => {
+    const run = () => { const f = takePending(); if (f) { cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); onFile(f); } };
+    run();
+    window.addEventListener(SCAN_EVENT, run);
+    return () => window.removeEventListener(SCAN_EVENT, run);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const save = (e: FormEvent) => {
     e.preventDefault();

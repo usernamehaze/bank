@@ -84,7 +84,7 @@ export default function LenderPortal({ onAttach }: { onAttach?: (snap: Snapshot,
               <Field label={`Amount (${cur()})`}><input type="number" min="1000" step="1000" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
               <Field label="Term (months)"><input type="number" min="1" max="60" value={term} onChange={(e) => setTerm(e.target.value)} /></Field>
             </div>
-            {report.snap.score && <p><small>Suggested by the score: up to <b>{php(report.snap.score.recommendedLoan)}</b></small></p>}
+            {report.snap.score && <p><small>Suggested by the score: up to <b className="money">{php(report.snap.score.recommendedLoan)}</b></small></p>}
             <button className="btn" onClick={attach}>Add to applications</button>
           </div>
         )}

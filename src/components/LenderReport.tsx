@@ -57,7 +57,7 @@ export function LenderReport({ snap, fingerprint }: { snap: Snapshot; fingerprin
               <div>
                 <b>{snap.score.grade}</b>
                 <p className="muted"><small>{snap.score.monthsOfRecords} months of records · avg sales {php(snap.score.avgMonthlySales)}/mo · avg net {php(snap.score.avgMonthlyNet)}/mo</small></p>
-                <p><small>Affordable payment: <b>{php(snap.score.affordableMonthlyPayment)}/mo</b> · suggested loan up to <b>{php(snap.score.recommendedLoan)}</b></small></p>
+                <p><small>Affordable payment: <b className="money">{php(snap.score.affordableMonthlyPayment)}/mo</b> · suggested loan up to <b className="money">{php(snap.score.recommendedLoan)}</b></small></p>
               </div>
             </div>
             <table className="figures">

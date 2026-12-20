@@ -114,7 +114,7 @@ export default function Pos() {
         </ul>
       )}
       {problems.length > 0 && <p className="note warn">Not enough stock recorded for: {problems.map((p) => p.product.name).join(', ')}. You can still sell; stock will go negative until you restock.</p>}
-      <div className="cart-total"><span>Total</span><b>{php(total)}</b></div>
+      <div className="cart-total"><span>Total</span><b className="money">{php(total)}</b></div>
       <div className="seg pay-methods">
         {(['cash', 'ewallet', 'bank', 'utang'] as Method[]).map((m) => (
           <button key={m} className={method === m ? 'on' : ''} onClick={() => setMethod(m)}>{{ cash: 'Cash', ewallet: 'E-wallet', bank: 'Bank', utang: 'Utang' }[m]}</button>
@@ -124,7 +124,7 @@ export default function Pos() {
         <div className="cash-row">
           <input type="number" inputMode="decimal" placeholder="Cash received" value={tendered} onChange={(e) => setTendered(e.target.value)} />
           {[20, 50, 100, 500, 1000].filter((b) => b >= total).slice(0, 3).map((b) => <button key={b} className="chip" onClick={() => setTendered(String(b))}>{php(b)}</button>)}
-          {tendered && <span className={change < 0 ? 'neg' : 'change'}>Change: <b>{php(Math.max(0, change))}</b></span>}
+          {tendered && <span className={change < 0 ? 'neg' : 'change'}>Change: <b className="money">{php(Math.max(0, change))}</b></span>}
         </div>
       )}
       {method === 'utang' && (
@@ -172,7 +172,7 @@ export default function Pos() {
       {cart.length > 0 && !cartOpen && (
         <button className="pos-bar" onClick={() => setCartOpen(true)}>
           <span><ShoppingCart size={18} /> {count} item(s)</span>
-          <b>{php(total)} →</b>
+          <b className="money">{php(total)} →</b>
         </button>
       )}
       {cartOpen && (

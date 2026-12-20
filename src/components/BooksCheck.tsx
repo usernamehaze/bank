@@ -34,7 +34,7 @@ export function CashCount({ onDone }: { onDone?: () => void }) {
   if (result !== null) return <p className="cash-result ok"><CheckCircle2 size={16} /> Your cash matches your books. Nice!</p>;
   return (
     <form className="cash-count" onSubmit={submit}>
-      <p className="muted small">{expected < 0 ? <>Your books show <b>less than ₱0</b> in the drawer, so a sale or money you put in is missing.</> : <>Your books say the drawer should have <b>{php(expected)}</b>.</>} Count the bills and coins, then type the total.</p>
+      <p className="muted small">{expected < 0 ? <>Your books show <b>less than ₱0</b> in the drawer, so a sale or money you put in is missing.</> : <>Your books say the drawer should have <b className="money">{php(expected)}</b>.</>} Count the bills and coins, then type the total.</p>
       <div className="row gap">
         <input type="number" min="0" step="0.01" inputMode="decimal" placeholder="Total counted" value={v} onChange={(e) => setV(e.target.value)} aria-label="Cash counted" />
         <button className="btn" disabled={v === ''}><Coins size={16} /> Check</button>
@@ -105,10 +105,10 @@ export function BooksCheckCard({ compact = false }: { compact?: boolean }) {
         </div>
       )}
       <div className="bc-equation" aria-label="What you own minus what you owe">
-        <div><small>What you own</small><b>{php(chk.own)}</b></div><i>−</i>
-        <div><small>What you owe</small><b>{php(chk.owe)}</b></div><i>=</i>
-        <div><small>Yours (owner’s equity)</small><b>{php(chk.own - chk.owe)}</b></div>
-        <div className="bc-cash"><small>Cash in the drawer (by your books)</small><b>{php(chk.cash)}</b></div>
+        <div><small>What you own</small><b className="money">{php(chk.own)}</b></div><i>−</i>
+        <div><small>What you owe</small><b className="money">{php(chk.owe)}</b></div><i>=</i>
+        <div><small>Yours (owner’s equity)</small><b className="money">{php(chk.own - chk.owe)}</b></div>
+        <div className="bc-cash"><small>Cash in the drawer (by your books)</small><b className="money">{php(chk.cash)}</b></div>
       </div>
       {counting && <CashCount onDone={() => setCounting(false)} />}
       {chk.issues.length === 0 ? <p className="muted">Nothing missing that Centimo can see. Count your cash now and then to keep it that way.</p> : (

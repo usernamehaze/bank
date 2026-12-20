@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType, type RefObject } from 'react';
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Bell, BookOpen, Bookmark, BookmarkPlus, Building2, ChevronDown, ChevronRight, ClipboardCheck, CloudLightning, Download, FileBarChart, FileCheck2,
+  AlertTriangle, ArrowLeft, ArrowRight, Bell, BookOpen, Bookmark, BookmarkPlus, Building2, ChevronDown, ChevronRight, ClipboardCheck, CloudLightning, Download, Eye, EyeOff, FileBarChart, FileCheck2,
   FilePlus2, Globe, GraduationCap, HandCoins, Home, Info, Landmark, LayoutGrid, Library, ListChecks, Lock, LogOut, Moon, Package, Palette, PanelLeftClose, PiggyBank, Plane, Plus, Receipt, Repeat, RotateCcw,
   ScanLine, Search, Settings, Share2, ShieldAlert, ShieldCheck, ShoppingCart, Star, Store, Sun, TrendingUp, Truck, Upload, UserRound, Users, Wallet, WifiOff, X, type LucideIcon,
 } from 'lucide-react';
@@ -42,6 +42,7 @@ import { initials, verifyPin } from './lib/account';
 import { usePill } from './components/usePill';
 import { PinWall, requirePin } from './components/PinPrompt';
 import { go, type RouteId } from './lib/nav';
+import { handOver, openReceiptCamera } from './lib/pendingScan';
 
 interface Route { id: RouteId; label: string; short: string; icon: LucideIcon; Page: ComponentType; blurb: string }
 
@@ -140,6 +141,10 @@ export default function App() {
   const searchRef = useClickAway(menu === 'search', close);
   const [look, setLook] = useLook();
   const collapsed = look.nav === 'rail';
+  // Privacy hides peso amounts on every money page. Books and the chart of accounts stay open: you need the numbers there.
+  const moneyPage = !['books', 'accounts', 'security', 'profile'].includes(route);
+  const hideMoney = state.ui.privacy && moneyPage;
+  const togglePrivacy = () => update((s) => ({ ...s, ui: { ...s.ui, privacy: !s.ui.privacy } }));
   const dock = look.nav === 'dock';
   // the old "collapse menu" choice, from before the look settings
   useEffect(() => { if (state.ui.sidebarCollapsed && !localStorage.getItem('centimo.look')) setLook({ nav: 'rail' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -224,7 +229,9 @@ export default function App() {
   };
 
   return (
-    <div className={`shell ${collapsed ? 'collapsed' : ''} ${dock ? 'dock' : ''}`}>
+    <div className={`shell ${collapsed ? 'collapsed' : ''} ${dock ? 'dock' : ''} ${hideMoney ? 'hide-money' : ''}`}>
+      {/* The receipt camera, always mounted so "Scan a receipt" can open it in the same tap */}
+      <input id="scan-camera" type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { handOver(f); if (!window.location.hash.startsWith('#/books')) window.location.hash = '#/books?scan'; } }} />
       <aside className="sidebar">
         <a href="#/" className="brand" title="Back to website">
           <img src="brand/centimo/split-coin-intro-mark.svg" alt="" width={36} height={36} />
@@ -296,6 +303,11 @@ export default function App() {
             <button className={`icon-btn desktop-only ${bookmarked ? 'on' : ''}`} onClick={() => toggleBookmark()} aria-label={bookmarked ? 'Remove bookmark' : 'Bookmark this page'} title={bookmarked ? 'Remove bookmark' : 'Bookmark this page'}>
               <Star size={18} fill={bookmarked ? 'currentColor' : 'none'} />
             </button>
+            {moneyPage && (
+              <button className={`icon-btn privacy-btn ${state.ui.privacy ? 'on' : ''}`} onClick={togglePrivacy} aria-pressed={state.ui.privacy} aria-label={state.ui.privacy ? 'Show money amounts' : 'Hide money amounts'} title={state.ui.privacy ? 'Show amounts' : 'Hide amounts'}>
+                {state.ui.privacy ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            )}
             <button className="tasks-btn" onClick={() => setTasksOpen(true)} aria-label="Tasks">
               <ListChecks size={18} /> <span className="desktop-only">Tasks</span>
               {ongoing.length > 0 && <span className="bell-count">{ongoing.length}</span>}
@@ -468,7 +480,7 @@ function NewMenu({ onClose, inline = false }: { onClose: () => void; inline?: bo
         <div key={col.title}>
           <span className="new-heading">{col.title}</span>
           {col.items.map((it) => (
-            <a key={it.label} href={it.href} role="menuitem" onClick={onClose}><it.icon size={16} /> {it.label}</a>
+            <a key={it.label} href={it.href} role="menuitem" onClick={(e) => { if (it.href === '#/books?scan') { e.preventDefault(); openReceiptCamera(); } onClose(); }}><it.icon size={16} /> {it.label}</a>
           ))}
         </div>
       ))}

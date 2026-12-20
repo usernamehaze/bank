@@ -266,7 +266,7 @@ function PhTax() {
         {(Object.entries(options) as [TaxSettings['incomeTaxOption'], number][]).map(([k, v]) => (
           <div key={k} className={`option-row ${k === best ? 'best' : ''}`}>
             <span>{OPTION_LABEL[k]}{k !== 'eight' && <small className="muted"> + 3% percentage tax</small>}</span>
-            <b>{php(v)}</b>
+            <b className="money">{php(v)}</b>
             {k === best && <Badge kind="good">Lowest</Badge>}
           </div>
         ))}

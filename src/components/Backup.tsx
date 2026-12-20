@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { CloudUpload, Download, HardDriveDownload, History, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, CloudUpload, Download, HardDriveDownload, History, ShieldCheck } from 'lucide-react';
+import { isIOS } from '../lib/device';
 import { useStore } from '../lib/store';
 import { useBank } from '../lib/bankStore';
 import { pinProblem, verifyPin } from '../lib/account';
@@ -59,42 +60,65 @@ export function BackupPanel({ kind }: { kind: BackupKind }) {
   const acct = kind === 'business' ? { salt: state.account.pinSalt, hash: state.account.pinHash } : { salt: bank.pinSalt, hash: bank.pinHash };
   const label = kind === 'business' ? `${state.profile.businessName || 'My business'} · ${state.account.name || state.profile.owner}` : `${bank.institution} · ${bank.officer || 'staff'}`;
 
-  const make = async (to: 'file' | 'cloud') => {
+  // iPhone home-screen apps can't download files, and Safari only opens the Share menu straight from a tap.
+  // So: make the encrypted file first, then a "Save it" button whose tap opens the Share menu or downloads.
+  const [ready, setReady] = useState<BackupFile | null>(null);
+  const done = (f: BackupFile) => { markBackedUp(kind, f.createdAt); setLast(f.createdAt); setReady(null); };
+  const iphone = isIOS();
+
+  const make = async () => {
     const pin = await askPin({
       title: acct.hash ? 'Lock the backup with your PIN' : 'Choose a PIN for this backup',
       reason: acct.hash ? 'The backup file is encrypted with your PIN. Anyone who finds it still needs the PIN to open it.' : 'You have no PIN yet. Choose 4–6 digits and write them down: you’ll need them to restore.',
-      confirm: to === 'cloud' ? 'Save to cloud' : 'Download',
+      confirm: 'Make backup',
       verify: async (p) => (acct.hash ? verifyPin(p, acct.salt, acct.hash) : !pinProblem(p)),
     });
     if (pin === null) return;
     setBusy(true);
-    try {
-      const f = await makeBackup(kind, kind === 'business' ? state : bank, pin, label);
-      if (to === 'cloud') {
-        const r = await shareBackup(f);
-        if (r === 'cancelled') { setBusy(false); return; }
-        if (r === 'unsupported') { downloadBackup(f); flash('Downloaded instead', 'This browser can’t open the Share menu. Upload the downloaded file to Google Drive or iCloud yourself.', 'info'); }
-        else flash('Backup sent', 'Saved where you chose (Google Drive, iCloud Drive, email…). It opens only with your PIN.', 'info');
-      } else {
-        downloadBackup(f);
-        flash('Backup downloaded', 'Keep it somewhere safe, like Google Drive or iCloud. It opens only with your PIN.', 'info');
-      }
-      markBackedUp(kind, f.createdAt);
-      setLast(f.createdAt);
-    } finally { setBusy(false); }
+    try { setReady(await makeBackup(kind, kind === 'business' ? state : bank, pin, label)); }
+    catch { flash('Could not make the backup', 'Please try again.', 'warning'); }
+    finally { setBusy(false); }
+  };
+
+  const saveToPhone = async (f: BackupFile) => {
+    if (iphone && share) {
+      const r = await shareBackup(f);
+      if (r === 'shared') { done(f); flash('Backup saved', 'It opens only with your PIN.', 'info'); }
+      else if (r === 'unsupported') { downloadBackup(f); done(f); }
+      return;
+    }
+    downloadBackup(f); done(f);
+    flash('Backup downloaded', 'It’s in your Downloads. Keep a copy in Google Drive or iCloud too. It opens only with your PIN.', 'info');
+  };
+  const sendToCloud = async (f: BackupFile) => {
+    const r = await shareBackup(f);
+    if (r === 'cancelled') return;
+    if (r === 'unsupported') { downloadBackup(f); done(f); flash('Downloaded instead', 'This browser can’t open the Share menu. Upload the downloaded file to Google Drive or iCloud yourself.', 'info'); return; }
+    done(f); flash('Backup sent', 'Saved where you chose (Google Drive, iCloud Drive, email…). It opens only with your PIN.', 'info');
   };
 
   return (
     <div className="backup-panel">
       <p className="backup-status"><History size={16} aria-hidden /> Last backup: <b>{ago(last)}</b></p>
       <p className="muted small">Your {kind === 'bank' ? 'workspace' : 'records'} live only on this {kind === 'bank' ? 'device' : 'phone'}. If it’s lost, reset or the browser clears its data, a backup is the only way to get them back. Backups are free and encrypted with your PIN.</p>
-      <div className="backup-actions">
-        <button className="btn" onClick={() => make('file')} disabled={busy}><Download size={16} aria-hidden /> Download backup</button>
-        <button className="btn ghost" onClick={() => make('cloud')} disabled={busy} title={share ? 'Opens the Share menu' : 'Downloads the file to upload yourself'}><CloudUpload size={16} aria-hidden /> Save to Google Drive / iCloud</button>
-        <button className="btn ghost" onClick={restore.pick}><HardDriveDownload size={16} aria-hidden /> Restore from a backup</button>
-      </div>
+      {ready ? (
+        <div className="backup-ready" role="status">
+          <b><CheckCircle2 size={16} aria-hidden /> Your backup is ready. Now save it:</b>
+          <div className="backup-actions">
+            <button className="btn" onClick={() => saveToPhone(ready)}><Download size={16} aria-hidden /> {iphone ? 'Save to Files' : 'Download to this device'}</button>
+            {share && <button className="btn ghost" onClick={() => sendToCloud(ready)}><CloudUpload size={16} aria-hidden /> Google Drive / iCloud / email</button>}
+            <button className="btn ghost" onClick={() => setReady(null)}>Cancel</button>
+          </div>
+          {iphone && <p className="muted small">On iPhone, tap <b>Save to Files</b>, then choose a folder such as iCloud Drive or On My iPhone.</p>}
+        </div>
+      ) : (
+        <div className="backup-actions">
+          <button className="btn" onClick={make} disabled={busy}><Download size={16} aria-hidden /> {busy ? 'Making backup…' : 'Make a backup'}</button>
+          <button className="btn ghost" onClick={restore.pick}><HardDriveDownload size={16} aria-hidden /> Restore from a backup</button>
+        </div>
+      )}
       {restore.el}
-      <p className="fine"><ShieldCheck size={13} aria-hidden /> Encrypted on this device (AES-256) before it’s saved. Centimo has no server and never sees your backup.{!share && ' On this browser, “Save to cloud” downloads the file so you can upload it.'}</p>
+      <p className="fine"><ShieldCheck size={13} aria-hidden /> Encrypted on this device (AES-256) before it’s saved. Centimo has no server and never sees your backup.</p>
     </div>
   );
 }

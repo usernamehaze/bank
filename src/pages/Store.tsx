@@ -8,6 +8,7 @@ import Pos from './Pos';
 import Inventory from './Inventory';
 import Invoices from './Invoices';
 import Bills from './Bills';
+import { QuickAdd } from '../components/QuickAdd';
 
 type Tab = 'sell' | 'products' | 'utang' | 'bills';
 const TABS: { id: Tab; label: string; hint: string; icon: typeof Package }[] = [
@@ -54,6 +55,7 @@ export default function Store() {
           </button>
         ))}
       </div>
+      <QuickAdd kind={tab} key={tab} />
       <div role="tabpanel">
         {tab === 'sell' && <Pos />}
         {tab === 'products' && <Inventory />}

@@ -212,6 +212,7 @@ export default function Profile() {
           <button onClick={() => { if (confirm('Reset all data back to the demo store?')) reset(); }}><RotateCcw size={18} /> Reset demo data</button>
           <button className="danger" onClick={logOut}><LogOut size={18} /> Log out</button>
         </div>
+        <p className="muted small app-version">Centimo version {__BUILD__}. It updates itself when you open it.</p>
       </Card>
     </div>
   );

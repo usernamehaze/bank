@@ -15,7 +15,22 @@ import { PinPromptHost } from './components/PinPrompt';
 import { StoreProvider, useStore } from './lib/store';
 import { BankProvider } from './lib/bankStore';
 import { isStandalone } from './lib/device';
+import { registerSW } from 'virtual:pwa-register';
 import './styles.css';
+
+// Keep the installed app up to date: check when it opens, when it comes back to the screen and every hour.
+// A new version installs itself and the page reloads once, so nobody is stuck on an old copy.
+if ('serviceWorker' in navigator) {
+  registerSW({
+    immediate: true,
+    onRegisteredSW(_url, reg) {
+      if (!reg) return;
+      const check = () => { if (navigator.onLine) reg.update().catch(() => {}); };
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      window.setInterval(check, 60 * 60 * 1000);
+    },
+  });
+}
 
 /** Set once someone signs in, signs up or restores on this device. The home-screen app opens on sign-in until then. */
 const SIGNED_IN = 'centimo.signedin';

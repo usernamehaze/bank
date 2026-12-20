@@ -72,7 +72,7 @@ export default function Budgets() {
                       <button className="btn sm" onClick={() => save(s.budget.id)}>Save</button>
                     </span>
                   ) : (
-                    <span className="budget-nums"><b>{php(s.spent)}</b> <small className="muted">of {php(s.budget.limit)}</small>
+                    <span className="budget-nums"><b className="money">{php(s.spent)}</b> <small className="muted">of {php(s.budget.limit)}</small>
                       <button className="link" onClick={() => { setEditing(s.budget.id); setEditVal(String(s.budget.limit)); }}>Edit</button>
                       <button className="icon-btn sm" onClick={() => update((st) => ({ ...st, budgets: st.budgets.filter((b) => b.id !== s.budget.id) }))} aria-label={`Delete ${s.budget.category} budget`}><Trash2 size={14} /></button>
                     </span>

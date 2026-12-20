@@ -60,7 +60,7 @@ export default function Invoices() {
           </div>
           <div className="aging-legend">
             {([['Not yet due', ag.current, 'var(--accent)'], ['1–30 days late', ag.d1_30, 'color-mix(in srgb, var(--gold) 40%, var(--card))'], ['31–60 days', ag.d31_60, 'color-mix(in srgb, var(--gold) 70%, var(--card))'], ['60+ days', ag.d60plus, 'var(--gold)']] as const).map(([label, v, color]) => (
-              <span key={label}><i style={{ background: color }} />{label} <b>{php(v)}</b></span>
+              <span key={label}><i style={{ background: color }} />{label} <b className="money">{php(v)}</b></span>
             ))}
           </div>
         </Card>
@@ -113,7 +113,7 @@ export default function Invoices() {
                   return (
                     <li key={i.id} className={i.id === selected ? 'on' : ''} onClick={() => setSelected(i.id)}>
                       <div><b>{i.number}</b> <small className="muted">{i.kind === 'utang' ? 'Utang' : 'Invoice'}</small><br /><span>{customer(i.customerId)?.name ?? '—'}</span><br /><small className="muted">Due {i.dueDate}</small></div>
-                      <div className="right"><b>{php(invoiceBalance(i) || invoiceTotal(i))}</b><br /><Badge kind={STATUS_BADGE[st][0]}>{STATUS_BADGE[st][1]}</Badge></div>
+                      <div className="right"><b className="money">{php(invoiceBalance(i) || invoiceTotal(i))}</b><br /><Badge kind={STATUS_BADGE[st][0]}>{STATUS_BADGE[st][1]}</Badge></div>
                     </li>
                   );
                 })}
