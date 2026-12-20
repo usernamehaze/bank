@@ -1,72 +1,78 @@
 /**
- * Centi — Centimo's mascot. The split coin from the logo, turned on its side: the top half is the head,
- * the bottom half is the body, and the gap between them is the neck, where Centi wears a tie.
+ * Centi — Centimo's mascot: a brown-and-white aspin (Filipino street dog) with one floppy ear, one perky ear,
+ * a white blaze and a red collar with a gold ₱ coin tag. A loyal guard for your money.
  * Pure SVG + CSS: crisp at any size, nothing to load.
  */
 export type Mood = 'happy' | 'wave' | 'think' | 'wow' | 'cheer' | 'sleep';
 
-// The logo's two halves (same geometry as brand/centimo/split-coin-intro-mark.svg), turned 90° so the slash lies
-// almost flat: it runs from the left, gently down to the right (about 14°), like a collar line.
-const HEAD = 'M43.76 85.01 L63.04 7.68 A40 40 0 0 1 43.76 85.01 Z';
-const BODY = 'M56.24 15 L36.96 92.32 A40 40 0 0 1 56.24 15 Z';
-const TURN = 'rotate(-90 50 50)';
-const NECK = { x: 50, y: 50, angle: 14 }; // centre of the gap, and its tilt
+const FUR = '#b5793f', DARK = '#8c5a2b', CREAM = '#f6ead6', INNER = '#e8b99a', INK = '#1b1208', COLLAR = '#c0392b';
 
-/** `head`: just Centi's head (face and collar knot), no body, arms or feet: for small round spots like the menu. */
+/** `head`: just Centi's head and collar, no body: for small round spots like the menu. */
 export function Mascot({ mood = 'happy', size = 64, className = '', title, head = false }: { mood?: Mood; size?: number; className?: string; title?: string; head?: boolean }) {
   const closed = mood === 'cheer' || mood === 'sleep';
   const up = mood === 'cheer';
+  const waving = mood === 'wave';
+  const eyeY = mood === 'think' ? 94 : 98;
+  const eyeR = mood === 'wow' ? 10 : 8;
   return (
-    <svg className={`mascot m-${mood} ${className}`} width={size} height={size} viewBox={head ? '6 -14 88 88' : '-8 -6 116 112'} role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
+    <svg className={`mascot m-${mood} ${className}`} width={size} height={size} viewBox={head ? '10 18 180 180' : '-18 14 236 236'} role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
       <g className="m-body">
         {!head && <>
-        {/* feet */}
-        <ellipse cx="40" cy="97" rx="9" ry="4.5" className="m-foot" />
-        <ellipse cx="66" cy="97" rx="9" ry="4.5" className="m-foot" />
-        {/* arms, from the body */}
-        <path className="m-arm m-arm-l" d={up ? 'M17 64 Q5 52 8 38' : mood === 'think' ? 'M18 70 Q30 80 40 72' : 'M17 68 Q6 74 3 84'} />
-        <path className="m-arm m-arm-r" d={up || mood === 'wave' ? 'M90 66 Q103 54 99 40' : 'M90 70 Q101 76 104 86'} />
+          {/* tail */}
+          <path d="M146 214 Q182 206 176 170" stroke={FUR} strokeWidth="13" fill="none" strokeLinecap="round" />
+          <circle cx="176" cy="168" r="7.5" fill={CREAM} />
+          {/* body and white chest */}
+          <ellipse cx="100" cy="202" rx="47" ry="40" fill={FUR} />
+          <ellipse cx="100" cy="208" rx="26" ry="29" fill={CREAM} />
+          {/* front legs: the right one waves or cheers */}
+          <path className="m-arm m-arm-l" d={up ? 'M66 186 Q42 166 44 142' : mood === 'think' ? 'M68 190 Q74 212 96 206' : 'M70 192 Q64 220 72 238'} stroke={FUR} strokeWidth="16" fill="none" strokeLinecap="round" />
+          <path className="m-arm m-arm-r" d={up || waving ? 'M134 186 Q158 166 156 140' : 'M130 192 Q136 220 128 238'} stroke={FUR} strokeWidth="16" fill="none" strokeLinecap="round" />
+          {up ? <circle cx="44" cy="140" r="9" fill={CREAM} /> : mood !== 'think' && <ellipse cx="72" cy="240" rx="13" ry="8" fill={CREAM} />}
+          {up || waving ? <circle cx="156" cy="138" r="9" fill={CREAM} /> : <ellipse cx="128" cy="240" rx="13" ry="8" fill={CREAM} />}
         </>}
-        {/* body and head: the two halves of the coin */}
-        <g transform={TURN}>
-          {!head && <path d={BODY} className="m-gold m-lower" />}
-          <path d={HEAD} className="m-gold" />
-        </g>
-        {/* the tie: knot and collar sit in the gap, the blade hangs down the body */}
-        {!head && (
-          <g className="m-tie-swing">
-            <path className="m-tie-blade" d="M48.2 53.6 L53.8 53.6 L57.4 72 L51 79 L44.6 72 Z" />
-            <path className="m-tie-stripe" d="M46.6 63 L55.4 59.6 M46 70.6 L56.4 66.6" />
-          </g>
-        )}
-        <g transform={`rotate(${NECK.angle} ${NECK.x} ${NECK.y})`}>
-          <path className="m-collar" d="M39.5 47.2 L50 50.4 L43 53.6 Z M60.5 47.2 L50 50.4 L57 53.6 Z" />
-          <path className="m-tie-knot" d="M46.2 47.4 L53.8 47.4 L52.6 54 L47.4 54 Z" />
-        </g>
-        {/* face, on the head */}
+        {/* collar (under the head) */}
+        <path d="M58 152 Q100 176 142 152 L142 166 Q100 190 58 166Z" fill={COLLAR} />
+        {/* perky ear, head, floppy ear */}
+        <path d="M150 80 L154 26 L114 58Z" fill={FUR} />
+        <path d="M146 70 L148 40 L124 58Z" fill={INNER} />
+        <ellipse cx="100" cy="106" rx="62" ry="56" fill={FUR} />
+        <path d="M74 58 Q40 50 26 84 Q16 116 30 134 Q44 146 54 124 Q60 98 82 70Z" fill={DARK} />
+        <path d="M100 56 Q90 80 92 110 L108 110 Q110 80 100 56Z" fill={CREAM} />
+        <ellipse cx="100" cy="132" rx="31" ry="22" fill={CREAM} />
+        {/* face */}
         <g className="m-face">
           {closed ? (
             <>
-              <path className="m-line" d="M30 27 Q36 21 42 27" />
-              <path className="m-line" d="M58 27 Q64 21 70 27" />
+              <path className="m-line" d="M68 100 Q78 90 88 100" />
+              <path className="m-line" d="M112 100 Q122 90 132 100" />
             </>
           ) : (
             <g className="m-eyes">
-              <ellipse cx="36" cy={mood === 'think' ? 24 : 27} rx="4.6" ry={mood === 'wow' ? 6.2 : 5.6} className="m-ink" />
-              <ellipse cx="64" cy={mood === 'think' ? 24 : 27} rx="4.6" ry={mood === 'wow' ? 6.2 : 5.6} className="m-ink" />
-              <circle cx="37.6" cy={mood === 'think' ? 22 : 25} r="1.6" fill="#fff" />
-              <circle cx="65.6" cy={mood === 'think' ? 22 : 25} r="1.6" fill="#fff" />
+              <circle cx="78" cy={eyeY} r={eyeR} fill={INK} />
+              <circle cx="122" cy={eyeY} r={eyeR} fill={INK} />
+              <circle cx="81" cy={eyeY - 3} r="2.6" fill="#fff" />
+              <circle cx="125" cy={eyeY - 3} r="2.6" fill="#fff" />
             </g>
           )}
-          <ellipse cx="26" cy="36" rx="5" ry="3" className="m-cheek" />
-          <ellipse cx="74" cy="38" rx="5" ry="3" className="m-cheek" />
-          {mood === 'wow' ? <ellipse cx="50" cy="38.5" rx="4" ry="5" className="m-ink" />
-            : mood === 'think' ? <path className="m-line" d="M44 39 Q50 36 56 38" />
-            : mood === 'sleep' ? <path className="m-line" d="M44 37.5 Q50 40.5 56 37" />
-            : <path className="m-mouth" d="M40 35 Q50 46 60 35 Q50 39.5 40 35 Z" />}
+          {mood === 'think' && <path className="m-line thin" d="M110 80 Q122 74 134 80" />}
+          <ellipse cx="66" cy="120" rx="8" ry="5" className="m-cheek" />
+          <ellipse cx="134" cy="120" rx="8" ry="5" className="m-cheek" />
+          <ellipse cx="100" cy="120" rx="11" ry="7.5" fill={INK} />
+          <ellipse cx="97" cy="118" rx="3" ry="1.8" fill="#fff" opacity=".6" />
+          {mood === 'wow' ? <ellipse cx="100" cy="140" rx="5" ry="6.5" fill={INK} />
+            : mood === 'think' ? <path className="m-line thin" d="M92 136 Q100 133 108 137" />
+            : mood === 'sleep' ? <path className="m-line thin" d="M92 135 Q100 139 108 134" />
+            : up ? <path d="M88 130 Q100 150 112 130 Z" fill={INK} />
+            : <>
+                <path d="M93 136 Q100 154 107 136Z" fill="#e8737a" />
+                <path className="m-line thin" d="M100 127 Q100 137 89 139 M100 127 Q100 137 111 139" />
+              </>}
         </g>
-        {up && !head && <g className="m-spark"><path d="M94 2 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" /><path d="M4 0 l1.5 3.5 3.5 1.5 -3.5 1.5 -1.5 3.5 -1.5 -3.5 -3.5 -1.5 3.5 -1.5z" /></g>}
-        {mood === 'sleep' && <text x="82" y="8" className="m-z">z</text>}
+        {/* coin tag */}
+        <circle cx="100" cy="178" r="14" fill="#e9c349" stroke="#a9841c" strokeWidth="2.5" />
+        <text x="100" y="183.5" textAnchor="middle" fontSize="15.5" fontWeight="800" fill="#7a5c0c" fontFamily="Arial, sans-serif">₱</text>
+        {up && !head && <g className="m-spark"><path d="M186 40 l4 9 9 4 -9 4 -4 9 -4 -9 -9 -4 9 -4z" /><path d="M10 52 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z" /></g>}
+        {mood === 'sleep' && <text x="160" y="40" className="m-z">z</text>}
       </g>
     </svg>
   );

@@ -147,7 +147,7 @@ export function Coach({ tours, progress: prog, setProgress, nudge: candidateNudg
   useEffect(() => { if (nudgeShown) sessionStorage.setItem(NUDGE_KEY, nudgeShown.id); }, [nudgeShown]);
   // the card's real height, so it can be placed clear of the spotlight
   useLayoutEffect(() => { const h = cardRef.current?.offsetHeight; if (h && Math.abs(h - cardH0) > 4) setCardH0(h); });
-  // while a tutorial runs, Centi's corner coin and tips step aside
+  // while a tutorial runs, Centi's corner button and tips step aside
   useEffect(() => { document.body.classList.toggle('coaching', !!run); return () => document.body.classList.remove('coaching'); }, [run]);
 
   if (step && tour && run) {

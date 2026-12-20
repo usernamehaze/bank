@@ -56,7 +56,7 @@ export interface BuddyProps {
 }
 
 /**
- * Centi, the money buddy: a floating coin that opens a chat. It answers from the data on this device, proposes
+ * Centi, the money buddy: a little dog in the corner that opens a chat. It answers from the data on this device, proposes
  * actions (record, open a page, start a tutorial) that you confirm, and never sends anything anywhere.
  */
 export function Buddy({ greet, reply, onRecord, onUndo, subtitle = 'Your money buddy · works offline', placeholder = 'Try "sold 500 gcash" or "who owes me?"' }: BuddyProps) {

@@ -66,9 +66,11 @@ It is saved on the device (`src/lib/look.ts`, `src/components/LookMenu.tsx`).
 
 **One frame for every page.** Every page, business and bank, shares the same layout: on a computer it sits in a rounded app window beside the menu, under a monospace trail (CENTIMO / ACCOUNTING / CHART OF ACCOUNTS), a title and one line on what the page is for, with matching cards, number tiles and table headers.
 
-## 🪙 Centi, the money buddy
+## 🐶 Centi, the money buddy
 
-Centi is Centimo's mascot: the logo's split coin turned on its side, with the top half as its head, the bottom half as its body and a tie in the gap (six moods) and an assistant that lives in the corner of every screen. Tap it and type like you talk, in English, Tagalog or Hiligaynon:
+<img src="docs/screens/centimo/401-mobile-centi-dog.png" width="240" alt="Centi the dog">
+
+Centi is Centimo’s mascot: a brown-and-white aspin (Filipino street dog) with one floppy ear, a white blaze and a red collar with a gold ₱ coin tag (six moods: happy, wave, think, wow, cheer, sleep), and an assistant that lives in the corner of every screen. Tap it and type like you talk, in English, Tagalog or Hiligaynon:
 
 - **Record:** "sold 850 gcash", "gastos 300 pamasahe kahapon". Centi shows what it understood and records it only after you tap *Add it*; *Undo* takes it back.
 - **Ask:** "profit this month", "sales last week", "top expenses", "who owes me?", "bills due", "low stock", "credit score", "tax estimate", "scam alerts".
@@ -83,7 +85,7 @@ It runs entirely on the phone, reading the books saved there (`src/lib/buddy.ts`
 
 Every tutorial can be replayed from *More → Tutorials with Centi* or by asking Centi "tutorials". Brand files: `public/brand/centimo/centi-*.svg`.
 
-**Centi in the side menu.** On a computer, *Ask Centi* sits at the top of the menu (⌘J or Ctrl+J from anywhere) and the chat opens beside the menu, so you can keep moving between pages while it stays open. Centi shows when it is typing. In the collapsed menu it is a coin at the top, and every icon shows its name when you point at it. With the floating dock, and on phones, Centi stays the coin in the corner. The menu shows Centi's head only. The corner coin slides out of the way while you scroll down and comes back when you stop, and it steps aside during a tutorial; a tutorial card is placed next to what it points at, never on top of it.
+**Centi in the side menu.** On a computer, *Ask Centi* sits at the top of the menu (⌘J or Ctrl+J from anywhere) and the chat opens beside the menu, so you can keep moving between pages while it stays open. Centi shows when it is typing. In the collapsed menu it is Centi's head at the top, and every icon shows its name when you point at it. With the floating dock, and on phones, Centi stays in the corner. The menu shows Centi's head only. The corner button slides out of the way while you scroll down and comes back when you stop, and it steps aside during a tutorial; a tutorial card is placed next to what it points at, never on top of it.
 
 **Light menu.** In light mode the side menu turns light too (and stays dark in dark mode), in the business app and the bank workspace.
 

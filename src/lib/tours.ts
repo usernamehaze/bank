@@ -22,7 +22,7 @@ export interface Tour { id: string; name: string; topic: string; route?: string;
 export const TOURS: Record<TourId, Tour> = {
   basics: {
     id: 'basics', topic: 'the basics', name: 'The basics', blurb: 'Home, recording, scam protection and me', steps: [
-      { title: "Hi, I'm Centi!", body: "I'm the little coin who helps you count every centimo. Let me show you the basics. It takes 30 seconds.", mood: 'wave', href: '#/dashboard' },
+      { title: "Hi, I'm Centi!", body: "I'm your loyal money dog. I help you watch every centimo. Let me show you the basics. It takes 30 seconds.", mood: 'wave', href: '#/dashboard' },
       { target: '.tab-new, .new-btn', title: 'Record anything here', body: 'Tap + to add a sale, an expense or an invoice, or to scan a receipt. Everything you record shows up on Home.' },
       { target: 'card:Profit, card:Sales, .content .card', title: 'Your business at a glance', body: 'Sales, spending and profit update by themselves as you record. Tap a card to see more.' },
       { target: '.tabbar a[href="#/security"], .sidebar a[href="#/security"]', title: 'Bantay watches for scams', body: 'Paste a suspicious text or link here to check it. Centimo never asks for your PIN or OTP.' },
