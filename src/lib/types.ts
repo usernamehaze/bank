@@ -192,6 +192,8 @@ export interface Account {
   pinHash?: string; // salted SHA-256 of the PIN; the PIN itself is never stored
   pinSalt?: string;
   kyc: { status: 'none' | 'verified'; idType?: string; idLast4?: string; verifiedAt?: string };
+  /** The mobile number or email was confirmed with a one-time code (Data Privacy Act): which one, how, and when. */
+  contactCheck?: { contact: string; channel: 'sms' | 'email'; at: string };
   funding: FundingSource[];
   referralCode: string;
   notify: { bills: boolean; tax: boolean; scams: boolean; stock: boolean; budgets: boolean };

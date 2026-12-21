@@ -7,6 +7,7 @@ import {
   SlidersHorizontal, Truck, Upload, Wallet, X,
 } from 'lucide-react';
 import { openReceiptCamera } from '../lib/pendingScan';
+import { isVerified } from '../lib/verify';
 import { useStore } from '../lib/store';
 import { monthlySummaries } from '../lib/finance';
 import { scoreBusiness } from '../lib/creditScore';
@@ -133,6 +134,7 @@ export default function Dashboard() {
   const todayFeed = useMemo(() => { const pos = new Map(state.entries.map((e, i) => [e.id, i])); return recentActivity(state, t).filter((a) => a.date === t).sort((a, b) => (pos.get(b.id) ?? -1) - (pos.get(a.id) ?? -1)); }, [state, t]);
   const VERB: Record<string, string> = { inv: 'Remind', bills: 'Pay', bank: 'Review', tax: 'File', stock: 'Restock', sec: 'Check', budget: 'See', aging: 'See' };
   const todo = [
+    ...(state.account.contact && !isVerified(state.account) ? [{ id: 'verify', label: `Verify your ${/@/.test(state.account.contact) ? 'email' : 'mobile number'}`, detail: 'A quick code keeps your personal details private', href: '#/profile?verify', severity: 'info' as const, verb: 'Verify' }] : []),
     ...ongoing.map((o) => ({ ...o, verb: VERB[o.id] ?? 'Open' })),
     ...(hasEntries && state.ui.cashCount?.date !== t ? [{ id: 'count', label: 'Count your cash', detail: `Cash should be ${fmt(expectedCash(state))} · takes 1 minute`, href: '#/accounts?count=1', severity: 'info' as const, verb: 'Count' }] : []),
   ];

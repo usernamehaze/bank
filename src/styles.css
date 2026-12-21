@@ -2299,3 +2299,10 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
 @media (prefers-reduced-motion: reduce) { .onboard *, .coin-rain { animation: none !important; transition: none !important; } .coin-rain { display: none; } }
 .hero-title.register .info-copy { display: none; }
 .hero-title.register .gold-heading { max-width: 15rem; }
+
+/* One-time code check (Data Privacy Act) */
+.verify-sheet .pin-form p b { color: var(--ink); }
+.demo-inbox { display: grid; gap: 4px; text-align: left; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--gold) 12%, var(--card)); border: 1px dashed color-mix(in srgb, var(--gold) 60%, transparent); font-size: 0.86rem; animation: field-in 0.45s cubic-bezier(0.65, 0, 0.25, 1) both; }
+.demo-inbox small { color: var(--muted); font-size: 0.74rem; }
+.demo-inbox b { letter-spacing: 0.18em; color: var(--brand); }
+.code-input { letter-spacing: 0.5em; }

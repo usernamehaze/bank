@@ -13,6 +13,7 @@ import { applyLook } from './lib/look';
 import { captureShare } from './lib/shared';
 import { PinPromptHost } from './components/PinPrompt';
 import Splash from './components/Splash';
+import { VerifyCodeHost } from './components/VerifyCode';
 import { StoreProvider, useStore } from './lib/store';
 import { BankProvider } from './lib/bankStore';
 import { isStandalone } from './lib/device';
@@ -101,6 +102,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <Root />
         {!isSiteRoute() && !isPayRoute() && !isLenderRoute() && !isForBanks() && <Splash />}
         <PinPromptHost />
+        <VerifyCodeHost />
       </BankProvider>
     </StoreProvider>
   </React.StrictMode>,

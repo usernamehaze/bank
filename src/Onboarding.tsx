@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, BadgeCheck, Check, CreditCard, Database, Landmark, Loader2, ShieldCheck, Smartphone, Sparkles } from 'lucide-react';
+import { ArrowLeft, Check, CreditCard, Database, Landmark, Loader2, Smartphone, Sparkles } from 'lucide-react';
 import { useStore } from './lib/store';
 import { emptyState, seedState } from './lib/seed';
 import { JURISDICTIONS } from './lib/jurisdictions';
 import { uid } from './lib/format';
 import type { Account, AppState, FundingSource } from './lib/types';
 import Waves from './components/Waves';
+import { requireVerified } from './components/VerifyCode';
 
 const INDUSTRIES = ['Retail & food', 'Sari-sari store', 'Food & drinks / carinderia', 'Online selling', 'Services (salon, repair, laundry)', 'Agriculture & fishing', 'Transport & delivery', 'Construction & trades', 'Professional services', 'Manufacturing', 'Other'];
 const LEGAL = ['Sole proprietor', 'Partnership', 'Corporation', 'Cooperative', 'Freelancer / self-employed', 'Not registered yet'];
@@ -18,9 +19,9 @@ export const FUNDING_KINDS = [
   { id: 'ewallet', label: 'Mobile wallet', icon: Smartphone, hint: 'Any e-wallet on your phone', field: 'Last 4 digits of the wallet number' },
 ] as const;
 const READY_STEPS = ['Securing your account with your PIN', 'Setting up your chart of accounts', 'Preparing your tax calendar', 'Turning on scam & phishing protection', 'Personalising your home page'];
-const STEPS = ['Information', 'Verification', 'Funding', 'Review'];
+const STEPS = ['Information', 'Funding', 'Review'];
 
-const STEP_SAY = ['Hi! Tell me about your store.', 'Quick check that it’s really you.', 'Where does your money go in and out?', 'Almost done! Check it once.'];
+const STEP_SAY = ['Hi! Tell me about your store.', 'Where does your money go in and out?', 'Almost done! Check it once.'];
 
 type Biz = { businessName: string; industry: string; legalType: string; role: string; employees: string; country: string; location: string };
 
@@ -56,12 +57,6 @@ export default function Onboarding() {
     role: state.profile.role ?? '', employees: state.profile.employees ?? '', country: state.tax.country ?? 'PH', location: state.profile.location,
   });
   const [data, setData] = useState<'keep' | 'demo' | 'fresh'>(fresh ? 'demo' : 'keep');
-  // Step 2: verification (only the ID type and last 4 characters are kept)
-  const [kyc, setKyc] = useState<Account['kyc']>(state.account.kyc ?? { status: 'none' });
-  const [idType, setIdType] = useState(state.account.kyc?.idType ?? '');
-  const [idNumber, setIdNumber] = useState('');
-  const [dob, setDob] = useState('');
-  const [verifying, setVerifying] = useState(false);
   // Step 3: funding
   const [funding, setFunding] = useState<FundingSource[]>(state.account.funding ?? []);
   const [kind, setKind] = useState<FundingSource['kind']>('bank');
@@ -85,25 +80,12 @@ export default function Onboarding() {
   const setB = (k: keyof Biz) => (e: { target: { value: string } }) => setBiz({ ...biz, [k]: e.target.value });
   const bErr = (k: keyof Biz) => tried && !biz[k].trim();
 
-  // ---- Step 3 ----
-  const idDigits = idNumber.replace(/[^0-9a-z]/gi, '');
-  const adult = (() => { if (!dob) return false; const d = new Date(dob); const t = new Date(); t.setFullYear(t.getFullYear() - 18); return d <= t; })();
-  const kycMissing = !idType || idDigits.length < 6 || !adult;
-  const verify = () => {
-    setTried(true);
-    if (kycMissing) return;
-    setVerifying(true);
-    window.setTimeout(() => {
-      setVerifying(false);
-      setKyc({ status: 'verified', idType, idLast4: idDigits.slice(-4).toUpperCase(), verifiedAt: new Date().toISOString() });
-      setIdNumber('');
-    }, 1400);
-  };
-
   // ---- Step 4 ----
   const fk = FUNDING_KINDS.find((k) => k.id === kind)!;
-  const addFunding = () => {
+  const addFunding = async () => {
     setTried(true);
+    if (!provider.trim() || !/^\d{4}$/.test(last4)) return;
+    if (!(await requireVerified('To link a bank, card or wallet,'))) return;
     if (!provider.trim() || !/^\d{4}$/.test(last4)) return;
     setFunding((f) => [...f, { id: uid(), kind, provider: provider.trim(), last4, primary: f.length === 0 }]);
     setProvider(''); setLast4(''); setTried(false);
@@ -113,7 +95,7 @@ export default function Onboarding() {
     const profile = { businessName: biz.businessName.trim(), owner: name.trim(), industry: biz.industry, legalType: biz.legalType, role: biz.role, employees: biz.employees, location: biz.location.trim(), businessType: biz.industry };
     const country = biz.country;
     const nj = JURISDICTIONS.find((j) => j.code === country);
-    const account = (): Account => ({ ...state.account, kyc, funding, referralCode: state.account.referralCode || newReferral(name) });
+    const account = (): Account => ({ ...state.account, funding, referralCode: state.account.referralCode || newReferral(name) });
     let next: AppState;
     if (data === 'fresh') next = emptyState(profile, country);
     else if (data === 'demo') {
@@ -203,34 +185,6 @@ export default function Onboarding() {
 
         {step === 1 && (
           <div className="onboard-step">
-            <h1>Verify it’s you</h1>
-            <p className="muted">Lenders need to know it's really you before they can look at your reports. We keep only the ID type and its last 4 characters.</p>
-            {kyc.status === 'verified' ? (
-              <div className="kyc-done"><BadgeCheck size={30} /><div><b>Identity verified</b><small className="muted">{kyc.idType} ending {kyc.idLast4}</small></div>
-                <button type="button" className="link" onClick={() => setKyc({ status: 'none' })}>Use a different ID</button></div>
-            ) : (
-              <div className="onboard-grid">
-                <label className={`field ${tried && !idType ? 'invalid' : ''}`}><span>ID type *</span>
-                  <select value={idType} onChange={(e) => setIdType(e.target.value)}><option value="">Select…</option>{ID_TYPES.map((x) => <option key={x}>{x}</option>)}</select></label>
-                <label className={`field ${tried && idDigits.length < 6 ? 'invalid' : ''}`}><span>ID number *</span>
-                  <input value={idNumber} onChange={(e) => setIdNumber(e.target.value)} autoComplete="off" />
-                  <small>{tried && idDigits.length < 6 ? <span className="req">Enter the number on your ID</span> : 'Only the last 4 characters are saved.'}</small></label>
-                <label className={`field ${tried && !adult ? 'invalid' : ''}`}><span>Date of birth *</span>
-                  <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} />{tried && !adult && <small className="req">You need to be 18 or older</small>}</label>
-                <div className="field kyc-verify"><span>&nbsp;</span>
-                  <button type="button" className="btn" onClick={verify} disabled={verifying}>{verifying ? <><Loader2 size={16} className="spin" /> Checking…</> : <><BadgeCheck size={16} /> Verify</>}</button></div>
-              </div>
-            )}
-            <p className="fine"><ShieldCheck size={15} /> Demo: no ID is sent anywhere. In a live version this step would use a licensed identity-check provider.</p>
-            <div className="row-between onboard-actions">
-              <button type="button" className="link" onClick={next}>Skip for now</button>
-              <button type="button" className="btn lg" onClick={next} disabled={kyc.status !== 'verified'}>Next</button>
-            </div>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="onboard-step">
             <h1>Link a funding source</h1>
             <p className="muted">Where money comes in and goes out. We save the name and last 4 digits only, never full numbers, PINs or passwords.</p>
             {funding.length > 0 && (
@@ -264,15 +218,14 @@ export default function Onboarding() {
             </div>
           </div>
         )}
-        {step === 3 && (
+        {step === 2 && (
           <div className="onboard-step">
             <h1>Review and finish</h1>
             <p className="muted">Check everything once. You can change any of it later in Profile.</p>
             <dl className="review-list">
               <div><dt>Account</dt><dd><b>{name}</b><small>{contact}</small></dd><span /></div>
               <div><dt>Business</dt><dd><b>{biz.businessName}</b><small>{[biz.industry, biz.legalType, biz.location].filter(Boolean).join(' · ')}</small></dd><button type="button" className="link" onClick={() => setStep(0)}>Edit</button></div>
-              <div><dt>Verification</dt><dd>{kyc.status === 'verified' ? <><b><BadgeCheck size={15} /> Verified</b><small>{kyc.idType} ending {kyc.idLast4}</small></> : <><b>Not yet</b><small>Lenders need this before they can see your reports.</small></>}</dd><button type="button" className="link" onClick={() => setStep(1)}>Edit</button></div>
-              <div><dt>Funding</dt><dd>{funding.length ? <><b>{funding.length} linked</b><small>{funding.map((f) => `${f.provider} •••• ${f.last4}`).join(' · ')}</small></> : <><b>None yet</b><small>You can link one later.</small></>}</dd><button type="button" className="link" onClick={() => setStep(2)}>Edit</button></div>
+              <div><dt>Funding</dt><dd>{funding.length ? <><b>{funding.length} linked</b><small>{funding.map((f) => `${f.provider} •••• ${f.last4}`).join(' · ')}</small></> : <><b>None yet</b><small>You can link one later.</small></>}</dd><button type="button" className="link" onClick={() => setStep(1)}>Edit</button></div>
               <div><dt>Data</dt><dd><b>{data === 'demo' ? 'Sample data' : data === 'fresh' ? 'Start fresh' : 'Keep what I have'}</b><small>{data === 'demo' ? 'Six months of a demo store to explore.' : data === 'fresh' ? 'Empty books.' : 'Only the details above change.'}</small></dd><button type="button" className="link" onClick={() => setStep(0)}>Edit</button></div>
             </dl>
             <button type="button" className="btn lg block" onClick={finish}>Finish setup</button>

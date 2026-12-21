@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { requireVerified } from '../components/VerifyCode';
 import { requirePin } from '../components/PinPrompt';
 import { User, Landmark, AlertTriangle, CheckCircle2, CircleAlert, CalendarClock } from 'lucide-react';
 import { useStore } from '../lib/store';
@@ -39,6 +40,7 @@ export default function Loans() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!amount || !form.purpose.trim()) return;
+    if (!(await requireVerified('Before your application and records go to the lender,'))) return;
     if (!(await requirePin('business', state.account.pinSalt, state.account.pinHash, 'Enter your PIN to apply', 'Your application and records go to the lender.'))) return;
     const loan: LoanApp = {
       id: `L-${1000 + state.loans.length + 1}`,

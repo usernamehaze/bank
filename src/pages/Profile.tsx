@@ -10,6 +10,8 @@ import { uid } from '../lib/format';
 import { FUNDING_KINDS, ID_TYPES } from '../Onboarding';
 import type { Account, FundingSource } from '../lib/types';
 import { Card, Field } from '../components/ui';
+import { requireVerified } from '../components/VerifyCode';
+import { isVerified, maskContact } from '../lib/verify';
 
 const NOTIFY: { key: keyof Account['notify']; label: string; sub: string }[] = [
   { key: 'scams', label: 'Scam & security alerts', sub: 'Phishing links, fake texts, unusual logins' },
@@ -78,6 +80,10 @@ export default function Profile() {
   });
   const makePrimary = (id: string) => setAccount((x) => ({ ...x, funding: x.funding.map((f) => ({ ...f, primary: f.id === id })) }));
 
+  const verified = isVerified(a);
+  /** Personal details: check the code first (once every 30 days), then go ahead. */
+  const guard = (why: string, go: () => void) => async () => { if (await requireVerified(why)) go(); };
+
   const verifyId = () => {
     const d = idNumber.replace(/[^0-9a-z]/gi, '');
     if (d.length < 6) return;
@@ -103,6 +109,7 @@ export default function Profile() {
     flash(r === 'granted' ? 'Phone alerts on' : 'Phone alerts off', r === 'granted' ? 'You will get alerts even when Centimo is in the background.' : 'You can turn them on later in your browser settings.');
   };
 
+  useEffect(() => { if (window.location.hash.includes('verify') && !isVerified(state.account)) void requireVerified('To protect your personal information,').then((ok) => ok && flash('Verified', 'You can now see and change your personal details.')); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (window.location.hash.includes('backup')) window.setTimeout(() => document.getElementById('backup')?.parentElement?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200); }, []);
   return (
     <div className="grid profile">
@@ -118,19 +125,22 @@ export default function Profile() {
           <div className="profile-who">
             <h2>{a.name || state.profile.owner}</h2>
             <p className="muted">{state.profile.role ?? 'Owner'} · {state.profile.businessName}</p>
-            <p className="muted small">{a.contact || 'No contact added'}</p>
+            <p className="muted small">{!a.contact ? 'No contact added' : verified ? a.contact : <>{maskContact(a.contact)} <button className="link" onClick={guard('To show your full mobile number or email,', () => {})}>Show</button></>}</p>
             <div className="row gap wrap">
               {a.kyc.status === 'verified'
                 ? <span className="kyc-badge"><BadgeCheck size={15} /> Verified · {a.kyc.idType} •••• {a.kyc.idLast4}</span>
-                : <button className="kyc-badge off" onClick={() => setKycOpen(true)}><ShieldCheck size={15} /> Not verified, verify now</button>}
+                : <button className="kyc-badge off" onClick={guard('To add your ID,', () => setKycOpen(true))}><ShieldCheck size={15} /> Not verified, verify now</button>}
               <span className="kyc-badge plain"><Lock size={15} /> {a.pinHash ? 'PIN on' : 'No PIN'}</span>
+              {a.contact && (verified
+                ? <span className="kyc-badge"><ShieldCheck size={15} /> {/@/.test(a.contact) ? 'Email' : 'Mobile'} verified</span>
+                : <button className="kyc-badge off" onClick={guard('To protect your personal information,', () => flash('Verified', 'You can now see and change your personal details.'))}><ShieldCheck size={15} /> Verify {/@/.test(a.contact) ? 'email' : 'mobile'} with a code</button>)}
             </div>
           </div>
         )}
-        {!editing && <button className="btn ghost" onClick={() => setEditing(true)}><Pencil size={15} /> Edit profile</button>}
+        {!editing && <button className="btn ghost" onClick={guard('To change your name, mobile number or email,', () => setEditing(true))}><Pencil size={15} /> Edit profile</button>}
       </Card>
 
-      <Card title={<><Wallet size={18} /> Linked accounts</>} action={<button className="btn sm" onClick={() => setAddOpen((o) => !o)}>{addOpen ? 'Cancel' : '+ Link'}</button>}>
+      <Card title={<><Wallet size={18} /> Linked accounts</>} action={<button className="btn sm" onClick={addOpen ? () => setAddOpen(false) : guard('To link a bank, card or wallet,', () => setAddOpen(true))}>{addOpen ? 'Cancel' : '+ Link'}</button>}>
         {a.funding.length === 0 && !addOpen && <p className="muted">No bank, card or wallet linked yet.</p>}
         <ul className="funding-list">
           {a.funding.map((f) => {
@@ -159,7 +169,7 @@ export default function Profile() {
         <div className="sheet-list">
           <button onClick={() => setPinOpen((o) => !o)}><KeyRound size={18} /> {a.pinHash ? 'Change PIN' : 'Set a PIN'}</button>
           {a.pinHash && <button onClick={() => update((s) => ({ ...s, ui: { ...s.ui, locked: true } }))}><Lock size={18} /> Lock now</button>}
-          {a.kyc.status !== 'verified' && <button onClick={() => setKycOpen((o) => !o)}><BadgeCheck size={18} /> Verify identity</button>}
+          {a.kyc.status !== 'verified' && <button onClick={kycOpen ? () => setKycOpen(false) : guard('To add your ID,', () => setKycOpen(true))}><BadgeCheck size={18} /> Verify identity</button>}
           <a href="#/security"><ShieldCheck size={18} /> Security Center</a>
         </div>
         {a.pinHash && <ReauthSetting />}
