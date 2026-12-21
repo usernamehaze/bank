@@ -2265,7 +2265,7 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
 .onb-hero { position: relative; height: 150px; margin: 0 -2rem 0.2rem; background: radial-gradient(circle at 85% 0%, color-mix(in srgb, var(--gold) 30%, transparent), transparent 55%), #0a0a0a; overflow: hidden; color: #fff; }
 .onb-hero .waves { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 92%; animation: waves-up 1s cubic-bezier(0.65, 0, 0.25, 1) both; }
 .onb-centi { position: absolute; right: 22px; top: 8px; z-index: 2; animation: centi-hop 0.8s cubic-bezier(0.65, 0, 0.25, 1) both; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45)); }
-.onb-say { position: absolute; left: 2rem; top: 22px; right: 120px; z-index: 2; display: grid; gap: 2px; animation: field-in 0.6s 0.15s cubic-bezier(0.65, 0, 0.25, 1) both; }
+.onb-say { position: absolute; left: 2rem; top: 22px; right: 2rem; z-index: 2; display: grid; gap: 2px; animation: field-in 0.6s 0.15s cubic-bezier(0.65, 0, 0.25, 1) both; }
 .onb-say small { color: var(--gold); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; font-size: 0.72rem; }
 .onb-say b { font-size: 1.05rem; line-height: 1.3; }
 .onb-slide { display: flex; flex-direction: column; gap: 0.9rem; }
