@@ -23,7 +23,7 @@ export function maskContact(contact = ''): string {
 }
 
 /** True when this account's current mobile number or email was confirmed with a code in the last 30 days. */
-export function isVerified(a: Pick<Account, 'contact' | 'contactCheck'>, now = Date.now()): boolean {
+export function isVerified(a: { contact?: string; contactCheck?: Account['contactCheck'] }, now = Date.now()): boolean {
   const c = a.contactCheck;
   if (!c || !a.contact || norm(c.contact) !== norm(a.contact)) return false;
   return now - new Date(c.at).getTime() < VERIFY_DAYS * 86_400_000;

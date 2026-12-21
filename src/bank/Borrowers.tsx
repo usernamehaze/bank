@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useVerifiedView } from '../components/VerifyCode';
 import { Link2, MessageSquareText, Search, X } from 'lucide-react';
 import { useBank } from '../lib/bankStore';
 import { useStore } from '../lib/store';
@@ -59,12 +60,13 @@ export default function Borrowers() {
 export function BorrowerDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const { loans, borrowers, borrower, patchLoan } = useBank();
   const { flash } = useStore();
+  const ok = useVerifiedView('bank', 'To see this member\u2019s personal and money details,', onClose);
   const [loanOpen, setLoanOpen] = useState<string | null>(null);
   const [remind, setRemind] = useState<string | null>(null);
   useEscape(loanOpen || remind ? () => {} : onClose);
   const b = borrower(id) as Borrower | undefined;
   const t = today();
-  if (!b) return null;
+  if (!b || !ok) return null;
   const ls = loans.filter((l) => l.borrowerId === id);
   const signals = earlyWarnings({ loans, borrowers }, t, php).filter((w) => w.borrowerId === id);
   const live = ls.find((l) => l.status === 'disbursed' && !loanPosition(l, t).closed);

@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, BadgeCheck, Check, Database, Loader2, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowLeft, Check, Database, Loader2, ShieldCheck, Sparkles } from 'lucide-react';
 import { useBank } from '../lib/bankStore';
 import { LENDERS } from '../lib/share';
 import { seedBank } from '../lib/bank';
 import { today } from '../lib/format';
 import { Stepper } from '../Onboarding';
 
-const STEPS = ['Institution', 'Verification', 'Lending setup', 'Review'];
+const STEPS = ['Institution', 'Lending setup', 'Review'];
 const INST_TYPES = ['Rural bank', 'Cooperative', 'Microfinance lender', 'Thrift / savings bank', 'Lending company'];
 const ROLES = ['Loan officer', 'Branch manager', 'Credit analyst', 'Collector', 'Cooperative treasurer'];
 const PRODUCTS = ['Micro-business loan', 'Sari-sari restocking', 'Agri & fishing loan', 'Salary loan', 'Equipment loan', 'Emergency loan'];
 const LANGS = [['hil', 'Hiligaynon'], ['tl', 'Tagalog'], ['en', 'English']] as const;
 const READY = ['Securing the workspace with your staff PIN', 'Loading your loan book', 'Ranking the application queue', 'Turning on early warnings', 'Preparing member scam protection'];
 
-/** #/bank/setup: four short steps after a staff member registers. */
+/** #/bank/setup: three short steps after a staff member registers. The staff ID is added later in Settings, after a code check. */
 export default function BankOnboarding() {
   const { bank, setBank } = useBank();
   const [step, setStep] = useState(0);
@@ -25,11 +25,6 @@ export default function BankOnboarding() {
   const [instType, setInstType] = useState(bank.instType ?? INST_TYPES[0]);
   const [branch, setBranch] = useState(bank.branch ?? '');
   const [role, setRole] = useState(bank.role || ROLES[0]);
-  // 2. Verification (only the last 4 characters of the staff ID are kept)
-  const [staffId, setStaffId] = useState('');
-  const [code, setCode] = useState('');
-  const [verifying, setVerifying] = useState(false);
-  const [verified, setVerified] = useState<{ last4: string; at: string } | null>(bank.staffIdLast4 && bank.verifiedAt ? { last4: bank.staffIdLast4, at: bank.verifiedAt } : null);
   // 3. Lending setup
   const [products, setProducts] = useState<string[]>(bank.products ?? PRODUCTS.slice(0, 3));
   const [lang, setLang] = useState<'hil' | 'tl' | 'en'>(bank.reminderLang ?? 'hil');
@@ -44,13 +39,6 @@ export default function BankOnboarding() {
   }, [phase, done]);
 
   const next = () => { setTried(false); setStep((s) => s + 1); window.scrollTo(0, 0); };
-  const idClean = staffId.replace(/[^0-9a-z]/gi, '');
-  const verify = () => {
-    setTried(true);
-    if (idClean.length < 4 || code.trim().length < 4) return;
-    setVerifying(true);
-    window.setTimeout(() => { setVerifying(false); setVerified({ last4: idClean.slice(-4).toUpperCase(), at: new Date().toISOString() }); setStaffId(''); setCode(''); }, 1300);
-  };
   const toggle = (p: string) => setProducts((xs) => (xs.includes(p) ? xs.filter((x) => x !== p) : [...xs, p]));
 
   const finish = () => {
@@ -58,7 +46,7 @@ export default function BankOnboarding() {
       const base = book === 'demo' ? seedBank(today(), inst) : { ...seedBank(today(), inst), borrowers: [], loans: [], advisories: [] };
       return {
         ...base, institution: inst, officer: s.officer, contact: s.contact, pinHash: s.pinHash, pinSalt: s.pinSalt, role, instType, branch: branch.trim(),
-        staffIdLast4: verified?.last4, verifiedAt: verified?.at, products, reminderLang: lang, setup: true, locked: false,
+        staffIdLast4: s.staffIdLast4, verifiedAt: s.verifiedAt, contactCheck: s.contactCheck, products, reminderLang: lang, setup: true, locked: false,
       };
     });
     setPhase('ready');
@@ -108,28 +96,6 @@ export default function BankOnboarding() {
 
         {step === 1 && (
           <div className="onboard-step">
-            <h1>Verify you’re staff</h1>
-            <p className="muted">Borrowers’ records are sensitive, so we check you work at {inst.replace(' (demo)', '')}. We keep only the last 4 characters of your staff ID.</p>
-            {verified ? (
-              <div className="kyc-done"><BadgeCheck size={30} /><div><b>Staff verified</b><small className="muted">Staff ID ending {verified.last4}</small></div>
-                <button type="button" className="link" onClick={() => setVerified(null)}>Use a different ID</button></div>
-            ) : (
-              <div className="onboard-grid">
-                <label className={`field ${tried && idClean.length < 4 ? 'invalid' : ''}`}><span>Staff / employee ID *</span><input value={staffId} onChange={(e) => setStaffId(e.target.value)} autoComplete="off" /><small>{tried && idClean.length < 4 ? <span className="req">Enter your staff ID</span> : 'Only the last 4 characters are saved.'}</small></label>
-                <label className={`field ${tried && code.trim().length < 4 ? 'invalid' : ''}`}><span>Branch access code *</span><input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" /><small>{tried && code.trim().length < 4 ? <span className="req">Ask your branch manager</span> : 'From your branch manager. Not saved.'}</small></label>
-                <div className="field kyc-verify span-2"><button type="button" className="btn" onClick={verify} disabled={verifying}>{verifying ? <><Loader2 size={16} className="spin" /> Checking…</> : <><BadgeCheck size={16} /> Verify</>}</button></div>
-              </div>
-            )}
-            <p className="fine"><ShieldCheck size={15} /> Demo: nothing is sent anywhere. A live version would check with your institution’s staff directory.</p>
-            <div className="row-between onboard-actions">
-              <button type="button" className="link" onClick={next}>Skip for now</button>
-              <button type="button" className="btn lg" onClick={next} disabled={!verified}>Next</button>
-            </div>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="onboard-step">
             <h1>Lending setup</h1>
             <p className="muted">What you lend and how you talk to members. This shapes the review queue and reminders.</p>
             <div className="field"><span>Loan products you offer</span>
@@ -152,16 +118,15 @@ export default function BankOnboarding() {
           </div>
         )}
 
-        {step === 3 && (
+        {step === 2 && (
           <div className="onboard-step">
             <h1>Review and finish</h1>
             <p className="muted">Check everything once. You can change it later in Settings.</p>
             <dl className="review-list">
               <div><dt>Staff</dt><dd><b>{bank.officer}</b><small>{role} · {bank.contact}</small></dd><span /></div>
               <div><dt>Institution</dt><dd><b>{inst}</b><small>{instType} · {branch}</small></dd><button type="button" className="link" onClick={() => setStep(0)}>Edit</button></div>
-              <div><dt>Verification</dt><dd>{verified ? <><b><BadgeCheck size={15} /> Verified</b><small>Staff ID ending {verified.last4}</small></> : <><b>Not yet</b><small>You can verify later in Settings.</small></>}</dd><button type="button" className="link" onClick={() => setStep(1)}>Edit</button></div>
-              <div><dt>Lending</dt><dd><b>{products.length} product{products.length === 1 ? '' : 's'}</b><small>{products.join(' · ')} · reminders in {LANGS.find(([id]) => id === lang)![1]}</small></dd><button type="button" className="link" onClick={() => setStep(2)}>Edit</button></div>
-              <div><dt>Loan book</dt><dd><b>{book === 'demo' ? 'Demo portfolio' : 'Empty'}</b><small>{book === 'demo' ? 'Fictional data to explore every screen.' : 'Ready for your first application.'}</small></dd><button type="button" className="link" onClick={() => setStep(2)}>Edit</button></div>
+              <div><dt>Lending</dt><dd><b>{products.length} product{products.length === 1 ? '' : 's'}</b><small>{products.join(' · ')} · reminders in {LANGS.find(([id]) => id === lang)![1]}</small></dd><button type="button" className="link" onClick={() => setStep(1)}>Edit</button></div>
+              <div><dt>Loan book</dt><dd><b>{book === 'demo' ? 'Demo portfolio' : 'Empty'}</b><small>{book === 'demo' ? 'Fictional data to explore every screen.' : 'Ready for your first application.'}</small></dd><button type="button" className="link" onClick={() => setStep(1)}>Edit</button></div>
             </dl>
             <button type="button" className="btn lg block" onClick={finish}>Finish setup</button>
           </div>

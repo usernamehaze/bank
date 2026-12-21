@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useVerifiedView } from '../components/VerifyCode';
 import { requirePin } from '../components/PinPrompt';
 import { AlertTriangle, BadgeCheck, Banknote, CheckCircle2, Clock, FileWarning, Link2, MessageSquareText, ShieldAlert, X, XCircle } from 'lucide-react';
 import { useBank } from '../lib/bankStore';
@@ -108,6 +109,7 @@ export function WarningRow({ w, borrower, onOpen }: { w: Warning; borrower?: Bor
 export function LoanDrawer({ loanId, onClose }: { loanId: string; onClose: () => void }) {
   const { loans, borrower, patchLoan, borrowers, bank } = useBank();
   const { flash } = useStore();
+  const ok = useVerifiedView('bank', 'To see this member\u2019s application and personal details,', onClose);
   const l = loans.find((x) => x.id === loanId);
   const b = l ? borrower(l.borrowerId) : undefined;
   useEscape(onClose);
@@ -116,7 +118,7 @@ export function LoanDrawer({ loanId, onClose }: { loanId: string; onClose: () =>
   const [slideKey, setSlideKey] = useState(0);
   const [reason, setReason] = useState('Repayment would be too heavy for current income');
   const signals = useMemo(() => (b ? earlyWarnings({ loans, borrowers }, today(), php).filter((w) => w.borrowerId === b.id && w.loanId !== l?.id) : []), [b, loans, borrowers, l?.id]);
-  if (!l || !b) return null;
+  if (!l || !b || !ok) return null;
   const a = assess(l, b);
   const pos = loanPosition(l, today());
   const t = today();

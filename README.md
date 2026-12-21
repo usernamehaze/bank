@@ -104,7 +104,8 @@ Both forms start with a **Business / Bank or lender** switch, so each kind of us
 | | Business | Bank / lender |
 |---|---|---|
 | Sign up | Name, mobile or email, PIN | Name, work email or mobile, staff PIN |
-| Onboarding (4 steps) | Information → Verification (ID, last 4 kept) → Funding (bank / card / e-wallet, last 4 kept) → Review | Institution → Verification (staff ID, last 4 kept) → Lending setup (products, reminder language, demo or empty loan book) → Review |
+| Onboarding (3 steps) | Information → Funding (bank / card / e-wallet, last 4 kept; code check first) → Review | Institution → Lending setup (products, reminder language, demo or empty loan book) → Review |
+| Code check (Data Privacy Act) | Before showing or changing your contact, linking accounts, adding an ID, applying for a loan or sharing records | Before opening a member's details or application, changing your name, or adding your staff ID (in Settings, last 4 kept) |
 | Lands on | Business dashboard (`#/dashboard`) | Bank workspace (`#/bank/portfolio`) |
 
 Sign-in checks the mobile number or email as well as the PIN. PINs are stored only as salted SHA-256 hashes.
@@ -253,9 +254,10 @@ Setup no longer asks for an ID. Instead, Centimo checks it's really you **at the
 - Centimo sends a **6-digit code** to your mobile number (text) or email, shown masked like `0917•••4567`. The code works for 5 minutes and 5 tries, and you can ask for a new one after 30 seconds.
 - Once confirmed, you aren't asked again for 30 days, or until you change your number or email. Home shows a "Verify your email / mobile number" reminder until then.
 - Only the fact that it was verified (which contact, text or email, and when) is saved. The code itself is never stored.
+- **Bank staff too:** opening a member's details or loan application asks for a code sent to the staff member's work email or mobile. Bank setup no longer has a "Verify staff" step; the staff ID is added in Settings after the code check.
 - **Demo:** this version has no text or email service, so the code appears in a box marked "Demo only: nothing is really sent". A live version would send it through an SMS and email provider.
 
-<p><img src="docs/screens/centimo/703-mobile-setup-link-verify.png" width="220" alt="Code check when linking a bank"> <img src="docs/screens/centimo/701-mobile-verify-code.png" width="220" alt="Enter the 6-digit code"> <img src="docs/screens/centimo/702-mobile-profile-verified.png" width="220" alt="Profile after verifying"></p>
+<p><img src="docs/screens/centimo/703-mobile-setup-link-verify.png" width="220" alt="Code check when linking a bank"> <img src="docs/screens/centimo/701-mobile-verify-code.png" width="220" alt="Enter the 6-digit code"> <img src="docs/screens/centimo/702-mobile-profile-verified.png" width="220" alt="Profile after verifying"> <img src="docs/screens/centimo/711-mobile-bank-verify.png" width="220" alt="Bank staff code check before member details"></p>
 
 ## ✨ Brand intro, sign in and setup animations
 

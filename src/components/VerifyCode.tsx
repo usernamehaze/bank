@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Mail, MessageSquareText, ShieldCheck } from 'lucide-react';
 import { useStore } from '../lib/store';
+import { useBank } from '../lib/bankStore';
 import { hashPin, makeSalt } from '../lib/account';
 import { CODE_TRIES, CODE_TTL_MS, RESEND_MS, channelOf, isVerified, maskContact, newCode } from '../lib/verify';
 
@@ -12,30 +13,49 @@ import { CODE_TRIES, CODE_TTL_MS, RESEND_MS, channelOf, isVerified, maskContact,
  *
  * `requireVerified(reason)` resolves true to go ahead, false if the person cancels.
  */
-type Req = { reason: string; done: (ok: boolean) => void };
+export type Who = 'business' | 'bank';
+type Req = { reason: string; who: Who; done: (ok: boolean) => void };
 let host: ((r: Req) => void) | null = null;
-let verifiedNow: () => boolean = () => false;
+let verifiedNow: (who: Who) => boolean = () => false;
 
-export function requireVerified(reason: string): Promise<boolean> {
-  if (verifiedNow()) return Promise.resolve(true);
-  return new Promise((done) => (host ? host({ reason, done }) : done(false)));
+export function requireVerified(reason: string, who: Who = 'business'): Promise<boolean> {
+  if (verifiedNow(who)) return Promise.resolve(true);
+  return new Promise((done) => (host ? host({ reason, who, done }) : done(false)));
+}
+
+/**
+ * For a page or drawer that shows someone's personal details: asks for the code when it opens.
+ * Returns true once verified; calls onCancel if the person says "Not now".
+ */
+export function useVerifiedView(who: Who, reason: string, onCancel: () => void): boolean {
+  const [ok, setOk] = useState(() => verifiedNow(who));
+  useEffect(() => {
+    if (ok) return;
+    let live = true;
+    void requireVerified(reason, who).then((r) => { if (!live) return; if (r) setOk(true); else onCancel(); });
+    return () => { live = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return ok;
 }
 
 /** Mounted once, inside the store provider. */
 export function VerifyCodeHost() {
   const { state, update } = useStore();
+  const { bank, setBank } = useBank();
   const [req, setReq] = useState<Req | null>(null);
-  verifiedNow = () => isVerified(state.account);
+  verifiedNow = (who) => (who === 'bank' ? isVerified(bank) : isVerified(state.account));
   useEffect(() => { host = (r) => setReq(r); return () => { host = null; }; }, []);
   if (!req) return null;
   const close = (ok: boolean) => { req.done(ok); setReq(null); };
-  const contact = state.account.contact;
+  const contact = (req.who === 'bank' ? bank.contact : state.account.contact) ?? '';
+  const stamp = (c = '') => ({ contact: c, channel: channelOf(c), at: new Date().toISOString() });
   return createPortal(
     <div className="sheet-backdrop pin-backdrop" onClick={() => close(false)}>
       <div className="sheet pin-sheet verify-sheet" role="dialog" aria-modal="true" aria-label="Verify it's you" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-grip" />
-        <CodeForm contact={contact} reason={req.reason} onCancel={() => close(false)} onOk={() => {
-          update((s) => ({ ...s, account: { ...s.account, contactCheck: { contact: s.account.contact, channel: channelOf(s.account.contact), at: new Date().toISOString() } } }));
+        <CodeForm contact={contact} who={req.who} reason={req.reason} onCancel={() => close(false)} onOk={() => {
+          if (req.who === 'bank') setBank((b) => ({ ...b, contactCheck: stamp(b.contact) }));
+          else update((s) => ({ ...s, account: { ...s.account, contactCheck: stamp(s.account.contact) } }));
           close(true);
         }} />
       </div>
@@ -44,7 +64,7 @@ export function VerifyCodeHost() {
   );
 }
 
-function CodeForm({ contact, reason, onOk, onCancel }: { contact: string; reason: string; onOk: () => void; onCancel: () => void }) {
+function CodeForm({ contact, who, reason, onOk, onCancel }: { contact: string; who: Who; reason: string; onOk: () => void; onCancel: () => void }) {
   const ch = channelOf(contact);
   const where = maskContact(contact);
   const [sent, setSent] = useState<{ hash: string; salt: string; at: number; demo: string } | null>(null);
@@ -89,7 +109,7 @@ function CodeForm({ contact, reason, onOk, onCancel }: { contact: string; reason
     <form className="pin-form" onSubmit={submit}>
       <div className="pin-ico">{ch === 'email' ? <Mail size={22} aria-hidden /> : <MessageSquareText size={22} aria-hidden />}</div>
       <h3>Verify it's you</h3>
-      <p className="muted">{reason} we first send a 6-digit code to your {ch === 'email' ? 'email' : 'mobile number'} <b>{where}</b>. The Data Privacy Act asks us to check it's really you.</p>
+      <p className="muted">{reason} we first send a 6-digit code to your {who === 'bank' ? 'work ' : ''}{ch === 'email' ? 'email' : 'mobile number'} <b>{where}</b>. The Data Privacy Act asks us to check it's really you.</p>
       {!sent ? (
         <div className="pin-actions">
           <button type="button" className="btn ghost" onClick={onCancel}>Not now</button>

@@ -2,12 +2,14 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { requirePin } from '../components/PinPrompt';
 import { BackupPanel } from '../components/Backup';
 import { ReauthSetting } from '../components/PinPrompt';
-import { ArrowLeftRight, Lock, RotateCcw } from 'lucide-react';
+import { ArrowLeftRight, BadgeCheck, Lock, RotateCcw, ShieldCheck } from 'lucide-react';
 import { useBank } from '../lib/bankStore';
 import { useStore } from '../lib/store';
 import { hashPin, makeSalt, pinProblem, verifyPin } from '../lib/account';
 import { LENDERS } from '../lib/share';
 import { Field } from '../components/ui';
+import { requireVerified } from '../components/VerifyCode';
+import { isVerified, maskContact } from '../lib/verify';
 
 const ROLES = ['Loan officer', 'Branch manager', 'Credit analyst', 'Collector', 'Cooperative treasurer'];
 
@@ -22,10 +24,22 @@ export default function BankSettings() {
   const [p2, setP2] = useState('');
   const [err, setErr] = useState('');
   const insts = LENDERS.includes(inst) ? LENDERS : [inst, ...LENDERS];
+  const verified = isVerified(bank);
+  const [staffId, setStaffId] = useState('');
+  const idClean = staffId.replace(/[^0-9a-z]/gi, '');
+  const saveStaffId = async (e: FormEvent) => {
+    e.preventDefault();
+    if (idClean.length < 4) return;
+    if (!(await requireVerified('To add your staff ID,', 'bank'))) return;
+    setBank((s) => ({ ...s, staffIdLast4: idClean.slice(-4).toUpperCase(), verifiedAt: new Date().toISOString() }));
+    setStaffId('');
+    flash('Staff ID saved', `Ending ${idClean.slice(-4).toUpperCase()}`);
+  };
 
-  const saveProfile = (e: FormEvent) => {
+  const saveProfile = async (e: FormEvent) => {
     e.preventDefault();
     if (!officer.trim()) return;
+    if (officer.trim() !== bank.officer && !(await requireVerified('To change your name,', 'bank'))) return;
     setBank((s) => ({ ...s, institution: inst, officer: officer.trim(), role }));
     flash('Workspace saved');
   };
@@ -51,6 +65,20 @@ export default function BankSettings() {
         <Field label="Your name"><input value={officer} onChange={(e) => setOfficer(e.target.value)} /></Field>
         <Field label="Role"><select value={role} onChange={(e) => setRole(e.target.value)}>{ROLES.map((r) => <option key={r}>{r}</option>)}</select></Field>
         <button className="btn">Save</button>
+      </form>
+      <form className="card" onSubmit={saveStaffId}>
+        <h3>Your details</h3>
+        <p className="muted small">Work {/@/.test(bank.contact ?? '') ? 'email' : 'mobile'}: {!bank.contact ? 'none' : verified ? bank.contact : <>{maskContact(bank.contact)} <button type="button" className="link" onClick={async () => { await requireVerified('To show your full work email or mobile,', 'bank'); }}>Show</button></>}</p>
+        <div className="row gap wrap">
+          {bank.contact && (verified
+            ? <span className="kyc-badge"><ShieldCheck size={15} /> {/@/.test(bank.contact) ? 'Email' : 'Mobile'} verified</span>
+            : <button type="button" className="kyc-badge off" onClick={async () => { if (await requireVerified('To protect members\u2019 personal information,', 'bank')) flash('Verified', 'You can now open member details.'); }}><ShieldCheck size={15} /> Verify with a code</button>)}
+          {bank.staffIdLast4 && <span className="kyc-badge"><BadgeCheck size={15} /> Staff ID •••• {bank.staffIdLast4}</span>}
+        </div>
+        {!bank.staffIdLast4 && <>
+          <Field label="Staff / employee ID" hint="Only the last 4 characters are saved."><input value={staffId} onChange={(e) => setStaffId(e.target.value)} autoComplete="off" /></Field>
+          <button className="btn" disabled={idClean.length < 4}>Save staff ID</button>
+        </>}
       </form>
       <form className="card" onSubmit={savePin}>
         <h3>Staff PIN</h3>

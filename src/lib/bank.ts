@@ -63,6 +63,8 @@ export interface BankState {
   branch?: string;
   staffIdLast4?: string; // only the last 4 characters of the staff ID are kept
   verifiedAt?: string;
+  /** The staff member's work email or mobile was confirmed with a one-time code (Data Privacy Act). */
+  contactCheck?: { contact: string; channel: 'sms' | 'email'; at: string };
   products?: string[];
   reminderLang?: 'hil' | 'tl' | 'en';
   borrowers: Borrower[];

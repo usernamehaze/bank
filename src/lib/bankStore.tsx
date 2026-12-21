@@ -78,7 +78,7 @@ export function BankProvider({ children }: { children: ReactNode }) {
       update((s) => ({ ...s, loans: s.loans.map((l) => (l.id === id ? { ...l, status: patch.status ?? l.status, officerNotes: patch.notes ?? l.officerNotes, disbursedAt: patch.disbursedAt ?? l.disbursedAt, paymentsMade: patch.payments ? patch.payments.length : l.paymentsMade, creditScore: l.creditScore ?? me.score } : l)) }));
     } else setBank((s) => ({ ...s, loans: s.loans.map((l) => (l.id === id ? { ...l, ...patch } : l)) }));
   };
-  const reset = () => setState((b) => ({ ...seedBank(today()), institution: b.institution, officer: b.officer, role: b.role, pinHash: b.pinHash, pinSalt: b.pinSalt, contact: b.contact, instType: b.instType, branch: b.branch, staffIdLast4: b.staffIdLast4, verifiedAt: b.verifiedAt, products: b.products, reminderLang: b.reminderLang, setup: true }));
+  const reset = () => setState((b) => ({ ...seedBank(today()), institution: b.institution, officer: b.officer, role: b.role, pinHash: b.pinHash, pinSalt: b.pinSalt, contact: b.contact, instType: b.instType, branch: b.branch, staffIdLast4: b.staffIdLast4, verifiedAt: b.verifiedAt, contactCheck: b.contactCheck, products: b.products, reminderLang: b.reminderLang, setup: true }));
 
   return <Ctx.Provider value={{ bank, setBank, loans, borrowers, borrower: (id) => borrowers.find((b) => b.id === id), patchLoan, reset }}>{children}</Ctx.Provider>;
 }
