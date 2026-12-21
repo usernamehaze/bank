@@ -824,7 +824,7 @@ ol.howto { padding-left: 1.2rem; margin: 0.4rem 0 1rem; display: grid; gap: 0.45
 
 /* Home */
 .home { display: flex; flex-direction: column; gap: 1.1rem; }
-.home-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
+.home-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .home-head h1 { font-size: 1.75rem; line-height: 1.15; }
 .btn.ghost.on { background: var(--gold); color: var(--black); }
 .create-row { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
@@ -2212,3 +2212,30 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
 .coa-box ul { list-style: none; margin: 0.4rem 0 0; padding: 0.4rem 0 0; border-top: 1px dashed var(--line); display: grid; gap: 0.2rem; font-size: 0.88rem; }
 .coa-box li { display: flex; justify-content: space-between; gap: 0.6rem; }
 .coa-box li span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Home: today card, big buttons, to-do (easy home) */
+.today-card { border-radius: 22px; padding: 1rem 1.1rem; background: linear-gradient(160deg, color-mix(in srgb, var(--gold) 18%, var(--card)), var(--card)); border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); display: grid; gap: 0.5rem; }
+.today-top { font-weight: 700; color: var(--muted); }
+.today-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; text-align: center; }
+.today-nums small { display: block; color: var(--muted); font-size: 0.82rem; }
+.today-nums b { font-size: clamp(1.15rem, 4.6vw, 1.7rem); font-weight: 800; }
+.money.in { color: var(--ink); } .money.out { color: var(--ink); } .money.gold { color: var(--gold-text, var(--gold)); }
+.big-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem; }
+.big-btn { display: grid; justify-items: center; align-content: center; gap: 0.3rem; min-height: 128px; padding: 0.9rem 0.5rem; border-radius: 22px; background: var(--card); border: 1px solid var(--line, #2a2a2a); color: inherit; text-decoration: none; text-align: center; transition: transform 0.12s; }
+.big-btn:active { transform: scale(0.97); }
+.big-btn b { font-size: 1.25rem; } .big-btn small { color: var(--muted); font-size: 0.82rem; }
+.big-btn svg { color: var(--gold); }
+.big-btn.first { background: var(--gold); color: #1a1503; border-color: var(--gold); }
+.big-btn.first svg, .big-btn.first small { color: #1a1503; }
+@media (max-width: 700px) { .big-btns { grid-template-columns: 1fr 1fr; } .big-btn { min-height: 118px; } }
+.todo-card h3, .today-feed h3 { margin: 0 0 0.5rem; }
+.todo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.todo-list li { display: flex; align-items: center; gap: 0.7rem; padding: 0.65rem 0.7rem; border-radius: 14px; background: var(--raised, transparent); }
+.todo-list .todo-text { flex: 1; min-width: 0; display: grid; } .todo-list small { display: block; }
+.todo-list .btn { flex: none; }
+.today-feed ul { list-style: none; margin: 0; padding: 0; }
+.today-feed li a { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; padding: 0.6rem 0.1rem; border-bottom: 1px solid var(--line, #262626); color: inherit; text-decoration: none; }
+.today-feed li:last-child a { border-bottom: 0; }
+.today-feed li span { display: grid; min-width: 0; } .today-feed li b.money { white-space: nowrap; }
+.todo-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.todo-list li.warning .todo-dot, .todo-list li.critical .todo-dot { background: var(--gold); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 22%, transparent); }

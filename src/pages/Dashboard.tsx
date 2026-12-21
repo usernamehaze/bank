@@ -3,7 +3,7 @@ import { expectedCash } from '../lib/books';
 import { BackupReminder } from '../components/Backup';
 import { BooksCheckCard } from '../components/BooksCheck';
 import {
-  AlertTriangle, ArrowDownRight, ArrowUpRight, ChevronRight, Filter, FilePlus2, HandCoins, Landmark, LayoutGrid, Package, Receipt, ScanLine, ShieldAlert, Search, ShieldCheck, ShoppingCart,
+  AlertTriangle, ArrowDownRight, ArrowUpRight, ChevronRight, Filter, FilePlus2, HandCoins, Landmark, LayoutGrid, Receipt, ScanLine, ShieldAlert, Search, ShieldCheck, ShoppingCart,
   SlidersHorizontal, Truck, Upload, Wallet, X,
 } from 'lucide-react';
 import { openReceiptCamera } from '../lib/pendingScan';
@@ -12,7 +12,7 @@ import { monthlySummaries } from '../lib/finance';
 import { scoreBusiness } from '../lib/creditScore';
 import { monthLabel, php, today } from '../lib/format';
 import { go } from '../lib/nav';
-import { AllCaughtUp, Badge, BarChart, Card, CountUp, Donut, Empty, Progress } from '../components/ui';
+import { Badge, BarChart, Card, CountUp, Donut, Empty, Progress } from '../components/ui';
 import { aging, daysBetween, invoiceBalance, invoiceStatus } from '../lib/invoices';
 import { lowStock } from '../lib/inventory';
 import { ongoingTasks, payablesSummary } from '../lib/accounting';
@@ -22,7 +22,7 @@ import { recentActivity, type ActivityKind } from '../lib/activity';
 import { CashFlowChart } from '../components/CashFlowChart';
 
 const WIDGETS = [
-  ['attention', 'Needs attention'], ['bank', 'Bank accounts'], ['pnl', 'Profit & loss'], ['expenses', 'Expenses'], ['cashflow', 'Cash flow'],
+  ['bank', 'Bank accounts'], ['pnl', 'Profit & loss'], ['expenses', 'Expenses'], ['cashflow', 'Cash flow'],
   ['sales', 'Sales'], ['invoices', 'Invoices'], ['bills', 'Bills to pay'], ['tax', 'Tax filing'], ['credit', 'Loan readiness'], ['security', 'Security'], ['fund', 'Disaster fund'], ['activity', 'Recent activity'],
 ] as const;
 type WidgetId = (typeof WIDGETS)[number][0];
@@ -32,6 +32,12 @@ const ACTIONS = [
   { label: 'Record expense', icon: Receipt, href: '#/books' },
   { label: 'Add bill', icon: Truck, href: '#/bills' },
   { label: 'Ring up a sale', icon: ShoppingCart, href: '#/pos' },
+];
+const BIG = [
+  { label: 'Sale', hint: 'Someone bought', icon: ShoppingCart, href: '#/store?tab=sell' },
+  { label: 'Expense', hint: 'I spent money', icon: Receipt, href: '#/books' },
+  { label: 'Utang', hint: 'Who owes me', icon: HandCoins, href: '#/store?tab=utang' },
+  { label: 'My money', hint: 'Cash, bank, GCash', icon: Wallet, href: '#/banking' },
 ];
 const MORE_ACTIONS = [
   { label: 'Import bank statement', icon: Upload, href: '#/banking' },
@@ -51,6 +57,7 @@ export default function Dashboard() {
   const { state, update } = useStore();
   const [customise, setCustomise] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [showAllTodo, setShowAllTodo] = useState(false);
   const t = today();
   const privacy = state.ui.privacy;
   const A = (n: number) => (privacy ? <span className="masked" aria-label="Hidden">••••</span> : <CountUp value={n} format={php} />);
@@ -121,21 +128,19 @@ export default function Dashboard() {
   const kpiShow = { cash: cashNow !== 0, profit: !!cur?.net, owed: ar.total > 0, budget: budgetLimit > 0 };
   const anyKpi = Object.values(kpiShow).some(Boolean);
 
+  const todayIn = state.entries.filter((e) => e.date === t && e.type === 'sale').reduce((a, e) => a + e.amount, 0);
+  const todayOut = state.entries.filter((e) => e.date === t && e.type === 'expense').reduce((a, e) => a + e.amount, 0);
+  const todayFeed = useMemo(() => { const pos = new Map(state.entries.map((e, i) => [e.id, i])); return recentActivity(state, t).filter((a) => a.date === t).sort((a, b) => (pos.get(b.id) ?? -1) - (pos.get(a.id) ?? -1)); }, [state, t]);
+  const VERB: Record<string, string> = { inv: 'Remind', bills: 'Pay', bank: 'Review', tax: 'File', stock: 'Restock', sec: 'Check', budget: 'See', aging: 'See' };
+  const todo = [
+    ...ongoing.map((o) => ({ ...o, verb: VERB[o.id] ?? 'Open' })),
+    ...(hasEntries && state.ui.cashCount?.date !== t ? [{ id: 'count', label: 'Count your cash', detail: `Cash should be ${fmt(expectedCash(state))} · takes 1 minute`, href: '#/accounts?count=1', severity: 'info' as const, verb: 'Count' }] : []),
+  ];
+
   const toggleWidget = (id: WidgetId) => update((s) => ({ ...s, ui: { ...s.ui, hiddenWidgets: s.ui.hiddenWidgets.includes(id) ? s.ui.hiddenWidgets.filter((x) => x !== id) : [...s.ui.hiddenWidgets, id] } }));
 
   const widgets: Record<WidgetId, ReactNode> = {
     activity: <RecentActivity key="activity" fmt={fmt} />,
-    attention: (
-      <Card title="Needs attention" key="attention">
-        {ongoing.length === 0 ? <AllCaughtUp /> : (
-          <ul className="attn">
-            {ongoing.slice(0, 5).map((o) => (
-              <li key={o.id}><a href={o.href}><Badge kind={o.severity} /><span><b>{o.label}</b><small className="muted">{o.detail}</small></span><ChevronRight size={15} /></a></li>
-            ))}
-          </ul>
-        )}
-      </Card>
-    ),
     bank: (
       <Card title="Bank accounts" key="bank" action={<button className="link" onClick={() => go('banking')}>Go to banking →</button>}>
         <div className="acct-row"><span><b>Bank & e-wallet</b><small className="muted">Balance in Centimo</small></span><b>{A(state.accountBalance)}</b></div>
@@ -234,20 +239,58 @@ export default function Dashboard() {
 
   return (
     <div className={`home ${privacy ? 'privacy' : ''}`}>
-      <BackupReminder kind="business" href="#/profile?backup" />
-      <BooksCheckCard compact />
       <div className="home-head">
         <div>
           <h1>{greeting()}, {state.profile.owner.split(' ')[0] || 'there'}!</h1>
           <small className="muted">{state.profile.businessName}{state.profile.location ? ` · ${state.profile.location}` : ''}</small>
         </div>
         <div className="row">
-          <button className="btn ghost sm" onClick={() => setCustomise(true)}><SlidersHorizontal size={15} /> Customise</button>
+          <button className="icon-btn" onClick={() => setCustomise(true)} aria-label="Customise home" title="Customise home"><SlidersHorizontal size={18} /></button>
         </div>
       </div>
 
+      <div className="today-card">
+        <div className="today-top"><span>Today · {new Date().toLocaleDateString('en-PH', { weekday: 'long', month: 'short', day: 'numeric' })}</span></div>
+        <div className="today-nums">
+          <div><small>Money in</small><b className="money in">{fmt(todayIn)}</b></div>
+          <div><small>Money out</small><b className="money out">{fmt(todayOut)}</b></div>
+          <div><small>Profit today</small><b className="money gold">{fmt(todayIn - todayOut)}</b></div>
+        </div>
+        {(todayIn || todayOut) ? null : <small className="muted">Nothing recorded today yet. Tap a big button below.</small>}
+      </div>
+
+      <div className="big-btns">
+        {BIG.map((b, i) => <a key={b.label} className={`big-btn ${i === 0 ? 'first' : ''}`} href={b.href}><b.icon size={34} strokeWidth={2.2} /><b>{b.label}</b><small>{b.hint}</small></a>)}
+      </div>
+
+      {todo.length > 0 && (
+        <div className="card todo-card">
+          <h3>{Math.min(todo.length, 3)} thing{Math.min(todo.length, 3) > 1 ? 's' : ''} to do today</h3>
+          <ul className="todo-list">
+            {(showAllTodo ? todo : todo.slice(0, 3)).map((o) => (
+              <li key={o.id} className={o.severity}><i className="todo-dot" aria-label={o.severity === "info" ? "Reminder" : "Needs action"} /><div className="todo-text"><b>{o.label}</b><small className="muted">{o.detail}</small></div><a className="btn sm" href={o.href}>{o.verb}</a></li>
+            ))}
+          </ul>
+          {todo.length > 3 && <button className="link" onClick={() => setShowAllTodo((x) => !x)}>{showAllTodo ? 'Show fewer' : `See all ${todo.length}`}</button>}
+        </div>
+      )}
+
+      <BackupReminder kind="business" href="#/profile?backup" />
+      <BooksCheckCard compact />
+
+      {todayFeed.length > 0 && (
+        <div className="card today-feed">
+          <h3>Today so far</h3>
+          <ul>
+            {todayFeed.slice(0, 5).map((a) => (
+              <li key={a.kind + a.id}><a href={a.href}><span><b>{KIND_LABEL[a.kind]} · {a.name}</b><small className="muted">{a.detail}</small></span><b className={`money ${a.kind === 'sale' ? 'in' : a.kind === 'invoice' ? 'gold' : 'out'}`}>{a.kind === 'sale' ? '+' : a.kind === 'invoice' ? '' : '−'}{fmt(Math.abs(a.amount))}</b></a></li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="create-row">
-        <span className="muted create-label">Create actions</span>
+        <span className="muted create-label">More shortcuts</span>
         <div className="chips scroll">
           {ACTIONS.map((a) => <a key={a.label} className="chip" href={a.href} onClick={a.href === '#/books?scan' ? (e) => { e.preventDefault(); openReceiptCamera(); } : undefined}><a.icon size={15} className="ico" /> {a.label}</a>)}
           {showAll && MORE_ACTIONS.map((a) => <a key={a.label} className="chip" href={a.href} onClick={a.href === '#/books?scan' ? (e) => { e.preventDefault(); openReceiptCamera(); } : undefined}><a.icon size={15} className="ico" /> {a.label}</a>)}
@@ -263,18 +306,6 @@ export default function Dashboard() {
             <p>Banks and e-wallets will never ask for your OTP, PIN or password through text, call or chat.</p>
           </div>
           <button className="btn sm" onClick={() => go('security')}>Open Security Center</button>
-        </div>
-      )}
-
-      {!anyKpi && !hasEntries && (
-        <div className="card starter">
-          <h3>Let's get your store started</h3>
-          <p className="muted">Your numbers will show here once you add something. Start with any one of these:</p>
-          <div className="starter-links">
-            <a className="btn" href="#/store?tab=sell"><ShoppingCart size={17} /> Record a sale</a>
-            <a className="btn ghost" href="#/store?tab=products"><Package size={17} /> Add my products</a>
-            <a className="btn ghost" href="#/store?tab=utang"><HandCoins size={17} /> Write down utang</a>
-          </div>
         </div>
       )}
 

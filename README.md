@@ -245,6 +245,20 @@ The mark is a **split coin**: a coin cut on a slant with the right half lifted, 
 
 > Estimates (tax, credit score, loan amount) are for guidance only and are not financial, tax or legal advice. Tax rates follow the TRAIN law schedule effective 2023 (graduated rates, 8% option, 3% percentage tax, 12% VAT, ₱3M threshold). Verify against current BIR rules before filing.
 
+## 🏠 Easy Home screen
+
+Home now starts with what a store owner needs every day:
+
+- **Today card:** money in, money out and profit for today only.
+- **Four big buttons:** Sale, Expense, Utang and My money. One tap each, no menus.
+- **Things to do today:** the top 3 jobs (remind someone who owes you, pay a bill, count your cash), each with its own button.
+- **Today so far:** everything recorded today, newest first.
+
+Charts and reports are still below, under "Business at a glance".
+
+<p><img src="docs/screens/centimo/501-mobile-home-easy.png" width="260" alt="Easy Home on a phone"> <img src="docs/screens/centimo/506-mobile-home-todo.png" width="260" alt="Things to do today"></p>
+<img src="docs/screens/centimo/505-desktop-home-easy.png" width="820" alt="Easy Home on a computer">
+
 ## 🧭 Everyday shortcuts
 
 - **Hide amounts:** one eye button at the top hides every peso amount on money pages (Home, My store, reports, loans and more). Books and the chart of accounts stay visible.
