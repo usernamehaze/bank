@@ -8,7 +8,6 @@ import { today } from './lib/format';
 import { useBank } from './lib/bankStore';
 import { hashPin, makeSalt, pinProblem, verifyPin } from './lib/account';
 import Waves from './components/Waves';
-import { Mascot } from './components/Mascot';
 
 export type Role = 'business' | 'bank';
 type Mode = 'in' | 'up';
@@ -213,7 +212,6 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
             <div className="hero-title login" aria-hidden={mode === 'up'}><h2 className="gold-heading">{c.inHead}</h2><p className="info-copy">{c.inText}</p></div>
             <div className="hero-title register" aria-hidden={mode === 'in'}><h2 className="gold-heading">{c.upHead}</h2><p className="info-copy">{c.upText}</p></div>
           </div>
-          <span key={mode} className="hero-centi"><Mascot head live mood={mode === 'up' ? 'wave' : 'happy'} size={58} /></span>
         </div>
         <div className="auth-forms">
 
