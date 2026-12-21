@@ -245,6 +245,14 @@ The mark is a **split coin**: a coin cut on a slant with the right half lifted, 
 
 > Estimates (tax, credit score, loan amount) are for guidance only and are not financial, tax or legal advice. Tax rates follow the TRAIN law schedule effective 2023 (graduated rates, 8% option, 3% percentage tax, 12% VAT, ₱3M threshold). Verify against current BIR rules before filing.
 
+## ✨ Brand intro, sign in and setup animations
+
+- **Brand intro:** when the app opens, the two halves of the Centimo coin meet, the coin flips and shines, "Centimo" rises letter by letter, then gold waves sweep up and lift away to show the page. It plays once per visit, never blocks a tap, and is skipped for people who turn on "reduce motion".
+- **Sign in / sign up:** a black-and-gold wave header with Centi sitting on the wave. Switching between sign in and sign up (or Business and Bank) reshapes the waves, swaps the title, and slides the forms sideways while each field arrives one by one.
+- **Setup steps:** the wave header changes shape on every step, Centi reacts (waves, thinks, cheers), and steps slide forward or back in the direction you move. Finishing sets off a shower of gold coins.
+
+<p><img src="docs/screens/centimo/601-mobile-splash.png" width="180" alt="Brand intro"> <img src="docs/screens/centimo/602-mobile-sign-in-waves.png" width="180" alt="Sign in"> <img src="docs/screens/centimo/603-mobile-sign-up-waves.png" width="180" alt="Sign up"> <img src="docs/screens/centimo/604-mobile-setup-waves.png" width="180" alt="Setup step"> <img src="docs/screens/centimo/605-mobile-setup-done.png" width="180" alt="Setup done"></p>
+
 ## 🏠 Easy Home screen
 
 Home now starts with what a store owner needs every day:

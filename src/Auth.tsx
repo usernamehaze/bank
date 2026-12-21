@@ -7,6 +7,8 @@ import { seedBank } from './lib/bank';
 import { today } from './lib/format';
 import { useBank } from './lib/bankStore';
 import { hashPin, makeSalt, pinProblem, verifyPin } from './lib/account';
+import Waves from './components/Waves';
+import { Mascot } from './components/Mascot';
 
 export type Role = 'business' | 'bank';
 type Mode = 'in' | 'up';
@@ -195,19 +197,25 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
     window.location.hash = '#/setup?from=signup';
   };
 
-  const switchTo = (m: Mode) => { setMode(m); setErr(''); setTried(false); };
+  const switchTo = (m: Mode) => { setMode(m); setErr(''); setTried(false); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   return (
     <div className={`auth3 role-${role}`}>
       <header className="auth3-top">
         <a href="#/" className="auth3-back"><ArrowLeft size={16} /> Back to website</a>
-        <img src="brand/centimo/split-coin-intro-mark.svg" alt="Centimo" width={36} height={36} />
       </header>
 
       <main className={`auth3-card ${mode === 'up' ? 'active' : ''}`}>
-        <div className="curve c1" aria-hidden="true" />
-        <div className="curve c2" aria-hidden="true" />
-        <div key={`${mode}-${role}`} className="wipe" aria-hidden="true" />
+        <div className="auth-hero">
+          <Waves shape={(mode === 'up' ? 1 : 0) + (role === 'bank' ? 2 : 0)} id="auth" />
+          <div className="hero-brand"><img src="brand/centimo/split-coin-intro-mark.svg" alt="" width={34} height={34} /><b>Centimo</b><span className="info-chip">{role === 'bank' ? <Landmark size={12} /> : <Store size={12} />} {role === 'bank' ? 'Banks' : 'Business'}</span></div>
+          <div className="hero-titles">
+            <div className="hero-title login" aria-hidden={mode === 'up'}><h2 className="gold-heading">{c.inHead}</h2><p className="info-copy">{c.inText}</p></div>
+            <div className="hero-title register" aria-hidden={mode === 'in'}><h2 className="gold-heading">{c.upHead}</h2><p className="info-copy">{c.upText}</p></div>
+          </div>
+          <span key={mode} className="hero-centi"><Mascot head live mood={mode === 'up' ? 'wave' : 'happy'} size={58} /></span>
+        </div>
+        <div className="auth-forms">
 
         {/* ---------- Sign in ---------- */}
         <section className="form-box login" aria-label="Sign in" ref={loginRef}>
@@ -243,12 +251,6 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
           </form>
         </section>
 
-        <aside className="info-content login" aria-hidden={mode === 'up'}>
-          <span className="info-chip">{role === 'bank' ? <Landmark size={13} /> : <Store size={13} />} Centimo for {role === 'bank' ? 'Banks' : 'Business'}</span>
-          <h2 className="gold-heading">{c.inHead}</h2>
-          <p className="info-copy">{c.inText}</p>
-          <ul className="info-points">{c.points.map(([Icon, t]) => <li key={t}><Icon size={14} /> {t}</li>)}</ul>
-        </aside>
 
         {/* ---------- Register ---------- */}
         <section className="form-box register" aria-label="Create account" ref={regRef}>
@@ -268,13 +270,7 @@ export default function Auth({ initialRole, initialMode }: { initialRole?: Role;
             <p className="switch-row">Already have an account? <button type="button" className="switch-btn" onClick={() => switchTo('in')}>Sign in</button></p>
           </form>
         </section>
-
-        <aside className="info-content register" aria-hidden={mode === 'in'}>
-          <span className="info-chip">{role === 'bank' ? <Landmark size={13} /> : <Store size={13} />} Centimo for {role === 'bank' ? 'Banks' : 'Business'}</span>
-          <h2 className="gold-heading">{c.upHead}</h2>
-          <p className="info-copy">{c.upText}</p>
-          <div className="info-steps"><small>Next, 4 quick steps</small><ol>{c.next.map((s) => <li key={s}>{s}</li>)}</ol></div>
-        </aside>
+        </div>
       </main>
 
       <p className="auth3-foot"><BadgeCheck size={14} /> PINs are stored only as a salted hash on this device. Centimo never asks for your PIN or OTP.</p>

@@ -5,6 +5,8 @@ import { emptyState, seedState } from './lib/seed';
 import { JURISDICTIONS } from './lib/jurisdictions';
 import { uid } from './lib/format';
 import type { Account, AppState, FundingSource } from './lib/types';
+import Waves from './components/Waves';
+import { Mascot } from './components/Mascot';
 
 const INDUSTRIES = ['Retail & food', 'Sari-sari store', 'Food & drinks / carinderia', 'Online selling', 'Services (salon, repair, laundry)', 'Agriculture & fishing', 'Transport & delivery', 'Construction & trades', 'Professional services', 'Manufacturing', 'Other'];
 const LEGAL = ['Sole proprietor', 'Partnership', 'Corporation', 'Cooperative', 'Freelancer / self-employed', 'Not registered yet'];
@@ -18,6 +20,9 @@ export const FUNDING_KINDS = [
 ] as const;
 const READY_STEPS = ['Securing your account with your PIN', 'Setting up your chart of accounts', 'Preparing your tax calendar', 'Turning on scam & phishing protection', 'Personalising your home page'];
 const STEPS = ['Information', 'Verification', 'Funding', 'Review'];
+
+const STEP_MOOD = ['wave', 'think', 'happy', 'cheer'] as const;
+const STEP_SAY = ['Hi! Tell me about your store.', 'Quick check that it’s really you.', 'Where does your money go in and out?', 'Almost done! Check it once.'];
 
 type Biz = { businessName: string; industry: string; legalType: string; role: string; employees: string; country: string; location: string };
 
@@ -38,7 +43,9 @@ export function Stepper({ step, steps = STEPS }: { step: number; steps?: string[
 export default function Onboarding() {
   const { state, replace } = useStore();
   const hasPin = !!state.account.pinHash;
-  const [step, setStep] = useState(0);
+  const [step, setStepRaw] = useState(0);
+  const [dir, setDir] = useState<'fwd' | 'back'>('fwd');
+  const setStep = (n: number | ((s: number) => number)) => setStepRaw((cur) => { const v = typeof n === 'function' ? n(cur) : n; setDir(v < cur ? 'back' : 'fwd'); return v; });
   const [tried, setTried] = useState(false);
   // The account (name, contact, PIN) is created on the sign-up card first.
   useEffect(() => { if (!hasPin) window.location.hash = '#/signup'; }, [hasPin]);
@@ -64,6 +71,7 @@ export default function Onboarding() {
   const [last4, setLast4] = useState('');
 
   const [phase, setPhase] = useState<'steps' | 'ready'>('steps');
+  useEffect(() => { window.scrollTo(0, 0); }, [phase]);
   const [done, setDone] = useState(0);
   useEffect(() => {
     if (phase !== 'ready' || done >= READY_STEPS.length) return;
@@ -125,7 +133,9 @@ export default function Onboarding() {
     const finished = done >= READY_STEPS.length;
     return (
       <div className="onboard">
-        <div className="onboard-card ready">
+        <div className={`onboard-card ready ${finished ? 'finished' : ''}`}>
+          {finished && <div className="coin-rain" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 7) * 0.09}s`, animationDuration: `${1.4 + (i % 4) * 0.25}s` }} />)}</div>}
+          <span key={finished ? 'yay' : 'wait'} className="ready-centi"><Mascot live mood={finished ? 'cheer' : 'think'} size={96} /></span>
           <img className="ready-logo" src={`brand/centimo/split-coin-intro-${document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'}.svg`} alt="Centimo" />
           <h1>{finished ? `You're all set, ${name.trim().split(' ')[0]}!` : 'Getting everything ready'}</h1>
           <p className="muted">{finished ? `${biz.businessName} is ready to go.` : 'This only takes a moment.'}</p>
@@ -144,7 +154,12 @@ export default function Onboarding() {
 
   return (
     <div className="onboard">
-      <div className="onboard-card">
+      <div className="onboard-card has-hero">
+        <div className="onb-hero">
+          <Waves shape={step + 1} id="onb" />
+          <span key={step} className="onb-centi"><Mascot live mood={STEP_MOOD[step]} size={70} /></span>
+          <div key={`t${step}`} className="onb-say"><small>Step {step + 1} of {STEPS.length}</small><b>{STEP_SAY[step]}</b></div>
+        </div>
         <div className="row-between">
           {step === 0
             ? <a href="#/" className="link onboard-back"><ArrowLeft size={16} /> Back to website</a>
@@ -152,6 +167,7 @@ export default function Onboarding() {
           <img src="brand/centimo/split-coin-intro-mark.svg" alt="" width={40} height={40} />
         </div>
         <Stepper step={step} />
+        <div key={step} className={`onb-slide ${dir}`}>
 
         {step === 0 && (
           <form className="onboard-step" onSubmit={(e) => { e.preventDefault(); setTried(true); if (!bizMissing.length) next(); }} noValidate>
@@ -266,6 +282,7 @@ export default function Onboarding() {
             <button type="button" className="btn lg block" onClick={finish}>Finish setup</button>
           </div>
         )}
+        </div>
       </div>
     </div>
   );
