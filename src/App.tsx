@@ -134,6 +134,9 @@ export default function App() {
   const current = R(route);
   const [openApps, setOpenApps] = useState<string[]>(() => APPS.filter((a) => a.items.includes(routeFromHash())).map((a) => a.id));
   const [bookmarksOpen, setBookmarksOpen] = useState(true);
+  // The workspace builds itself in once per visit: menu slides in, cards rise, numbers count, bars grow.
+  const [build, setBuild] = useState(() => { try { if (sessionStorage.getItem('centimo.build') && !/[?&]build/.test(window.location.hash)) return false; sessionStorage.setItem('centimo.build', '1'); } catch { /* private mode */ } return true; });
+  useEffect(() => { if (!build) return; const t = setTimeout(() => setBuild(false), 2600); return () => clearTimeout(t); }, [build]);
   const close = useRef(() => setMenu(null)).current;
   const bellRef = useClickAway(menu === 'bell', close);
   const newRef = useClickAway(menu === 'new', close);
@@ -229,7 +232,7 @@ export default function App() {
   };
 
   return (
-    <div className={`shell ${collapsed ? 'collapsed' : ''} ${dock ? 'dock' : ''} ${hideMoney ? 'hide-money' : ''}`}>
+    <div className={`shell ${build ? 'build' : ''} ${collapsed ? 'collapsed' : ''} ${dock ? 'dock' : ''} ${hideMoney ? 'hide-money' : ''}`}>
       {/* The receipt camera, always mounted so "Scan a receipt" can open it in the same tap */}
       <input id="scan-camera" type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { handOver(f); if (!window.location.hash.startsWith('#/books')) window.location.hash = '#/books?scan'; } }} />
       <aside className="sidebar">

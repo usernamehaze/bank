@@ -259,6 +259,20 @@ Setup no longer asks for an ID. Instead, Centimo checks it's really you **at the
 
 <p><img src="docs/screens/centimo/703-mobile-setup-link-verify.png" width="220" alt="Code check when linking a bank"> <img src="docs/screens/centimo/701-mobile-verify-code.png" width="220" alt="Enter the 6-digit code"> <img src="docs/screens/centimo/702-mobile-profile-verified.png" width="220" alt="Profile after verifying"> <img src="docs/screens/centimo/711-mobile-bank-verify.png" width="220" alt="Bank staff code check before member details"></p>
 
+## 🎬 Home builds itself when you open the app
+
+The first time you open Centimo in a visit, the screen puts itself together: the black menu slides in and fills up, the top bar drops down, then the Today card, the big buttons and the to-do list rise one after another. Numbers count up from zero, and the money cards draw small bars for the last 14 days (gold = money in, grey = a day you lost money). The budget card shows a striped bar for how much of the budget is used.
+
+It plays once per visit. Going back to Home later stays quick. People who turn on "reduce motion" on their phone see no animation.
+
+| Building (desktop) | Done (desktop) | Money cards |
+|---|---|---|
+| ![](docs/screens/centimo/801-build-mid.png) | ![](docs/screens/centimo/802-build-done.png) | ![](docs/screens/centimo/803-money-cards.png) |
+
+| Building (phone) | Done (phone) |
+|---|---|
+| ![](docs/screens/centimo/811-build-mid.png) | ![](docs/screens/centimo/812-build-done.png) |
+
 ## ✨ Brand intro, sign in and setup animations
 
 - **Brand intro:** when the app opens, the two halves of the Centimo coin meet, the coin flips and shines, "Centimo" rises letter by letter, then gold waves sweep up and lift away to show the page. It plays once per visit, never blocks a tap, and is skipped for people who turn on "reduce motion".

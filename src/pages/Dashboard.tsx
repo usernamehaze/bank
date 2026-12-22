@@ -128,6 +128,14 @@ export default function Dashboard() {
   };
   const kpiShow = { cash: cashNow !== 0, profit: !!cur?.net, owed: ar.total > 0, budget: budgetLimit > 0 };
   const anyKpi = Object.values(kpiShow).some(Boolean);
+  // Last 14 days, oldest first: money in, and money in minus money out, for the small bars on the cards.
+  const days14 = useMemo(() => Array.from({ length: 14 }, (_, i) => {
+    const n = 13 - i;
+    const on = state.entries.filter((e) => daysBetween(e.date, t) === n);
+    const inn = on.filter((e) => e.type === 'sale').reduce((a, e) => a + e.amount, 0);
+    const out = on.filter((e) => e.type === 'expense').reduce((a, e) => a + e.amount, 0);
+    return { inn, net: inn - out };
+  }), [state.entries, t]);
 
   const todayIn = state.entries.filter((e) => e.date === t && e.type === 'sale').reduce((a, e) => a + e.amount, 0);
   const todayOut = state.entries.filter((e) => e.date === t && e.type === 'expense').reduce((a, e) => a + e.amount, 0);
@@ -254,9 +262,9 @@ export default function Dashboard() {
       <div className="today-card">
         <div className="today-top"><span>Today · {new Date().toLocaleDateString('en-PH', { weekday: 'long', month: 'short', day: 'numeric' })}</span></div>
         <div className="today-nums">
-          <div><small>Money in</small><b className="money in">{fmt(todayIn)}</b></div>
-          <div><small>Money out</small><b className="money out">{fmt(todayOut)}</b></div>
-          <div><small>Profit today</small><b className="money gold">{fmt(todayIn - todayOut)}</b></div>
+          <div><small>Money in</small><b className="money in">{A(todayIn)}</b></div>
+          <div><small>Money out</small><b className="money out">{A(todayOut)}</b></div>
+          <div><small>Profit today</small><b className="money gold">{A(todayIn - todayOut)}</b></div>
         </div>
         {(todayIn || todayOut) ? null : <small className="muted">Nothing recorded today yet. Tap a big button below.</small>}
       </div>
@@ -315,12 +323,14 @@ export default function Dashboard() {
         {kpiShow.cash && <div className="kpi kpi-hero">
           <div className="kpi-top"><span>Total cash</span><Delta value={cashChange} /></div>
           <p className="kpi-val">{A(cashNow)}</p>
+          <Spark values={days14.map((d) => d.inn)} label="Money in, last 14 days" />
           <small>Bank, e-wallet and cash drawer · money in vs the 30 days before</small>
           <a className="kpi-foot" href="#/banking">See details <ChevronRight size={15} /></a>
         </div>}
         {kpiShow.profit && <div className="kpi">
           <div className="kpi-top"><span>Profit this month</span>{profitChange != null && <Delta value={profitChange} />}</div>
           <p className="kpi-val">{A(cur?.net ?? 0)}</p>
+          <Spark values={days14.map((d) => d.net)} label="Profit each day, last 14 days" />
           <small className="muted">vs the same days last month</small>
           <a className="kpi-foot" href="#/reports">View report <ChevronRight size={15} /></a>
         </div>}
@@ -333,6 +343,7 @@ export default function Dashboard() {
         {kpiShow.budget && <div className="kpi">
           <div className="kpi-top"><span>Budget left</span>{budgetLimit > 0 && <em className={`kpi-badge ${budgetSpent > budgetLimit ? 'warn' : ''}`}>{Math.floor((budgetSpent / budgetLimit) * 100)}% used</em>}</div>
           <p className="kpi-val">{A(Math.max(0, budgetLimit - budgetSpent))}</p>
+          {budgetLimit > 0 && <div className={`goal-bar ${budgetSpent > budgetLimit ? 'over' : ''}`} role="img" aria-label={`${Math.floor((budgetSpent / budgetLimit) * 100)}% of budget used`}><i style={{ width: `${Math.min(100, (budgetSpent / budgetLimit) * 100)}%` }} /></div>}
           <small className="muted">{budgetLimit ? `of ${fmt(budgetLimit)} this month` : 'No budgets set yet'}</small>
           <a className="kpi-foot" href="#/budgets">{budgetLimit ? 'Analyse spending' : 'Set a budget'} <ChevronRight size={15} /></a>
         </div>}
@@ -358,6 +369,16 @@ export default function Dashboard() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Small bar strip like a heartbeat of the shop. Losing days dip below the line in a soft colour. */
+function Spark({ values, label }: { values: number[]; label: string }) {
+  const max = Math.max(1, ...values.map(Math.abs));
+  return (
+    <div className="spark" role="img" aria-label={label}>
+      {values.map((v, i) => <i key={i} className={`${v < 0 ? 'neg' : ''} ${i === values.length - 1 ? 'now' : ''}`} style={{ height: `${Math.max(6, (Math.abs(v) / max) * 100)}%`, ['--d' as string]: `${i * 35}ms` }} />)}
     </div>
   );
 }
