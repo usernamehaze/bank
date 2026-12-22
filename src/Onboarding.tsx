@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { CardWallet, MoneyCard, rememberFlyFrom } from './components/CardWallet';
 import { ArrowLeft, Check, CreditCard, Database, Landmark, Loader2, Smartphone, Sparkles } from 'lucide-react';
 import { useStore } from './lib/store';
 import { emptyState, seedState } from './lib/seed';
@@ -82,11 +83,13 @@ export default function Onboarding() {
 
   // ---- Step 4 ----
   const fk = FUNDING_KINDS.find((k) => k.id === kind)!;
+  const previewRef = useRef<HTMLDivElement>(null);
   const addFunding = async () => {
     setTried(true);
     if (!provider.trim() || !/^\d{4}$/.test(last4)) return;
     if (!(await requireVerified('To link a bank, card or wallet,'))) return;
     if (!provider.trim() || !/^\d{4}$/.test(last4)) return;
+    rememberFlyFrom(previewRef.current);
     setFunding((f) => [...f, { id: uid(), kind, provider: provider.trim(), last4, primary: f.length === 0 }]);
     setProvider(''); setLast4(''); setTried(false);
   };
@@ -187,18 +190,8 @@ export default function Onboarding() {
           <div className="onboard-step">
             <h1>Link a funding source</h1>
             <p className="muted">Where money comes in and goes out. We save the name and last 4 digits only, never full numbers, PINs or passwords.</p>
-            {funding.length > 0 && (
-              <ul className="funding-list">
-                {funding.map((f) => {
-                  const K = FUNDING_KINDS.find((k) => k.id === f.kind)!;
-                  return (
-                    <li key={f.id}><span className="fs-icon"><K.icon size={18} /></span><span><b>{f.provider}</b><small className="muted">{K.label} •••• {f.last4}</small></span>
-                      {f.primary && <em className="chip">Primary</em>}
-                      <button type="button" className="link" onClick={() => setFunding((xs) => { const rest = xs.filter((x) => x.id !== f.id); return rest.map((x, i) => ({ ...x, primary: f.primary ? i === 0 : x.primary })); })}>Remove</button></li>
-                  );
-                })}
-              </ul>
-            )}
+            <CardWallet items={funding} holder={name} onPrimary={(id) => setFunding((xs) => xs.map((x) => ({ ...x, primary: x.id === id })))}
+              onRemove={(id) => setFunding((xs) => { const gone = xs.find((x) => x.id === id); const rest = xs.filter((x) => x.id !== id); return rest.map((x, i) => ({ ...x, primary: gone?.primary ? i === 0 : x.primary })); })} />
             <div className="onboard-data">
               {FUNDING_KINDS.map((k) => (
                 <label key={k.id} className={`option-card ${kind === k.id ? 'on' : ''}`}>
@@ -207,6 +200,7 @@ export default function Onboarding() {
                 </label>
               ))}
             </div>
+            <MoneyCard kind={kind} provider={provider.trim()} last4={last4} holder={name} preview innerRef={previewRef} />
             <div className="onboard-grid">
               <label className={`field ${tried && !provider.trim() ? 'invalid' : ''}`}><span>{kind === 'bank' ? 'Bank name' : kind === 'card' ? 'Issuing bank' : 'Wallet name'}</span><input value={provider} onChange={(e) => setProvider(e.target.value)} placeholder={kind === 'ewallet' ? 'e.g. my e-wallet' : 'e.g. my rural bank'} /></label>
               <label className={`field ${tried && !/^\d{4}$/.test(last4) ? 'invalid' : ''}`}><span>{fk.field}</span><input inputMode="numeric" maxLength={4} value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, ''))} placeholder="1234" />{tried && !/^\d{4}$/.test(last4) && <small className="req">Enter exactly 4 digits</small>}</label>

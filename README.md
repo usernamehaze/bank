@@ -259,6 +259,19 @@ Setup no longer asks for an ID. Instead, Centimo checks it's really you **at the
 
 <p><img src="docs/screens/centimo/703-mobile-setup-link-verify.png" width="220" alt="Code check when linking a bank"> <img src="docs/screens/centimo/701-mobile-verify-code.png" width="220" alt="Enter the 6-digit code"> <img src="docs/screens/centimo/702-mobile-profile-verified.png" width="220" alt="Profile after verifying"> <img src="docs/screens/centimo/711-mobile-bank-verify.png" width="220" alt="Bank staff code check before member details"></p>
 
+## 💳 Bank, card and wallet cards
+
+Linked accounts in Profile (and in setup) now look like real cards in a wallet: a black debit card with a gold chip, a dark-gold bank card, and a gold mobile wallet card. Only the name you typed and the **last 4 digits** ever show. Centimo never asks for or saves a full card or account number.
+- **Live preview:** while you type the bank name and last 4 digits, a card fills in above the form. Each digit pops in.
+- **Linking:** tap Link and the preview card flies into the wallet, flips into place and shines once.
+- **Wallet stack:** cards stack like a real wallet. Tap one to pull it out and see **Make primary** or **Unlink**.
+- **Unlinking:** the card slides out to the side and the others close the gap.
+- Banks and wallets in the demo are made-up names marked "(demo)". No real bank logos are used.
+
+| Typing | Flying in | Wallet | Pulled out | Setup |
+|---|---|---|---|---|
+| ![](docs/screens/centimo/841-card-preview.png) | ![](docs/screens/centimo/842-card-flying.png) | ![](docs/screens/centimo/843-wallet-stack.png) | ![](docs/screens/centimo/844-card-open.png) | ![](docs/screens/centimo/846-setup-wallet.png) |
+
 ## ➕ Adding and removing cards on Home
 
 Tap **Add a card** (the dashed box at the end of "Business at a glance") or the Customise button. Pick the cards you want, then tap **Done**:

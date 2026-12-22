@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BackupPanel } from '../components/Backup';
 import { ReauthSetting } from '../components/PinPrompt';
 import { HardDriveDownload } from 'lucide-react';
-import { BadgeCheck, Bell, Copy, Gift, KeyRound, Lock, LogOut, Moon, Pencil, RotateCcw, Share2, ShieldCheck, Star, Sun, Trash2, UserRound, Wallet } from 'lucide-react';
+import { BadgeCheck, Bell, Copy, Gift, KeyRound, Lock, LogOut, Moon, Pencil, RotateCcw, Share2, ShieldCheck, Sun, UserRound, Wallet } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useTheme } from '../lib/device';
 import { hashPin, initials, makeSalt, pinProblem, verifyPin } from '../lib/account';
 import { uid } from '../lib/format';
 import { FUNDING_KINDS, ID_TYPES } from '../Onboarding';
+import { CardWallet, MoneyCard, rememberFlyFrom } from '../components/CardWallet';
 import type { Account, FundingSource } from '../lib/types';
 import { Card, Field } from '../components/ui';
 import { requireVerified } from '../components/VerifyCode';
@@ -67,8 +68,10 @@ export default function Profile() {
     flash(a.pinHash ? 'PIN changed' : 'PIN set', 'The app now asks for it when you open it or log out.');
   };
 
+  const previewRef = useRef<HTMLDivElement>(null);
   const addFunding = () => {
     if (!provider.trim() || !/^\d{4}$/.test(last4)) return;
+    rememberFlyFrom(previewRef.current);
     setAccount((x) => ({ ...x, funding: [...x.funding, { id: uid(), kind, provider: provider.trim(), last4, primary: x.funding.length === 0 }] }));
     flash('Linked', `${provider.trim()} •••• ${last4}`);
     setProvider(''); setLast4(''); setAddOpen(false);
@@ -142,21 +145,10 @@ export default function Profile() {
 
       <Card title={<><Wallet size={18} /> Linked accounts</>} action={<button className="btn sm" onClick={addOpen ? () => setAddOpen(false) : guard('To link a bank, card or wallet,', () => setAddOpen(true))}>{addOpen ? 'Cancel' : '+ Link'}</button>}>
         {a.funding.length === 0 && !addOpen && <p className="muted">No bank, card or wallet linked yet.</p>}
-        <ul className="funding-list">
-          {a.funding.map((f) => {
-            const K = FUNDING_KINDS.find((k) => k.id === f.kind)!;
-            return (
-              <li key={f.id}>
-                <span className="fs-icon"><K.icon size={18} /></span>
-                <span><b>{f.provider}</b><small className="muted">{K.label} •••• {f.last4}</small></span>
-                {f.primary ? <em className="chip on">Primary</em> : <button className="link" onClick={() => makePrimary(f.id)}><Star size={13} /> Make primary</button>}
-                <button className="icon-btn sm" onClick={() => removeFunding(f.id)} aria-label={`Unlink ${f.provider}`}><Trash2 size={14} /></button>
-              </li>
-            );
-          })}
-        </ul>
+        <CardWallet items={a.funding} holder={a.name || state.profile.owner} onPrimary={makePrimary} onRemove={removeFunding} />
         {addOpen && (
-          <div className="stack">
+          <div className="stack link-form">
+            <MoneyCard kind={kind} provider={provider.trim()} last4={last4} holder={a.name || state.profile.owner} preview innerRef={previewRef} />
             <div className="seg">{FUNDING_KINDS.map((k) => <button key={k.id} className={kind === k.id ? 'on' : ''} onClick={() => setKind(k.id)}>{k.label}</button>)}</div>
             <Field label={kind === 'bank' ? 'Bank name' : kind === 'card' ? 'Issuing bank' : 'Wallet name'}><input value={provider} onChange={(e) => setProvider(e.target.value)} /></Field>
             <Field label={FUNDING_KINDS.find((k) => k.id === kind)!.field} hint="Never enter a full number, PIN or OTP."><input inputMode="numeric" maxLength={4} value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, ''))} /></Field>

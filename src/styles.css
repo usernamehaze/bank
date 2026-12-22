@@ -2380,3 +2380,59 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
 .check-row.on { color: var(--ink); font-weight: 650; }
 .widget-picks .check-row small { font-weight: 400; }
 @media (prefers-reduced-motion: reduce) { .card.just-added, .card.just-added::before, .card.just-added::after, .add-card { animation: none !important; } }
+
+/* =========================================================
+   Card wallet: linked banks, cards and wallets as real-looking cards
+   ========================================================= */
+.wallet { display: flex; flex-direction: column; align-items: center; perspective: 1000px; padding: 0.4rem 0 0.2rem; }
+.wallet.empty { display: none; }
+.wallet-slot { position: relative; width: 100%; max-width: 340px; }
+.wallet-slot + .wallet-slot { margin-top: -142px; }
+.wallet-slot.open + .wallet-slot { margin-top: 12px; }
+.wallet-card-btn { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 18px; text-align: left; font: inherit; color: inherit; }
+.wallet-card-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.wallet-card-btn:hover .mcard { transform: translateY(-5px); }
+.wallet-slot.open .mcard { transform: translateY(-2px) scale(1.01); }
+.wallet-actions { display: flex; justify-content: center; gap: 0.5rem; padding: 0.6rem 0 0.2rem; animation: fade-up 0.25s both; }
+.wallet-actions[hidden] { display: none; }
+.wallet-actions .btn.danger { background: transparent; color: #f07a62; border: 1px solid color-mix(in srgb, #f07a62 45%, transparent); }
+.wallet-actions .btn.danger:hover { background: color-mix(in srgb, #f07a62 12%, transparent); }
+
+.mcard { position: relative; isolation: isolate; overflow: hidden; height: 196px; border-radius: 18px; padding: 1rem 1.15rem; display: grid; grid-template-rows: auto 1fr auto auto; color: #f5efe0;
+  background: linear-gradient(135deg, #222 0%, #0d0d0d 70%); box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 14px 30px -12px rgba(0,0,0,.6), 0 -2px 10px -6px rgba(0,0,0,.4);
+  transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.3s; user-select: none; }
+.mcard.k-bank { background: linear-gradient(135deg, #4a3b14 0%, #1d170a 75%); }
+.mcard.k-ewallet { background: linear-gradient(135deg, #f1d878 0%, #d4af37 45%, #9c7a1f 100%); color: #121008; }
+.mc-shape { position: absolute; border-radius: 26px; pointer-events: none; transform: rotate(-28deg); }
+.mc-shape.a { width: 230px; height: 230px; right: -90px; top: -120px; background: linear-gradient(160deg, rgba(212,175,55,.32), rgba(212,175,55,0) 70%); }
+.mc-shape.b { width: 190px; height: 190px; right: -40px; bottom: -150px; background: linear-gradient(20deg, rgba(212,175,55,.18), rgba(212,175,55,0) 70%); }
+.k-ewallet .mc-shape.a { background: linear-gradient(160deg, rgba(255,255,255,.45), rgba(255,255,255,0) 70%); }
+.k-ewallet .mc-shape.b { background: linear-gradient(20deg, rgba(0,0,0,.14), rgba(0,0,0,0) 70%); }
+.mc-top, .mc-mid, .mc-num, .mc-foot { position: relative; z-index: 1; }
+.mc-top { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
+.mc-name { font-size: 1.02rem; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-top small { font-size: 0.72rem; opacity: 0.75; white-space: nowrap; }
+.mc-primary { display: inline-flex; align-items: center; gap: 0.2rem; font-style: normal; font-size: 0.7rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 99px; background: var(--gold); color: #121008; animation: pop-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
+.k-ewallet .mc-primary { background: #121008; color: var(--gold); }
+.mc-mid { display: flex; align-items: center; justify-content: space-between; color: var(--gold); }
+.k-ewallet .mc-mid { color: #121008; }
+.mc-chip { display: grid; grid-template-rows: repeat(3, 1fr); width: 40px; height: 30px; padding: 4px 6px; border-radius: 6px; background: linear-gradient(135deg, #f3dc86, #c49a2c); box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+.mc-chip i { border-bottom: 1px solid rgba(0,0,0,.28); }
+.mc-tap { transform: rotate(90deg); opacity: 0.8; color: #f5efe0; }
+.mc-num { display: flex; gap: 0.7rem; font-size: 1.12rem; font-weight: 700; letter-spacing: 0.14em; font-variant-numeric: tabular-nums; margin-bottom: 0.35rem; }
+.mc-last { display: inline-flex; }
+.mc-last i { font-style: normal; display: inline-block; min-width: 0.7em; }
+.mc-last i.typed { animation: digit-pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.5) both; }
+@keyframes digit-pop { from { transform: translateY(-60%) scale(1.5); opacity: 0; } }
+.mc-foot { display: flex; justify-content: space-between; align-items: center; }
+.mc-foot small { font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+.mc-foot img { opacity: 0.95; }
+
+/* Live preview while typing, and the shine when a card lands in the wallet */
+.mcard.preview { max-width: 340px; width: 100%; margin: 0.2rem auto 0.4rem; animation: preview-float 4s ease-in-out infinite; box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent), 0 18px 40px -16px rgba(0,0,0,.7); }
+@keyframes preview-float { 50% { transform: translateY(-4px) rotate(-0.4deg); } }
+.mcard::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.35) 50%, transparent 65%); background-size: 260% 100%; background-position: 200% 0; }
+.wallet-slot.fresh .mcard::after { animation: shimmer 1s 0.55s ease-out both; }
+.wallet-slot.fresh .mcard { box-shadow: 0 0 0 2px var(--gold), 0 18px 40px -10px color-mix(in srgb, var(--gold) 55%, transparent); }
+.link-form .mcard.preview { margin-bottom: 0.6rem; }
+@media (prefers-reduced-motion: reduce) { .mcard, .mcard.preview, .mc-last i, .wallet-slot .mcard::after, .mc-primary { animation: none !important; transition: none !important; } }
