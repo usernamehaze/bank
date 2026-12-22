@@ -1,9 +1,9 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { cloneElement, isValidElement, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { expectedCash } from '../lib/books';
 import { BackupReminder } from '../components/Backup';
 import { BooksCheckCard } from '../components/BooksCheck';
 import {
-  AlertTriangle, ArrowDownRight, ArrowUpRight, ChevronRight, Filter, FilePlus2, HandCoins, Landmark, LayoutGrid, Receipt, ScanLine, ShieldAlert, Search, ShieldCheck, ShoppingCart,
+  AlertTriangle, ArrowDownRight, Plus, ArrowUpRight, ChevronRight, Filter, FilePlus2, HandCoins, Landmark, LayoutGrid, Receipt, ScanLine, ShieldAlert, Search, ShieldCheck, ShoppingCart,
   SlidersHorizontal, Truck, Upload, Wallet, X,
 } from 'lucide-react';
 import { openReceiptCamera } from '../lib/pendingScan';
@@ -55,7 +55,7 @@ const greeting = () => {
 };
 
 export default function Dashboard() {
-  const { state, update } = useStore();
+  const { state, update, flash } = useStore();
   const [customise, setCustomise] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [showAllTodo, setShowAllTodo] = useState(false);
@@ -147,7 +147,60 @@ export default function Dashboard() {
     ...(hasEntries && state.ui.cashCount?.date !== t ? [{ id: 'count', label: 'Count your cash', detail: `Cash should be ${fmt(expectedCash(state))} · takes 1 minute`, href: '#/accounts?count=1', severity: 'info' as const, verb: 'Count' }] : []),
   ];
 
-  const toggleWidget = (id: WidgetId) => update((s) => ({ ...s, ui: { ...s.ui, hiddenWidgets: s.ui.hiddenWidgets.includes(id) ? s.ui.hiddenWidgets.filter((x) => x !== id) : [...s.ui.hiddenWidgets, id] } }));
+  // Customise works on a draft; on Done, removed cards fold away, the rest slide into place (FLIP), and added cards fly in.
+  const [pick, setPick] = useState<Set<WidgetId>>(new Set());
+  const openCustomise = () => { setPick(new Set(WIDGETS.map(([id]) => id).filter((id) => show(id)))); setCustomise(true); };
+  const togglePick = (id: WidgetId) => setPick((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const widgetsRef = useRef<HTMLDivElement>(null);
+  const flip = useRef<{ rects: Map<string, DOMRect>; added: WidgetId[] } | null>(null);
+  const still = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cardEl = (id: string) => widgetsRef.current?.querySelector<HTMLElement>(`[data-w="${id}"]`) ?? null;
+  const finishCustomise = () => {
+    setCustomise(false);
+    const added = WIDGETS.map(([id]) => id).filter((id) => pick.has(id) && !show(id));
+    const removed = WIDGETS.map(([id]) => id).filter((id) => !pick.has(id) && show(id));
+    if (!added.length && !removed.length) return;
+    const commit = () => {
+      const rects = new Map<string, DOMRect>();
+      widgetsRef.current?.querySelectorAll<HTMLElement>('[data-w]').forEach((el) => rects.set(el.dataset.w!, el.getBoundingClientRect()));
+      flip.current = { rects, added };
+      update((s) => ({ ...s, ui: { ...s.ui, hiddenWidgets: WIDGETS.map(([id]) => id).filter((id) => !pick.has(id)) } }));
+      const waiting = added.filter((id) => zero[id]);
+      if (waiting.length) flash(`${waiting.map((id) => WIDGETS.find(([w]) => w === id)![1]).join(', ')} added`, 'It shows up on Home once you have records for it.', 'info');
+    };
+    const going = removed.map(cardEl).filter((el): el is HTMLElement => !!el);
+    if (!going.length || still()) { commit(); return; }
+    const anims = going.map((el) => el.animate([{ opacity: 1, transform: 'none', filter: 'none' }, { opacity: 0, transform: 'scale(0.86) translateY(10px)', filter: 'blur(3px)' }], { duration: 300, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' }));
+    Promise.all(anims.map((a) => a.finished)).then(commit, commit);
+  };
+  useLayoutEffect(() => {
+    const f = flip.current;
+    if (!f || !widgetsRef.current) return;
+    flip.current = null;
+    if (still()) return;
+    const ease = 'cubic-bezier(.2,.9,.3,1)';
+    let firstNew: HTMLElement | null = null;
+    widgetsRef.current.querySelectorAll<HTMLElement>('[data-w]').forEach((el) => {
+      const id = el.dataset.w as WidgetId;
+      const before = f.rects.get(id);
+      const now = el.getBoundingClientRect();
+      if (before) {
+        const dx = before.left - now.left, dy = before.top - now.top;
+        if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 450, easing: ease });
+      } else if (f.added.includes(id)) {
+        const i = f.added.indexOf(id);
+        firstNew ??= el;
+        el.classList.add('just-added');
+        el.animate([
+          { opacity: 0, transform: 'translateY(60px) scale(0.7) rotate(-2deg)', filter: 'blur(4px)' },
+          { opacity: 1, transform: 'translateY(-6px) scale(1.03) rotate(0.4deg)', filter: 'none', offset: 0.65 },
+          { opacity: 1, transform: 'none' },
+        ], { duration: 650, delay: 120 + i * 110, easing: ease, fill: 'backwards' });
+        setTimeout(() => el.classList.remove('just-added'), 2200 + i * 110);
+      }
+    });
+    (firstNew as HTMLElement | null)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
 
   const widgets: Record<WidgetId, ReactNode> = {
     activity: <RecentActivity key="activity" fmt={fmt} />,
@@ -255,7 +308,7 @@ export default function Dashboard() {
           <small className="muted">{state.profile.businessName}{state.profile.location ? ` · ${state.profile.location}` : ''}</small>
         </div>
         <div className="row">
-          <button className="icon-btn" onClick={() => setCustomise(true)} aria-label="Customise home" title="Customise home"><SlidersHorizontal size={18} /></button>
+          <button className="icon-btn" onClick={openCustomise} aria-label="Customise home" title="Customise home"><SlidersHorizontal size={18} /></button>
         </div>
       </div>
 
@@ -350,9 +403,9 @@ export default function Dashboard() {
       </div>}
 
       <h2 className="glance">Business at a glance</h2>
-      <div className="widgets">
-        {WIDGETS.filter(([id]) => show(id) && !zero[id]).map(([id]) => widgets[id])}
-        {WIDGETS.every(([id]) => !show(id)) && <Empty>All widgets are hidden. Use Customise to bring them back.</Empty>}
+      <div className="widgets" ref={widgetsRef}>
+        {WIDGETS.filter(([id]) => show(id) && !zero[id]).map(([id]) => { const el = widgets[id]; return isValidElement(el) ? cloneElement(el as ReactElement<{ 'data-w'?: string }>, { 'data-w': id }) : el; })}
+        <button className="add-card" data-w="add" onClick={openCustomise}><span><Plus size={22} /></span><b>Add a card</b><small className="muted">Choose what shows on Home</small></button>
       </div>
 
       {customise && (
@@ -362,10 +415,10 @@ export default function Dashboard() {
             <p className="muted">Choose which widgets to show in Business at a glance.</p>
             <div className="widget-picks">
               {WIDGETS.map(([id, label]) => (
-                <label key={id} className="check-row"><input type="checkbox" checked={show(id)} onChange={() => toggleWidget(id)} /> {label}</label>
+                <label key={id} className={`check-row ${pick.has(id) ? 'on' : ''}`}><input type="checkbox" checked={pick.has(id)} onChange={() => togglePick(id)} /> <span>{label}{zero[id] && <small className="muted"> · shows once you have records</small>}</span></label>
               ))}
             </div>
-            <button className="btn block" onClick={() => setCustomise(false)}>Done</button>
+            <button className="btn block" onClick={finishCustomise}>Done</button>
           </div>
         </div>
       )}
@@ -394,7 +447,7 @@ const KINDS: { id: 'all' | ActivityKind; label: string }[] = [
 ];
 const KIND_LABEL: Record<ActivityKind, string> = { sale: 'Sale', expense: 'Expense', bill: 'Bill', invoice: 'Invoice' };
 
-function RecentActivity({ fmt }: { fmt: (n: number) => string }) {
+function RecentActivity({ fmt, 'data-w': dataW }: { fmt: (n: number) => string; 'data-w'?: string }) {
   const { state } = useStore();
   const t = today();
   const all = useMemo(() => recentActivity(state, t), [state, t]);
@@ -405,7 +458,7 @@ function RecentActivity({ fmt }: { fmt: (n: number) => string }) {
   const ql = q.trim().toLowerCase();
   const rows = all.filter((a) => (kind === 'all' || a.kind === kind) && (status === 'all' || a.status === status) && (!ql || `${a.name} ${a.detail}`.toLowerCase().includes(ql)));
   return (
-    <Card title="Recent activity" key="activity" className="full">
+    <Card title="Recent activity" key="activity" className="full" data-w={dataW}>
       <div className="act-tools">
         <label className="act-search"><Search size={15} /><input value={q} onChange={(e) => { setQ(e.target.value); setLimit(8); }} placeholder="Search activity" aria-label="Search activity" /></label>
         <div className="chips scroll">{KINDS.map((k) => <button key={k.id} className={`chip ${kind === k.id ? 'on' : ''}`} onClick={() => { setKind(k.id); setLimit(8); }}>{k.label}</button>)}</div>
