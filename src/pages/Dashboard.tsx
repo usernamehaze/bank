@@ -281,7 +281,7 @@ export default function Dashboard() {
     ),
     credit: (
       <Card title="Loan readiness" key="credit" action={<button className="link" onClick={() => go('credit')}>Details →</button>}>
-        <div className="row-between"><span><small className="muted">Credit score</small><p className="big"><CountUp value={credit.score} format={(n) => String(Math.round(n))} /></p></span><Badge kind={credit.score >= 670 ? 'good' : 'warning'}>{credit.grade}</Badge></div>
+        <div className="row-between"><span><small className="muted">Credit score</small><p className="big">{credit.score}</p></span><Badge kind={credit.score >= 670 ? 'good' : 'warning'}>{credit.grade}</Badge></div>
         <small className="muted">You could borrow about <b>{fmt(credit.recommendedLoan)}</b> and repay it comfortably over 12 months.</small>
         <button className="btn ghost sm" onClick={() => go('loans')}>Apply for a loan</button>
       </Card>

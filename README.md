@@ -261,7 +261,7 @@ Setup no longer asks for an ID. Instead, Centimo checks it's really you **at the
 
 ## 🔢 Rolling numbers, morphing Pay/Send buttons, moving lists
 
-- **Rolling numbers:** money amounts roll digit by digit to their new value, like a meter, instead of swapping. Used for the balance, Home money, the Sell total, card totals and the bank dashboard. Screen readers and copy-paste still get the plain number.
+- **Rolling numbers (money only):** peso amounts roll digit by digit to their new value, like a meter, instead of swapping: the balance, Home money, the Sell total and cart lines, the money cards, and the bank dashboard's money totals. Other numbers (credit score, late-payment %) change normally. Screen readers and copy-paste still get the plain number.
 - **Pay button (Sell, utang/invoice payment):** tap it and it shrinks into a round spinner, turns into a gold check mark, then goes back to its label. The cart clears or the sheet closes only after the check shows.
 - **Send button (Security → Transfer guard):** same morph. If the PIN is wrong, there isn't enough money, or the scam guard holds the transfer, the button shakes and goes back without a check mark.
 - **Moving lists:** new rows fade in with a gold flash, removed rows slide out, and the other rows glide to their new spot. Used for the cart, recent transfers, utang and invoice lists, and Home's to-do and "Today so far".

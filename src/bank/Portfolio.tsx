@@ -92,7 +92,7 @@ export default function Portfolio() {
         </div>
         <div className="kpi">
           <div className="kpi-top"><span>Portfolio at risk</span><em className={`kpi-badge ${pf.par30 > 0.05 ? 'warn' : 'up'}`}>PAR 30</em></div>
-          <p className="kpi-val"><CountUp value={pf.par30 * 100} format={(n) => `${n.toFixed(1)}%`} /></p>
+          <p className="kpi-val">{`${(pf.par30 * 100).toFixed(1)}%`}</p>
           <small className="muted">{php(pf.par30Amount)} over 30 days late</small>
           <a className="kpi-foot" href="#/bank/warnings">Early warnings <ChevronRight size={15} /></a>
         </div>
