@@ -10,6 +10,7 @@ import { checkLogin, checkTransfer, type Detection } from '../lib/monitors';
 import { php, timeAgo, uid, cur } from '../lib/format';
 import type { AlertSource, GeoPoint, LoginEvent, Severity, Transfer } from '../lib/types';
 import { Badge, Card, Empty, Field, Gauge, riskColor, Stat } from '../components/ui';
+import { FlipList, MorphButton, RollingNumber } from '../components/motion';
 
 type Tab = 'message' | 'link' | 'transfer' | 'login' | 'log';
 
@@ -316,20 +317,21 @@ function TransferGuard() {
     setF({ ...f, amount: '', recipient: '' });
   };
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
+  /** Returns false when nothing was sent (bad input, wrong PIN, not enough money, or held by the guard). */
+  const submit = async (): Promise<boolean> => {
     const amount = Number(f.amount);
-    if (!amount || !f.recipient.trim()) return;
-    if (!(await requirePin('business', state.account.pinSalt, state.account.pinHash, `Enter your PIN to send ${php(amount)}`, `To ${f.recipient.trim()} via ${f.channel}.`))) return;
+    if (!amount || !f.recipient.trim()) return false;
+    if (!(await requirePin('business', state.account.pinSalt, state.account.pinHash, `Enter your PIN to send ${php(amount)}`, `To ${f.recipient.trim()} via ${f.channel}.`))) return false;
     if (amount > state.accountBalance) {
       notify('transaction', [{ severity: 'info', title: 'Insufficient balance', detail: `You only have ${php(state.accountBalance)}.` }]);
-      return;
+      return false;
     }
     const time = f.time ? new Date(f.time).toISOString() : new Date().toISOString();
     const tx: Transfer = { id: uid(), time, amount, recipient: f.recipient.trim(), channel: f.channel };
     const detections = checkTransfer(tx, { history: state.transfers, balanceBefore: state.accountBalance, lastCredentialChange: credChange });
-    if (detections.some((d) => d.severity !== 'info')) setHeld({ tx, detections });
-    else commit(tx, detections);
+    if (detections.some((d) => d.severity !== 'info')) { setHeld({ tx, detections }); return false; }
+    commit(tx, detections);
+    return true;
   };
 
   const cancelHeld = () => {
@@ -341,7 +343,8 @@ function TransferGuard() {
   return (
     <>
       <Card title="Send money (protected)">
-        <form className="form" onSubmit={submit}>
+        <div className="send-balance"><small className="muted">Balance</small><b className="money"><RollingNumber value={state.accountBalance} format={php} /></b></div>
+        <form className="form" onSubmit={(e) => e.preventDefault()}>
           <Field label="Recipient">
             <input list="recipients" value={f.recipient} onChange={(e) => setF({ ...f, recipient: e.target.value })} placeholder="Name or account" required />
             <datalist id="recipients">{recipients.map((r) => <option key={r} value={r} />)}</datalist>
@@ -353,7 +356,7 @@ function TransferGuard() {
             </Field>
           </div>
           <Field label="Time (optional — to demo late-night transfers)"><input type="datetime-local" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></Field>
-          <button className="btn">Send</button>
+          <MorphButton className="send-btn" onAction={submit} doneLabel="Sent"><Send size={16} /> Send</MorphButton>
         </form>
         <h4>Demo scenarios</h4>
         <div className="chips">
@@ -380,11 +383,11 @@ function TransferGuard() {
           <Empty>Every transfer is checked for amount spikes, new recipients, account draining, rapid-fire sending, late-night activity and sends right after a password change.</Empty>
         )}
         <h4>Recent transfers</h4>
-        <ul className="list">
+        <FlipList className="list">
           {[...state.transfers].sort((a, b) => b.time.localeCompare(a.time)).slice(0, 6).map((t) => (
             <li key={t.id} className="row-between"><span>{t.recipient}<br /><small className="muted">{t.channel} · {timeAgo(t.time)}</small></span><b>−{php(t.amount)}</b></li>
           ))}
-        </ul>
+        </FlipList>
       </Card>
     </>
   );

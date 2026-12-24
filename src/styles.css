@@ -2436,3 +2436,41 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
 .wallet-slot.fresh .mcard { box-shadow: 0 0 0 2px var(--gold), 0 18px 40px -10px color-mix(in srgb, var(--gold) 55%, transparent); }
 .link-form .mcard.preview { margin-bottom: 0.6rem; }
 @media (prefers-reduced-motion: reduce) { .mcard, .mcard.preview, .mc-last i, .wallet-slot .mcard::after, .mc-primary { animation: none !important; transition: none !important; } }
+
+/* =========================================================
+   Rolling numbers, morph buttons, list layout motion
+   ========================================================= */
+.sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Each digit is a column 0–9 that rolls to its value. The real digit stays as (invisible) text. */
+.roll { display: inline-block; white-space: nowrap; font-variant-numeric: tabular-nums; line-height: 1.15em; vertical-align: bottom; }
+.roll-sym, .roll-col { display: inline-block; height: 1.15em; line-height: 1.15em; vertical-align: top; }
+.roll-col { position: relative; overflow: hidden; }
+.roll-real { color: transparent; }
+.roll-col::after { content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9'; white-space: pre; position: absolute; inset: 0 0 auto 0; text-align: center; color: currentColor;
+  transform: translateY(calc(var(--d, 0) * -1.15em)); transition: transform 0.8s cubic-bezier(0.2, 0.9, 0.25, 1) var(--delay, 0ms); }
+
+/* Morph button: label → round spinner → check mark → label */
+.btn.morph { position: relative; overflow: hidden; white-space: nowrap; justify-content: center;
+  transition: width 0.42s cubic-bezier(0.65, 0, 0.35, 1), border-radius 0.42s, padding 0.42s, background 0.3s, color 0.3s, box-shadow 0.4s, transform 0.12s; }
+.btn.morph .morph-label { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; transition: opacity 0.18s, transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.btn.morph.busy, .btn.morph.done { border-radius: 999px; padding-left: 0; padding-right: 0; }
+.btn.morph.busy .morph-label, .btn.morph.done .morph-label { opacity: 0; transform: scale(0.5); }
+.morph-spin, .morph-check { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; opacity: 0; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: opacity 0.2s; pointer-events: none; }
+.morph-spin circle { stroke-dasharray: 38 60; }
+.btn.morph.busy .morph-spin { opacity: 1; animation: spin 0.75s linear infinite; transition-delay: 0.15s; }
+.btn.morph.done { background: var(--black); color: var(--gold); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 35%, transparent), 0 10px 26px -10px color-mix(in srgb, var(--gold) 70%, transparent); }
+.btn.morph.done .morph-check { opacity: 1; }
+.morph-check path { stroke-dasharray: 24; stroke-dashoffset: 24; }
+.btn.morph.done .morph-check path { animation: check-draw 0.38s 0.08s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.btn.morph.done .morph-check { animation: check-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.6) both; }
+.btn.morph.fail { animation: pin-shake 0.4s; }
+@keyframes check-draw { to { stroke-dashoffset: 0; } }
+@keyframes check-pop { from { transform: scale(0.4); } }
+.send-btn { min-width: 140px; }
+.send-balance { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.7rem 0.9rem; margin-bottom: 0.8rem; border-radius: 14px; background: color-mix(in srgb, var(--gold) 10%, var(--raised)); border: 1px solid color-mix(in srgb, var(--gold) 25%, transparent); }
+.send-balance b { font-size: 1.45rem; font-weight: 800; }
+
+/* Lists: rows slide to their new place (see FlipList) */
+.flip-list > [data-leaving] { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .roll-col::after, .btn.morph, .btn.morph * { transition: none !important; animation: none !important; } }

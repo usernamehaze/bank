@@ -259,6 +259,18 @@ Setup no longer asks for an ID. Instead, Centimo checks it's really you **at the
 
 <p><img src="docs/screens/centimo/703-mobile-setup-link-verify.png" width="220" alt="Code check when linking a bank"> <img src="docs/screens/centimo/701-mobile-verify-code.png" width="220" alt="Enter the 6-digit code"> <img src="docs/screens/centimo/702-mobile-profile-verified.png" width="220" alt="Profile after verifying"> <img src="docs/screens/centimo/711-mobile-bank-verify.png" width="220" alt="Bank staff code check before member details"></p>
 
+## 🔢 Rolling numbers, morphing Pay/Send buttons, moving lists
+
+- **Rolling numbers:** money amounts roll digit by digit to their new value, like a meter, instead of swapping. Used for the balance, Home money, the Sell total, card totals and the bank dashboard. Screen readers and copy-paste still get the plain number.
+- **Pay button (Sell, utang/invoice payment):** tap it and it shrinks into a round spinner, turns into a gold check mark, then goes back to its label. The cart clears or the sheet closes only after the check shows.
+- **Send button (Security → Transfer guard):** same morph. If the PIN is wrong, there isn't enough money, or the scam guard holds the transfer, the button shakes and goes back without a check mark.
+- **Moving lists:** new rows fade in with a gold flash, removed rows slide out, and the other rows glide to their new spot. Used for the cart, recent transfers, utang and invoice lists, and Home's to-do and "Today so far".
+- With "reduce motion" turned on, numbers change straight away and buttons don't move.
+
+| Cart list | Total rolling | Pay: spinner | Pay: check | Balance | Transfers | Utang |
+|---|---|---|---|---|---|---|
+| ![](docs/screens/centimo/851-cart-list.png) | ![](docs/screens/centimo/852-total-rolling.png) | ![](docs/screens/centimo/853-pay-spinner.png) | ![](docs/screens/centimo/854-pay-check.png) | ![](docs/screens/centimo/857-balance-rolling.png) | ![](docs/screens/centimo/858-transfer-list.png) | ![](docs/screens/centimo/860-utang-list.png) |
+
 ## 💳 Bank, card and wallet cards
 
 Linked accounts in Profile (and in setup) now look like real cards in a wallet: a black debit card with a gold chip, a dark-gold bank card, and a gold mobile wallet card. Only the name you typed and the **last 4 digits** ever show. Centimo never asks for or saves a full card or account number.

@@ -21,6 +21,7 @@ import { useFilingSchedule } from './Filing';
 import { budgetStatus } from '../lib/budgets';
 import { recentActivity, type ActivityKind } from '../lib/activity';
 import { CashFlowChart } from '../components/CashFlowChart';
+import { FlipList } from '../components/motion';
 
 const WIDGETS = [
   ['bank', 'Bank accounts'], ['pnl', 'Profit & loss'], ['expenses', 'Expenses'], ['cashflow', 'Cash flow'],
@@ -329,11 +330,11 @@ export default function Dashboard() {
       {todo.length > 0 && (
         <div className="card todo-card">
           <h3>{Math.min(todo.length, 3)} thing{Math.min(todo.length, 3) > 1 ? 's' : ''} to do today</h3>
-          <ul className="todo-list">
+          <FlipList className="todo-list">
             {(showAllTodo ? todo : todo.slice(0, 3)).map((o) => (
               <li key={o.id} className={o.severity}><i className="todo-dot" aria-label={o.severity === "info" ? "Reminder" : "Needs action"} /><div className="todo-text"><b>{o.label}</b><small className="muted">{o.detail}</small></div><a className="btn sm" href={o.href}>{o.verb}</a></li>
             ))}
-          </ul>
+          </FlipList>
           {todo.length > 3 && <button className="link" onClick={() => setShowAllTodo((x) => !x)}>{showAllTodo ? 'Show fewer' : `See all ${todo.length}`}</button>}
         </div>
       )}
@@ -344,11 +345,11 @@ export default function Dashboard() {
       {todayFeed.length > 0 && (
         <div className="card today-feed">
           <h3>Today so far</h3>
-          <ul>
+          <FlipList>
             {todayFeed.slice(0, 5).map((a) => (
               <li key={a.kind + a.id}><a href={a.href}><span><b>{KIND_LABEL[a.kind]} · {a.name}</b><small className="muted">{a.detail}</small></span><b className={`money ${a.kind === 'sale' ? 'in' : a.kind === 'invoice' ? 'gold' : 'out'}`}>{a.kind === 'sale' ? '+' : a.kind === 'invoice' ? '' : '−'}{fmt(Math.abs(a.amount))}</b></a></li>
             ))}
-          </ul>
+          </FlipList>
         </div>
       )}
 

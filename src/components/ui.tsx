@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { RollingNumber } from './motion';
+import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { BellOff, Check, ChevronsRight } from 'lucide-react';
 import type { RiskLevel } from '../lib/urlChecker';
 import type { Severity } from '../lib/types';
@@ -141,28 +142,10 @@ export function Donut({ data, format, size = 150 }: { data: { label: string; val
   );
 }
 
-const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** A number that counts up to its value (and eases between values when it changes). */
-export function CountUp({ value, format, duration = 900 }: { value: number; format: (n: number) => string; duration?: number }) {
-  const from = useRef(prefersReducedMotion() ? value : 0);
-  const [shown, setShown] = useState(from.current);
-  useEffect(() => {
-    if (prefersReducedMotion()) { setShown(value); from.current = value; return; }
-    const start = performance.now();
-    const a = from.current;
-    let raf = 0;
-    const tick = (t: number) => {
-      const k = Math.min(1, (t - start) / duration);
-      const v = a + (value - a) * (1 - Math.pow(1 - k, 3));
-      setShown(v);
-      from.current = v;
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value, duration]);
-  return <span className="count">{format(shown)}</span>;
+/** Numbers roll digit by digit to their new value (see RollingNumber). */
+export function CountUp({ value, format }: { value: number; format: (n: number) => string; duration?: number }) {
+  return <RollingNumber value={value} format={format} className="count" />;
 }
 
 /** Drag the knob to the end to confirm. Keyboard: focus the knob and press Enter or Space. */

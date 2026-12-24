@@ -6,6 +6,7 @@ import { nextInvoiceNumber } from '../lib/invoices';
 import { php, today, uid } from '../lib/format';
 import type { Invoice, PayMethod, PosSale } from '../lib/types';
 import { Card, Empty } from '../components/ui';
+import { FlipList, MorphButton, RollingNumber } from '../components/motion';
 
 type Method = PayMethod | 'utang';
 
@@ -45,14 +46,14 @@ export default function Pos() {
   const qtyIn = (id: string) => cart.find((l) => l.product.id === id)?.qty ?? 0;
 
   const checkout = () => {
-    if (!cart.length) return;
+    if (!cart.length) return false;
     if (method === 'utang' && !customerId && !newCustomer.trim()) {
       flash('Choose a customer', 'Utang needs a customer name so you can collect later.', 'warning');
-      return;
+      return false;
     }
     if (method === 'cash' && tendered && change < 0) {
       flash('Not enough cash', `Short by ${php(-change)}.`, 'warning');
-      return;
+      return false;
     }
     const now = new Date().toISOString();
     const saleId = uid();
@@ -89,6 +90,10 @@ export default function Pos() {
     const low = cart.filter((l) => l.product.stock - l.qty <= l.product.reorderLevel);
     flash(method === 'utang' ? 'Added to utang' : 'Sale recorded', `${php(total)}${method === 'cash' && tendered ? ` · Change ${php(change)}` : ''}`);
     if (low.length) flash('Low stock', low.map((l) => l.product.name).join(', '), 'warning');
+    return true;
+  };
+  // After the check mark: empty the cart and close the phone sheet.
+  const finish = () => {
     setCart([]);
     setTendered('');
     setNewCustomer('');
@@ -99,7 +104,7 @@ export default function Pos() {
   const cartPanel = (
     <Card title={<><ShoppingCart size={18} style={{ verticalAlign: -3 }} /> Cart · {count} item(s)</>} className="pos-cart" action={cart.length > 0 && <button className="link danger" onClick={() => setCart([])}><Trash2 size={16} /> Clear</button>}>
       {cart.length === 0 ? <Empty>Tap products to add them.</Empty> : (
-        <ul className="cart-lines">
+        <FlipList className="cart-lines">
           {cart.map((l) => (
             <li key={l.product.id}>
               <div><b>{l.product.name}</b><small className="muted">{php(l.product.price)} × {l.qty}</small></div>
@@ -108,13 +113,13 @@ export default function Pos() {
                 <span>{l.qty}</span>
                 <button onClick={() => add(l.product.id, 1)} aria-label="More"><Plus size={14} /></button>
               </div>
-              <b className="num">{php(l.qty * l.product.price)}</b>
+              <b className="num"><RollingNumber value={l.qty * l.product.price} format={php} /></b>
             </li>
           ))}
-        </ul>
+        </FlipList>
       )}
       {problems.length > 0 && <p className="note warn">Not enough stock recorded for: {problems.map((p) => p.product.name).join(', ')}. You can still sell; stock will go negative until you restock.</p>}
-      <div className="cart-total"><span>Total</span><b className="money">{php(total)}</b></div>
+      <div className="cart-total"><span>Total</span><b className="money"><RollingNumber value={total} format={php} /></b></div>
       <div className="seg pay-methods">
         {(['cash', 'ewallet', 'bank', 'utang'] as Method[]).map((m) => (
           <button key={m} className={method === m ? 'on' : ''} onClick={() => setMethod(m)}>{{ cash: 'Cash', ewallet: 'E-wallet', bank: 'Bank', utang: 'Utang' }[m]}</button>
@@ -137,9 +142,9 @@ export default function Pos() {
           <small className="muted">Due in 15 days. You'll find it under Invoices & Utang.</small>
         </div>
       )}
-      <button className="btn block lg" disabled={!cart.length} onClick={checkout}>
-        {method === 'utang' ? 'Save as utang' : `Charge ${php(total)}`}
-      </button>
+      <MorphButton className="block lg pay-btn" disabled={!cart.length} onAction={checkout} onDone={finish} doneLabel={method === 'utang' ? 'Saved as utang' : 'Paid'}>
+        {method === 'utang' ? 'Save as utang' : <>Charge <RollingNumber value={total} format={php} /></>}
+      </MorphButton>
     </Card>
   );
 
@@ -172,7 +177,7 @@ export default function Pos() {
       {cart.length > 0 && !cartOpen && (
         <button className="pos-bar" onClick={() => setCartOpen(true)}>
           <span><ShoppingCart size={18} /> {count} item(s)</span>
-          <b className="money">{php(total)} →</b>
+          <b className="money"><RollingNumber value={total} format={php} /> →</b>
         </button>
       )}
       {cartOpen && (

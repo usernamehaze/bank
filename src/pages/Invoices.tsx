@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { BellRing, Copy, FilePlus2, MessageSquare, Plus, Printer, QrCode as QrIcon, Share2, Trash2, Upload, Wallet, X } from 'lucide-react';
 import { useStore } from '../lib/store';
 import {
@@ -8,6 +8,7 @@ import {
 import { monthKey, php, php2, today, uid, cur } from '../lib/format';
 import type { Invoice, LineItem, PayMethod } from '../lib/types';
 import { Badge, Card, Empty, Field, Stat } from '../components/ui';
+import { FlipList, MorphButton, RollingNumber } from '../components/motion';
 import { QrCode } from '../components/QrCode';
 
 const STATUS_BADGE: Record<InvoiceStatus, ['good' | 'warning' | 'critical' | 'neutral', string]> = {
@@ -75,7 +76,7 @@ export default function Invoices() {
       {tab === 'utang' && (
         <Card title="Customers who owe you" className="span-2">
           {balances.length === 0 ? <Empty>Walang utang! Nobody owes you money right now.</Empty> : (
-            <ul className="utang-list">
+            <FlipList className="utang-list">
               {balances.map((b) => {
                 const open = state.invoices.filter((i) => i.customerId === b.customer.id && invoiceBalance(i) > 0).sort((x, y) => x.dueDate.localeCompare(y.dueDate));
                 return (
@@ -96,7 +97,7 @@ export default function Invoices() {
                   </li>
                 );
               })}
-            </ul>
+            </FlipList>
           )}
         </Card>
       )}
@@ -107,7 +108,7 @@ export default function Invoices() {
             <div className="seg">{(['open', 'paid', 'all'] as const).map((f) => <button key={f} className={statusFilter === f ? 'on' : ''} onClick={() => setStatusFilter(f)}>{f[0].toUpperCase() + f.slice(1)}</button>)}</div>
           }>
             {list.length === 0 ? <Empty>No invoices here.</Empty> : (
-              <ul className="inv-list">
+              <FlipList className="inv-list">
                 {list.map((i) => {
                   const st = invoiceStatus(i, t);
                   return (
@@ -117,7 +118,7 @@ export default function Invoices() {
                     </li>
                   );
                 })}
-              </ul>
+              </FlipList>
             )}
           </Card>
           {inv && <InvoiceDetail inv={inv} onClose={() => setSelected(null)} onRemind={() => setRemindFor(inv.id)} onPay={() => setPayFor(inv.id)} />}
@@ -305,31 +306,32 @@ function PaymentSheet({ invoiceId, onClose, onSaved }: { invoiceId: string; onCl
   const [date, setDate] = useState(today());
   const c = state.customers.find((x) => x.id === inv.customerId);
 
-  const save = (e: FormEvent) => {
-    e.preventDefault();
+  const saved = useRef(0);
+  const save = () => {
     const a = Math.min(Number(amount), invoiceBalance(inv));
-    if (!a || a <= 0) return;
+    if (!a || a <= 0) return false;
     update((s) => ({
       ...s,
       invoices: s.invoices.map((i) => (i.id === inv.id ? { ...i, payments: [...i.payments, { id: uid(), date, amount: a, method }] } : i)),
       entries: [...s.entries, { id: uid(), date, type: 'sale', amount: a, category: inv.kind === 'utang' ? 'Utang collections' : 'Invoice payments', method, note: `${inv.number} · ${c?.name ?? ''}`, ref: inv.id }],
     }));
-    onSaved(a);
+    saved.current = a;
+    return true;
   };
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <form className="sheet" onClick={(e) => e.stopPropagation()} onSubmit={save}>
+      <form className="sheet" onClick={(e) => e.stopPropagation()} onSubmit={(e) => e.preventDefault()}>
         <div className="sheet-grip" />
         <h3>Payment from {c?.name}</h3>
-        <p className="muted">{inv.number} · balance {php2(invoiceBalance(inv))}</p>
+        <p className="muted">{inv.number} · balance <RollingNumber value={invoiceBalance(inv)} format={php2} /></p>
         <div className="form">
           <div className="row">
             <Field label={`Amount (${cur()})`}><input autoFocus type="number" min="1" step="0.01" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
             <Field label="Date"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
           </div>
           <div className="seg">{(['cash', 'ewallet', 'bank'] as PayMethod[]).map((m) => <button type="button" key={m} className={method === m ? 'on' : ''} onClick={() => setMethod(m)}>{{ cash: 'Cash', ewallet: 'E-wallet', bank: 'Bank' }[m]}</button>)}</div>
-          <div className="row"><button className="btn">Save payment</button><button type="button" className="btn ghost" onClick={onClose}>Cancel</button></div>
+          <div className="row"><MorphButton className="pay-btn" onAction={save} onDone={() => onSaved(saved.current)} doneLabel="Payment saved">Save payment</MorphButton><button type="button" className="btn ghost" onClick={onClose}>Cancel</button></div>
         </div>
       </form>
     </div>
