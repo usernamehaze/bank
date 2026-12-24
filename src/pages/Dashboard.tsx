@@ -4,7 +4,7 @@ import { BackupReminder } from '../components/Backup';
 import { BooksCheckCard } from '../components/BooksCheck';
 import {
   AlertTriangle, ArrowDownRight, Plus, ArrowUpRight, ChevronRight, Filter, FilePlus2, HandCoins, Landmark, LayoutGrid, Receipt, ScanLine, ShieldAlert, Search, ShieldCheck, ShoppingCart,
-  SlidersHorizontal, Truck, Upload, Wallet, X,
+  Send, SlidersHorizontal, Truck, Upload, Wallet, X,
 } from 'lucide-react';
 import { openReceiptCamera } from '../lib/pendingScan';
 import { isVerified } from '../lib/verify';
@@ -22,6 +22,7 @@ import { budgetStatus } from '../lib/budgets';
 import { recentActivity, type ActivityKind } from '../lib/activity';
 import { CashFlowChart } from '../components/CashFlowChart';
 import { FlipList } from '../components/motion';
+import { CardWallet } from '../components/CardWallet';
 
 const WIDGETS = [
   ['bank', 'Bank accounts'], ['pnl', 'Profit & loss'], ['expenses', 'Expenses'], ['cashflow', 'Cash flow'],
@@ -39,7 +40,7 @@ const BIG = [
   { label: 'Sale', hint: 'Someone bought', icon: ShoppingCart, href: '#/store?tab=sell' },
   { label: 'Expense', hint: 'I spent money', icon: Receipt, href: '#/books' },
   { label: 'Utang', hint: 'Who owes me', icon: HandCoins, href: '#/store?tab=utang' },
-  { label: 'My money', hint: 'Cash, bank, GCash', icon: Wallet, href: '#/banking' },
+  { label: 'My money', hint: 'Cash, bank, cards', icon: Wallet, href: '#/banking' },
 ];
 const MORE_ACTIONS = [
   { label: 'Import bank statement', icon: Upload, href: '#/banking' },
@@ -58,6 +59,7 @@ const greeting = () => {
 export default function Dashboard() {
   const { state, update, flash } = useStore();
   const [customise, setCustomise] = useState(false);
+  const [moneyOpen, setMoneyOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [showAllTodo, setShowAllTodo] = useState(false);
   const t = today();
@@ -324,8 +326,9 @@ export default function Dashboard() {
       </div>
 
       <div className="big-btns">
-        {BIG.map((b, i) => <a key={b.label} className={`big-btn ${i === 0 ? 'first' : ''}`} href={b.href}><b.icon size={34} strokeWidth={2.2} /><b>{b.label}</b><small>{b.hint}</small></a>)}
+        {BIG.map((b, i) => <a key={b.label} className={`big-btn ${i === 0 ? 'first' : ''}`} href={b.href} onClick={b.label === 'My money' ? (e) => { e.preventDefault(); setMoneyOpen(true); } : undefined}><b.icon size={34} strokeWidth={2.2} /><b>{b.label}</b><small>{b.hint}</small></a>)}
       </div>
+      <a className="send-cta" href="#/send"><span className="send-cta-icon"><Send size={20} /></span><span><b>Send money</b><small>To a supplier or anyone · checked by the scam guard</small></span><ChevronRight size={18} /></a>
 
       {todo.length > 0 && (
         <div className="card todo-card">
@@ -408,6 +411,27 @@ export default function Dashboard() {
         {WIDGETS.filter(([id]) => show(id) && !zero[id]).map(([id]) => { const el = widgets[id]; return isValidElement(el) ? cloneElement(el as ReactElement<{ 'data-w'?: string }>, { 'data-w': id }) : el; })}
         <button className="add-card" data-w="add" onClick={openCustomise}><span><Plus size={22} /></span><b>Add a card</b><small className="muted">Choose what shows on Home</small></button>
       </div>
+
+      {moneyOpen && (
+        <div className="sheet-backdrop" onClick={() => setMoneyOpen(false)}>
+          <div className="sheet money-sheet" role="dialog" aria-modal="true" aria-label="My money" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-grip" />
+            <div className="row-between"><h3>My money</h3><button className="icon-btn" onClick={() => setMoneyOpen(false)} aria-label="Close"><X size={18} /></button></div>
+            <div className="money-total"><small className="muted">All together</small><b className="money">{A(state.accountBalance + expectedCash(state))}</b></div>
+            <div className="money-split">
+              <div><small className="muted">Bank &amp; e-wallet</small><b>{A(state.accountBalance)}</b></div>
+              <div><small className="muted">Cash drawer</small><b>{A(expectedCash(state))}</b></div>
+            </div>
+            <h4>My cards &amp; accounts</h4>
+            {state.account.funding.length ? <CardWallet items={state.account.funding} holder={state.account.name || state.profile.owner} /> : <p className="muted">No bank, card or wallet linked yet.</p>}
+            <div className="money-actions">
+              <a className="btn" href="#/send"><Send size={16} /> Send money</a>
+              <a className="btn ghost" href="#/banking">Bank transactions</a>
+              <a className="btn ghost" href="#/profile">+ Link a bank, card or wallet</a>
+            </div>
+          </div>
+        </div>
+      )}
 
       {customise && (
         <div className="sheet-backdrop center-modal" onClick={() => setCustomise(false)}>

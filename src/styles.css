@@ -2474,3 +2474,66 @@ body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 
 /* Lists: rows slide to their new place (see FlipList) */
 .flip-list > [data-leaving] { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .roll-col::after, .btn.morph, .btn.morph * { transition: none !important; animation: none !important; } }
+
+/* =========================================================
+   Send money (3 steps) and the My money sheet
+   ========================================================= */
+.send-cta { display: flex; align-items: center; gap: 0.8rem; padding: 0.85rem 1rem; border-radius: 18px; text-decoration: none; color: var(--ink);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--gold) 16%, var(--card)), var(--card)); border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent); transition: transform 0.15s, border-color 0.2s; }
+.send-cta:hover { border-color: var(--gold); transform: translateY(-1px); }
+.send-cta:active { transform: scale(0.99); }
+.send-cta > span:nth-child(2) { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.send-cta b { font-size: 1.05rem; }
+.send-cta small { color: var(--muted); font-size: 0.8rem; }
+.send-cta-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--gold); color: var(--black); flex: none; }
+.send-cta-icon svg { transition: transform 0.3s; }
+.send-cta:hover .send-cta-icon svg { transform: translate(2px, -2px) rotate(8deg); }
+
+.send-page { max-width: 560px; margin: 0 auto; display: grid; gap: 0.8rem; }
+.send-head { display: flex; align-items: center; gap: 0.7rem; }
+.send-head-gap { flex: 1; }
+.send-balance.mini { margin: 0; padding: 0.35rem 0.7rem; display: grid; gap: 0; text-align: right; }
+.send-balance.mini b { font-size: 1.05rem; }
+.send-steps { grid-template-columns: repeat(3, 1fr); }
+.send-steps li b { font-size: 0.78rem; font-weight: 650; }
+.send-steps li.now b { color: var(--ink); }
+.send-search { margin-bottom: 0.6rem; }
+.send-people { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.send-people li { animation: item-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.send-people li:nth-child(2) { animation-delay: 0.04s; } .send-people li:nth-child(3) { animation-delay: 0.08s; } .send-people li:nth-child(n + 4) { animation-delay: 0.12s; }
+.send-person { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.65rem 0.75rem; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.12s; }
+.send-person:hover { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 6%, var(--card)); }
+.send-person:active { transform: scale(0.99); }
+.send-person > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.send-person.new { border-style: dashed; border-color: color-mix(in srgb, var(--gold) 50%, var(--line)); margin-top: 0.5rem; }
+.send-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 99px; background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); font-weight: 800; font-size: 0.85rem; flex: none; }
+.send-amount { display: flex; align-items: center; justify-content: center; gap: 0.3rem; padding: 0.8rem 0 0.4rem; border-bottom: 2px solid var(--gold); margin-bottom: 0.7rem; }
+.send-amount span { font-size: 2rem; font-weight: 800; color: var(--gold); }
+.send-page .send-amount input { width: 100%; padding: 0; height: auto; min-height: 0; max-width: 280px; border: 0; background: transparent; color: var(--ink); font-size: 2.6rem !important; line-height: 1.1; font-weight: 800; text-align: center; outline: none; font-variant-numeric: tabular-nums; }
+.send-amount input::-webkit-outer-spin-button, .send-amount input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.send-quick { justify-content: center; margin-bottom: 0.4rem; }
+.send-channels { display: grid; gap: 0.45rem; margin-bottom: 0.7rem; }
+.send-summary { display: grid; gap: 0; margin: 0 0 0.8rem; }
+.send-summary > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
+.send-summary dt { color: var(--muted); }
+.send-summary dd { margin: 0; text-align: right; }
+.send-guard { display: flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; color: var(--gold); margin: 0 0 0.7rem; }
+.send-guard.warn { color: #f0a050; }
+.send-page .send-btn { margin-top: 0.2rem; }
+.send-done { text-align: center; display: grid; justify-items: center; gap: 0.3rem; padding-top: 1.6rem; }
+.send-done-icon { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 99px; background: var(--gold); color: var(--black); animation: tick-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.6) both; box-shadow: 0 0 0 10px color-mix(in srgb, var(--gold) 18%, transparent); }
+.send-done h2 { margin: 0.4rem 0 0; }
+.send-done-amt { font-size: 2.2rem; font-weight: 800; margin: 0; }
+.send-done .send-balance { width: 100%; margin-top: 0.6rem; }
+.row.center { justify-content: center; }
+.fine.center, p.center { text-align: center; }
+
+.money-sheet { max-height: 88vh; overflow: auto; }
+.money-total { display: flex; justify-content: space-between; align-items: baseline; padding: 0.8rem 0.9rem; border-radius: 16px; background: linear-gradient(135deg, var(--gold), color-mix(in srgb, var(--gold) 70%, var(--white))); color: var(--black); margin: 0.6rem 0 0.5rem; }
+.money-total small { color: color-mix(in srgb, var(--black) 70%, var(--gold)) !important; }
+.money-total b { font-size: 1.7rem; font-weight: 800; }
+.money-split { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.4rem; }
+.money-split > div { display: grid; padding: 0.6rem 0.8rem; border-radius: 14px; border: 1px solid var(--line); }
+.money-split b { font-size: 1.1rem; }
+.money-actions { display: grid; gap: 0.45rem; margin-top: 0.8rem; }
+.money-actions .btn { justify-content: center; }

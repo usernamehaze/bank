@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentType, type RefObjec
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Bell, BookOpen, Bookmark, BookmarkPlus, Building2, ChevronDown, ChevronRight, ClipboardCheck, CloudLightning, Download, Eye, EyeOff, FileBarChart, FileCheck2,
   FilePlus2, Globe, GraduationCap, HandCoins, Home, Info, Landmark, LayoutGrid, Library, ListChecks, Lock, LogOut, Moon, Package, Palette, PanelLeftClose, PiggyBank, Plane, Plus, Receipt, Repeat, RotateCcw,
-  ScanLine, Search, Settings, Share2, ShieldAlert, ShieldCheck, ShoppingCart, Star, Store, Sun, TrendingUp, Truck, Upload, UserRound, Users, Wallet, WifiOff, X, type LucideIcon,
+  ScanLine, Search, Send, Settings, Share2, ShieldAlert, ShieldCheck, ShoppingCart, Star, Store, Sun, TrendingUp, Truck, Upload, UserRound, Users, Wallet, WifiOff, X, type LucideIcon,
 } from 'lucide-react';
 import { useStore } from './lib/store';
 import { timeAgo, today } from './lib/format';
@@ -21,6 +21,7 @@ import Bookkeeping from './pages/Bookkeeping';
 import CreditScore from './pages/CreditScore';
 import Loans from './pages/Loans';
 import Remittance from './pages/Remittance';
+import SendMoney from './pages/SendMoney';
 import DisasterFund from './pages/DisasterFund';
 import Security from './pages/Security';
 import Pos from './pages/Pos';
@@ -67,6 +68,7 @@ const ROUTES: Route[] = [
   { id: 'security', label: 'Security Center', short: 'Bantay', icon: ShieldCheck, Page: Security, blurb: 'Scam & attack protection' },
   { id: 'budgets', label: 'Budgets & Insights', short: 'Budgets', icon: PiggyBank, Page: Budgets, blurb: 'Monthly limits, spending insights and alerts' },
   { id: 'profile', label: 'Profile', short: 'Profile', icon: UserRound, Page: Profile, blurb: 'Your account, linked accounts, PIN and alerts' },
+  { id: 'send', label: 'Send money', short: 'Send', icon: Send, Page: SendMoney, blurb: 'Pick who, type how much, check and pay' },
   { id: 'remit', label: 'OFW Remittance', short: 'Padala', icon: Plane, Page: Remittance, blurb: 'Budget and savings goals' },
   { id: 'fund', label: 'Disaster Fund', short: 'Fund', icon: CloudLightning, Page: DisasterFund, blurb: 'Typhoon fund & claims' },
 ];

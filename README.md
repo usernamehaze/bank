@@ -259,6 +259,22 @@ Setup no longer asks for an ID. Instead, Centimo checks it's really you **at the
 
 <p><img src="docs/screens/centimo/703-mobile-setup-link-verify.png" width="220" alt="Code check when linking a bank"> <img src="docs/screens/centimo/701-mobile-verify-code.png" width="220" alt="Enter the 6-digit code"> <img src="docs/screens/centimo/702-mobile-profile-verified.png" width="220" alt="Profile after verifying"> <img src="docs/screens/centimo/711-mobile-bank-verify.png" width="220" alt="Bank staff code check before member details"></p>
 
+## 💸 Send money in 3 steps, and My money
+
+Following the app flow chart: **Home → Send money → Select recipient → Enter amount → Confirm & pay.**
+
+- **Send money** button on Home, under the big buttons.
+- **Step 1, Recipient:** search past recipients and suppliers, or type a new name.
+- **Step 2, Amount:** big amount box, quick ₱100 / ₱500 / ₱1,000 / ₱5,000 chips, InstaPay / PESONet / e-wallet, optional note. You can't go past your balance.
+- **Step 3, Confirm & pay:** summary with the balance after. The scam guard says up front if something looks off. Pay asks for your PIN, then the button turns into a spinner and a check, and you land on a "Sent!" screen. Risky transfers (new name and a big amount) are held, with Cancel or "I verified it".
+- **My money** on Home now opens a sheet: all your money together, bank vs cash drawer, and your card wallet (banks, cards, e-wallets) with Send and Link buttons.
+
+| Home | Who | How much | Check & pay | Sent | Held |
+|---|---|---|---|---|---|
+| ![](docs/screens/centimo/872-home-send-button.png) | ![](docs/screens/centimo/873-send-step1.png) | ![](docs/screens/centimo/874-send-step2.png) | ![](docs/screens/centimo/875-send-step3.png) | ![](docs/screens/centimo/877-send-done.png) | ![](docs/screens/centimo/878-send-held.png) |
+
+![My money sheet](docs/screens/centimo/871-my-money-sheet.png)
+
 ## 🔢 Rolling numbers, morphing Pay/Send buttons, moving lists
 
 - **Rolling numbers (money only):** peso amounts roll digit by digit to their new value, like a meter, instead of swapping: the balance, Home money, the Sell total and cart lines, the money cards, and the bank dashboard's money totals. Other numbers (credit score, late-payment %) change normally. Screen readers and copy-paste still get the plain number.
